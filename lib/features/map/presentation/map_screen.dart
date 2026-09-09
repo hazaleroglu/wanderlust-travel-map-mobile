@@ -1,0 +1,770 @@
+import 'dart:async';
+import 'dart:ui';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart' as google;
+import 'package:wanderlust_mobile/app/theme/app_theme.dart';
+import 'package:wanderlust_mobile/features/auth/presentation/auth_controller.dart';
+import 'package:wanderlust_mobile/features/map/presentation/native_apple_map.dart';
+import 'package:wanderlust_mobile/features/places/domain/place.dart';
+import 'package:wanderlust_mobile/features/places/presentation/place_details_sheet.dart';
+import 'package:wanderlust_mobile/features/places/presentation/places_controller.dart';
+
+class MapScreen extends ConsumerStatefulWidget {
+  const MapScreen({super.key});
+
+  @override
+  ConsumerState<MapScreen> createState() => _MapScreenState();
+}
+
+class _MapScreenState extends ConsumerState<MapScreen> {
+  google.GoogleMapController? _googleMapController;
+  NativeAppleMapController? _appleMapController;
+  final _searchController = TextEditingController();
+  Timer? _searchDebounce;
+  var _activeTab = 0;
+  var _locating = false;
+
+  @override
+  void dispose() {
+    _searchDebounce?.cancel();
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final places = ref.watch(filteredPlacesProvider);
+    final filters = ref.watch(placeFiltersProvider);
+
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      extendBody: true,
+      body: Stack(
+        children: [
+          Positioned.fill(child: _buildMap(places)),
+          const Positioned.fill(child: _MapShade()),
+          SafeArea(
+            bottom: false,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const _BrandHeader(),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+                  child: _GlassPanel(
+                    borderRadius: 18,
+                    padding: const EdgeInsets.all(10),
+                    child: Column(
+                      children: [
+                        TextField(
+                          controller: _searchController,
+                          style: const TextStyle(
+                            color: AppColors.textPrimary,
+                            fontSize: 14,
+                          ),
+                          decoration: InputDecoration(
+                            hintText: 'Yer ara... Örn: Eyfel Kulesi',
+                            prefixIcon: const Icon(Icons.search_rounded),
+                            suffixIcon: _searchController.text.isEmpty
+                                ? null
+                                : IconButton(
+                                    tooltip: 'Aramayı temizle',
+                                    onPressed: () {
+                                      _searchController.clear();
+                                      ref
+                                          .read(placeFiltersProvider.notifier)
+                                          .setQuery('');
+                                      setState(() {});
+                                    },
+                                    icon: const Icon(Icons.close_rounded),
+                                  ),
+                            isDense: true,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 13,
+                            ),
+                          ),
+                          onChanged: (value) {
+                            setState(() {});
+                            _searchDebounce?.cancel();
+                            _searchDebounce = Timer(
+                              const Duration(milliseconds: 300),
+                              () => ref
+                                  .read(placeFiltersProvider.notifier)
+                                  .setQuery(value),
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 9),
+                        SizedBox(
+                          height: 34,
+                          child: ListView(
+                            scrollDirection: Axis.horizontal,
+                            children: [
+                              _QuickChip(
+                                icon: '🌐',
+                                label: 'Tümü',
+                                selected: !filters.favoritesOnly &&
+                                    !filters.visitedOnly,
+                                onTap: () => _showAll(filters),
+                              ),
+                              _QuickChip(
+                                icon: '❤️',
+                                label: 'Favoriler',
+                                selected: filters.favoritesOnly,
+                                onTap: () => ref
+                                    .read(placeFiltersProvider.notifier)
+                                    .toggleFavorites(),
+                              ),
+                              _QuickChip(
+                                icon: '✅',
+                                label: 'Gezdiklerim',
+                                selected: filters.visitedOnly,
+                                onTap: () => ref
+                                    .read(placeFiltersProvider.notifier)
+                                    .toggleVisited(),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                SizedBox(
+                  height: 56,
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
+                    scrollDirection: Axis.horizontal,
+                    children: PlaceCategory.values
+                        .map(
+                          (category) => _CategoryChip(
+                            category: category,
+                            selected: filters.categories.contains(category),
+                            onTap: () => ref
+                                .read(placeFiltersProvider.notifier)
+                                .toggleCategory(category),
+                          ),
+                        )
+                        .toList(growable: false),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Positioned(
+            right: 14,
+            bottom: 104,
+            child: Column(
+              children: [
+                _MapButton(
+                  tooltip: 'Konumumu bul',
+                  onTap: _locating ? null : _findMe,
+                  child: _locating
+                      ? const SizedBox.square(
+                          dimension: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.my_location_rounded),
+                ),
+                const SizedBox(height: 10),
+                _MapButton(
+                  tooltip: 'Haritayı sıfırla',
+                  onTap: _resetMap,
+                  child: const Icon(Icons.public_rounded),
+                ),
+              ],
+            ),
+          ),
+          Positioned(
+            left: 14,
+            bottom: 106,
+            child: places.maybeWhen(
+              data: (items) => _GlassPanel(
+                borderRadius: 24,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 13,
+                  vertical: 8,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 7,
+                      height: 7,
+                      decoration: const BoxDecoration(
+                        color: AppColors.green,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(color: AppColors.green, blurRadius: 7),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 7),
+                    Text(
+                      '${items.length} yer görüntüleniyor',
+                      style: const TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              orElse: SizedBox.shrink,
+            ),
+          ),
+        ],
+      ),
+      bottomNavigationBar: _WanderlustNavigation(
+        selectedIndex: _activeTab,
+        onSelected: (index) {
+          setState(() => _activeTab = index);
+          if (index != 0) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  index == 1
+                      ? 'Gezi planlayıcı bir sonraki fazda burada olacak.'
+                      : 'Gezgin pasaportu bir sonraki fazda burada olacak.',
+                ),
+              ),
+            );
+          }
+        },
+      ),
+    );
+  }
+
+  Widget _buildMap(AsyncValue<List<Place>> places) {
+    return places.when(
+      loading: () => const ColoredBox(
+        color: AppColors.background,
+        child: Center(child: CircularProgressIndicator()),
+      ),
+      error: (error, stack) => ColoredBox(
+        color: AppColors.background,
+        child: Center(
+          child: FilledButton.icon(
+            onPressed: () => ref.invalidate(allPlacesProvider),
+            icon: const Icon(Icons.refresh_rounded),
+            label: const Text('Yerleri tekrar yükle'),
+          ),
+        ),
+      ),
+      data: (items) {
+        if (defaultTargetPlatform == TargetPlatform.android) {
+          return _buildGoogleMap(items);
+        }
+        if (defaultTargetPlatform == TargetPlatform.iOS) {
+          return _buildAppleMap(items);
+        }
+        return const ColoredBox(
+          color: AppColors.background,
+          child: Center(
+            child: Text(
+              'Harita yalnızca Android ve iOS’ta kullanılabilir.',
+              style: TextStyle(color: AppColors.textPrimary),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildGoogleMap(List<Place> places) => google.GoogleMap(
+        initialCameraPosition: const google.CameraPosition(
+          target: google.LatLng(36.6217, 29.1164),
+          zoom: 5,
+        ),
+        minMaxZoomPreference: const google.MinMaxZoomPreference(2, 20),
+        compassEnabled: true,
+        mapToolbarEnabled: false,
+        myLocationButtonEnabled: false,
+        myLocationEnabled: true,
+        zoomControlsEnabled: false,
+        onMapCreated: (controller) => _googleMapController = controller,
+        markers: places
+            .map(
+              (place) => google.Marker(
+                markerId: google.MarkerId(place.id),
+                position: google.LatLng(place.latitude, place.longitude),
+                icon: google.BitmapDescriptor.defaultMarkerWithHue(
+                  _markerHue(place.category.colorValue),
+                ),
+                infoWindow: google.InfoWindow(
+                  title: place.name,
+                  snippet: place.category.label,
+                  onTap: () => showPlaceDetailsSheet(context, place),
+                ),
+                onTap: () => showPlaceDetailsSheet(context, place),
+              ),
+            )
+            .toSet(),
+      );
+
+  Widget _buildAppleMap(List<Place> places) => NativeAppleMap(
+        onMapCreated: (controller) => _appleMapController = controller,
+        onMarkerTap: (placeId) {
+          for (final place in places) {
+            if (place.id == placeId) {
+              showPlaceDetailsSheet(context, place);
+              return;
+            }
+          }
+        },
+        markers: places
+            .map(
+              (place) => NativeAppleMapMarker(
+                id: place.id,
+                latitude: place.latitude,
+                longitude: place.longitude,
+                title: place.name,
+                subtitle: place.category.label,
+                hue: _markerHue(place.category.colorValue),
+              ),
+            )
+            .toList(growable: false),
+      );
+
+  double _markerHue(int colorValue) =>
+      HSVColor.fromColor(Color(colorValue)).hue;
+
+  Future<void> _resetMap() => _moveCamera(36.6217, 29.1164, 5);
+
+  Future<void> _moveCamera(double latitude, double longitude, double zoom) {
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      return _googleMapController?.animateCamera(
+            google.CameraUpdate.newLatLngZoom(
+              google.LatLng(latitude, longitude),
+              zoom,
+            ),
+          ) ??
+          Future.value();
+    }
+    return _appleMapController?.moveCamera(latitude, longitude, zoom) ??
+        Future.value();
+  }
+
+  void _showAll(PlaceFilters filters) {
+    final notifier = ref.read(placeFiltersProvider.notifier);
+    if (filters.favoritesOnly) notifier.toggleFavorites();
+    if (filters.visitedOnly) notifier.toggleVisited();
+  }
+
+  Future<void> _findMe() async {
+    setState(() => _locating = true);
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        if (mounted) {
+          _showLocationAction(
+            'Konum servisleri kapalı.',
+            label: 'Ayarları aç',
+            action: Geolocator.openLocationSettings,
+          );
+        }
+        return;
+      }
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.deniedForever) {
+        if (mounted) {
+          _showLocationAction(
+            'Konum izni kalıcı olarak kapatılmış.',
+            label: 'Uygulama ayarları',
+            action: Geolocator.openAppSettings,
+          );
+        }
+        return;
+      }
+      if (permission == LocationPermission.denied) {
+        throw const _LocationMessage('Konum izni verilmedi.');
+      }
+      final position = await Geolocator.getCurrentPosition();
+      await _moveCamera(position.latitude, position.longitude, 13);
+    } on _LocationMessage catch (error) {
+      if (mounted) _showMessage(error.message);
+    } catch (_) {
+      if (mounted) _showMessage('Konumuna şu anda ulaşılamadı.');
+    } finally {
+      if (mounted) setState(() => _locating = false);
+    }
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  void _showLocationAction(
+    String message, {
+    required String label,
+    required Future<bool> Function() action,
+  }) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        action: SnackBarAction(label: label, onPressed: action),
+      ),
+    );
+  }
+}
+
+class _BrandHeader extends ConsumerWidget {
+  const _BrandHeader();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 6, 14, 2),
+        child: Row(
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: AppColors.surface.withValues(alpha: .92),
+                borderRadius: BorderRadius.circular(13),
+                border: Border.all(color: AppColors.border),
+                boxShadow: const [
+                  BoxShadow(color: Colors.black38, blurRadius: 12),
+                ],
+              ),
+              child: const Center(
+                child: Text('🧭', style: TextStyle(fontSize: 23)),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ShaderMask(
+                  shaderCallback: (bounds) => const LinearGradient(
+                    colors: [
+                      AppColors.secondary,
+                      AppColors.cyan,
+                      AppColors.green,
+                    ],
+                  ).createShader(bounds),
+                  child: const Text(
+                    'Wanderlust',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 23,
+                      height: 1,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -.5,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'İNTERAKTİF DÜNYA GEZİ ATLASI',
+                  style: TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 8.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.1,
+                  ),
+                ),
+              ],
+            ),
+            const Spacer(),
+            PopupMenuButton<String>(
+              tooltip: 'Hesabım',
+              color: AppColors.card,
+              onSelected: (value) {
+                if (value == 'logout') {
+                  ref.read(authControllerProvider.notifier).logout();
+                }
+              },
+              itemBuilder: (context) => [
+                PopupMenuItem(
+                  enabled: false,
+                  child: ref.watch(authControllerProvider).when(
+                        data: (user) => Text(
+                          user?.email ?? '',
+                          style:
+                              const TextStyle(color: AppColors.textSecondary),
+                        ),
+                        loading: SizedBox.shrink,
+                        error: (_, __) => const SizedBox.shrink(),
+                      ),
+                ),
+                const PopupMenuDivider(),
+                const PopupMenuItem(
+                  value: 'logout',
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.logout_rounded,
+                        color: AppColors.textPrimary,
+                      ),
+                      SizedBox(width: 10),
+                      Text(
+                        'Çıkış yap',
+                        style: TextStyle(color: AppColors.textPrimary),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              child: _GlassPanel(
+                borderRadius: 24,
+                padding: const EdgeInsets.all(3),
+                child: Container(
+                  width: 36,
+                  height: 36,
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [AppColors.primary, AppColors.secondary],
+                    ),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Center(
+                    child: Text(
+                      ref.watch(authControllerProvider).value?.avatar ?? '🧭',
+                      style: const TextStyle(fontSize: 19),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+}
+
+class _GlassPanel extends StatelessWidget {
+  const _GlassPanel({
+    required this.child,
+    required this.padding,
+    required this.borderRadius,
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final double borderRadius;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+        borderRadius: BorderRadius.circular(borderRadius),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+          child: Container(
+            padding: padding,
+            decoration: BoxDecoration(
+              color: AppColors.surface.withValues(alpha: .88),
+              borderRadius: BorderRadius.circular(borderRadius),
+              border: Border.all(color: AppColors.border),
+              boxShadow: const [
+                BoxShadow(color: Colors.black38, blurRadius: 18),
+              ],
+            ),
+            child: child,
+          ),
+        ),
+      );
+}
+
+class _QuickChip extends StatelessWidget {
+  const _QuickChip({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(right: 7),
+        child: Material(
+          color: selected
+              ? AppColors.primary.withValues(alpha: .2)
+              : AppColors.card,
+          shape: StadiumBorder(
+            side: BorderSide(
+              color: selected ? AppColors.primary : AppColors.border,
+            ),
+          ),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(20),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+              child: Text(
+                '$icon $label',
+                style: TextStyle(
+                  color:
+                      selected ? AppColors.secondary : AppColors.textSecondary,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
+class _CategoryChip extends StatelessWidget {
+  const _CategoryChip({
+    required this.category,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final PlaceCategory category;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Color(category.colorValue);
+    return Padding(
+      padding: const EdgeInsets.only(right: 7),
+      child: Material(
+        color: selected
+            ? color.withValues(alpha: .9)
+            : AppColors.surface.withValues(alpha: .9),
+        elevation: selected ? 5 : 1,
+        shadowColor: color,
+        shape: StadiumBorder(
+          side: BorderSide(
+            color: selected ? Colors.white54 : color.withValues(alpha: .65),
+          ),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(20),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+            child: Row(
+              children: [
+                Text(category.emoji),
+                const SizedBox(width: 5),
+                Text(
+                  category.label,
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MapButton extends StatelessWidget {
+  const _MapButton({
+    required this.tooltip,
+    required this.onTap,
+    required this.child,
+  });
+
+  final String tooltip;
+  final VoidCallback? onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => _GlassPanel(
+        borderRadius: 14,
+        padding: EdgeInsets.zero,
+        child: IconButton(
+          tooltip: tooltip,
+          onPressed: onTap,
+          color: AppColors.textPrimary,
+          icon: child,
+        ),
+      );
+}
+
+class _WanderlustNavigation extends StatelessWidget {
+  const _WanderlustNavigation({
+    required this.selectedIndex,
+    required this.onSelected,
+  });
+
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          child: NavigationBar(
+            height: 82,
+            backgroundColor: AppColors.surface.withValues(alpha: .94),
+            indicatorColor: AppColors.primary.withValues(alpha: .24),
+            selectedIndex: selectedIndex,
+            onDestinationSelected: onSelected,
+            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+            destinations: const [
+              NavigationDestination(
+                icon: Icon(Icons.public_outlined),
+                selectedIcon:
+                    Icon(Icons.public_rounded, color: AppColors.secondary),
+                label: 'Keşfet',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.route_outlined),
+                selectedIcon:
+                    Icon(Icons.route_rounded, color: AppColors.secondary),
+                label: 'Planlayıcı',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.workspace_premium_outlined),
+                selectedIcon:
+                    Icon(Icons.workspace_premium, color: AppColors.secondary),
+                label: 'Pasaport',
+              ),
+            ],
+          ),
+        ),
+      );
+}
+
+class _MapShade extends StatelessWidget {
+  const _MapShade();
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                AppColors.background.withValues(alpha: .55),
+                Colors.transparent,
+                Colors.transparent,
+                AppColors.background.withValues(alpha: .28),
+              ],
+              stops: const [0, .22, .72, 1],
+            ),
+          ),
+        ),
+      );
+}
+
+class _LocationMessage implements Exception {
+  const _LocationMessage(this.message);
+  final String message;
+}

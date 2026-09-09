@@ -1,0 +1,179 @@
+import 'dart:convert';
+
+import 'package:drift/drift.dart';
+import 'package:flutter/services.dart';
+import 'package:wanderlust_mobile/core/database/app_database.dart';
+import 'package:wanderlust_mobile/core/network/api_client.dart';
+import 'package:wanderlust_mobile/features/places/domain/place.dart' as domain;
+import 'package:wanderlust_mobile/features/places/domain/place_repository.dart';
+
+class ApiPlaceRepository implements PlaceRepository {
+  ApiPlaceRepository(this._database, this._api);
+
+  final AppDatabase _database;
+  final ApiClient _api;
+
+  @override
+  Future<void> synchronize() async {
+    try {
+      await _downloadPlaces();
+      await _downloadUserFlags();
+    } catch (_) {
+      if (await _database.placeCount() == 0) await _seedBundledFallback();
+    }
+  }
+
+  Future<void> _downloadPlaces() async {
+    String? cursor;
+    do {
+      final suffix =
+          cursor == null ? '' : '&cursor=${Uri.encodeQueryComponent(cursor)}';
+      final response =
+          await _api.get('/places?limit=250$suffix', authenticated: false);
+      final items = (response.data as List).cast<Map<dynamic, dynamic>>();
+      if (items.isEmpty) break;
+      await _upsertPlaces(items);
+      cursor = items.length == 250 ? items.last['id'] as String : null;
+    } while (cursor != null);
+  }
+
+  Future<void> _downloadUserFlags() async {
+    final responses = await Future.wait([
+      _api.get('/me/favorites'),
+      _api.get('/me/visited'),
+    ]);
+    final favorites = (responses[0].data as List)
+        .map((item) => (item as Map)['placeId'] as String)
+        .toSet();
+    final visited = (responses[1].data as List)
+        .map((item) => (item as Map)['placeId'] as String)
+        .toSet();
+    await _database.transaction(() async {
+      await _database.delete(_database.userPlaces).go();
+      final ids = {...favorites, ...visited};
+      await _database.batch((batch) {
+        batch.insertAll(
+          _database.userPlaces,
+          ids
+              .map(
+                (id) => UserPlacesCompanion.insert(
+                  placeId: id,
+                  isFavorite: Value(favorites.contains(id)),
+                  isVisited: Value(visited.contains(id)),
+                  updatedAt: DateTime.now().toUtc(),
+                ),
+              )
+              .toList(growable: false),
+        );
+      });
+    });
+  }
+
+  Future<void> _upsertPlaces(List<Map<dynamic, dynamic>> items) async {
+    await _database.transaction(() async {
+      for (final json in items) {
+        await _database.into(_database.places).insertOnConflictUpdate(
+              _placeCompanion(json),
+            );
+      }
+    });
+  }
+
+  PlacesCompanion _placeCompanion(Map<dynamic, dynamic> json) =>
+      PlacesCompanion.insert(
+        id: json['id'] as String,
+        name: json['name'] as String,
+        category: json['category'] as String,
+        latitude: double.parse(json['latitude'].toString()),
+        longitude: double.parse(json['longitude'].toString()),
+        city: json['city'] as String,
+        countryCode: Value(json['countryCode'] as String? ?? 'XX'),
+        description: json['description'] as String,
+        tip: Value(json['tip'] as String?),
+        experience: Value(json['experience'] as String?),
+        thumbnailUrl: Value(json['thumbnailUrl'] as String?),
+        searchText: json['searchText'] as String,
+      );
+
+  Future<void> _seedBundledFallback() async {
+    final raw = await rootBundle.loadString('assets/data/places.v1.json');
+    final document = jsonDecode(raw) as Map<String, dynamic>;
+    await _upsertPlaces(
+      (document['places'] as List).cast<Map<dynamic, dynamic>>(),
+    );
+  }
+
+  @override
+  Stream<List<domain.Place>> watchPlaces() {
+    final query = _database.select(_database.places).join([
+      leftOuterJoin(
+        _database.userPlaces,
+        _database.userPlaces.placeId.equalsExp(_database.places.id),
+      ),
+    ]);
+    return query.watch().map(
+          (rows) => rows.map((row) {
+            final place = row.readTable(_database.places);
+            final user = row.readTableOrNull(_database.userPlaces);
+            return domain.Place(
+              id: place.id,
+              name: place.name,
+              category: domain.PlaceCategory.fromWire(place.category),
+              latitude: place.latitude,
+              longitude: place.longitude,
+              city: place.city,
+              countryCode: place.countryCode,
+              description: place.description,
+              searchText: place.searchText,
+              tip: place.tip,
+              experience: place.experience,
+              thumbnailUrl: place.thumbnailUrl,
+              isFavorite: user?.isFavorite ?? false,
+              isVisited: user?.isVisited ?? false,
+            );
+          }).toList(growable: false),
+        );
+  }
+
+  @override
+  Future<void> setFavorite(String placeId, {required bool value}) async {
+    await _setRemoteFlag('favorites', placeId, value);
+    await _upsertLocalFlag(placeId, isFavorite: value);
+  }
+
+  @override
+  Future<void> setVisited(String placeId, {required bool value}) async {
+    await _setRemoteFlag('visited', placeId, value);
+    await _upsertLocalFlag(placeId, isVisited: value);
+  }
+
+  Future<void> _setRemoteFlag(
+    String resource,
+    String placeId,
+    bool value,
+  ) async {
+    if (value) {
+      await _api.put('/me/$resource/$placeId');
+    } else {
+      await _api.delete('/me/$resource/$placeId');
+    }
+  }
+
+  Future<void> _upsertLocalFlag(
+    String placeId, {
+    bool? isFavorite,
+    bool? isVisited,
+  }) async {
+    final existing = await (_database.select(_database.userPlaces)
+          ..where((row) => row.placeId.equals(placeId)))
+        .getSingleOrNull();
+    await _database.into(_database.userPlaces).insertOnConflictUpdate(
+          UserPlacesCompanion.insert(
+            placeId: placeId,
+            isFavorite: Value(isFavorite ?? existing?.isFavorite ?? false),
+            isVisited: Value(isVisited ?? existing?.isVisited ?? false),
+            updatedAt: DateTime.now().toUtc(),
+          ),
+        );
+  }
+}

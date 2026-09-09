@@ -1,0 +1,149 @@
+import Flutter
+import MapKit
+import UIKit
+
+final class NativeAppleMapFactory: NSObject, FlutterPlatformViewFactory {
+  private let messenger: FlutterBinaryMessenger
+
+  init(messenger: FlutterBinaryMessenger) {
+    self.messenger = messenger
+  }
+
+  func createArgsCodec() -> FlutterMessageCodec & NSObjectProtocol {
+    FlutterStandardMessageCodec.sharedInstance()
+  }
+
+  func create(
+    withFrame frame: CGRect,
+    viewIdentifier viewId: Int64,
+    arguments args: Any?
+  ) -> FlutterPlatformView {
+    NativeAppleMapView(
+      frame: frame,
+      viewId: viewId,
+      arguments: args as? [String: Any] ?? [:],
+      messenger: messenger
+    )
+  }
+}
+
+private final class WanderlustAnnotation: MKPointAnnotation {
+  let placeId: String
+  let hue: CGFloat
+
+  init(placeId: String, hue: CGFloat) {
+    self.placeId = placeId
+    self.hue = hue
+    super.init()
+  }
+}
+
+final class NativeAppleMapView: NSObject, FlutterPlatformView, MKMapViewDelegate {
+  private let mapView: MKMapView
+  private let channel: FlutterMethodChannel
+
+  init(
+    frame: CGRect,
+    viewId: Int64,
+    arguments: [String: Any],
+    messenger: FlutterBinaryMessenger
+  ) {
+    mapView = MKMapView(frame: frame)
+    channel = FlutterMethodChannel(
+      name: "wanderlust/native_apple_map_\(viewId)",
+      binaryMessenger: messenger
+    )
+    super.init()
+
+    mapView.delegate = self
+    mapView.mapType = .standard
+    mapView.pointOfInterestFilter = .includingAll
+    mapView.showsCompass = true
+    mapView.showsUserLocation = true
+    mapView.isPitchEnabled = true
+    mapView.isRotateEnabled = true
+
+    let latitude = arguments["latitude"] as? Double ?? 36.6217
+    let longitude = arguments["longitude"] as? Double ?? 29.1164
+    let zoom = arguments["zoom"] as? Double ?? 5
+    setCamera(latitude: latitude, longitude: longitude, zoom: zoom, animated: false)
+    setMarkers(arguments["markers"] as? [[String: Any]] ?? [])
+
+    channel.setMethodCallHandler { [weak self] call, result in
+      switch call.method {
+      case "moveCamera":
+        guard let values = call.arguments as? [String: Any] else {
+          result(FlutterError(code: "invalid_arguments", message: nil, details: nil))
+          return
+        }
+        self?.setCamera(
+          latitude: values["latitude"] as? Double ?? 0,
+          longitude: values["longitude"] as? Double ?? 0,
+          zoom: values["zoom"] as? Double ?? 5,
+          animated: true
+        )
+        result(nil)
+      case "setMarkers":
+        self?.setMarkers(call.arguments as? [[String: Any]] ?? [])
+        result(nil)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+  }
+
+  func view() -> UIView { mapView }
+
+  private func setCamera(latitude: Double, longitude: Double, zoom: Double, animated: Bool) {
+    let longitudeDelta = 360 / pow(2, zoom)
+    let span = MKCoordinateSpan(
+      latitudeDelta: longitudeDelta * 1.35,
+      longitudeDelta: longitudeDelta
+    )
+    mapView.setRegion(
+      MKCoordinateRegion(
+        center: CLLocationCoordinate2D(latitude: latitude, longitude: longitude),
+        span: span
+      ),
+      animated: animated
+    )
+  }
+
+  private func setMarkers(_ values: [[String: Any]]) {
+    mapView.removeAnnotations(mapView.annotations.filter { !($0 is MKUserLocation) })
+    let annotations = values.compactMap { value -> WanderlustAnnotation? in
+      guard
+        let id = value["id"] as? String,
+        let latitude = value["latitude"] as? Double,
+        let longitude = value["longitude"] as? Double
+      else { return nil }
+
+      let annotation = WanderlustAnnotation(
+        placeId: id,
+        hue: CGFloat(value["hue"] as? Double ?? 210) / 360
+      )
+      annotation.coordinate = CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
+      annotation.title = value["title"] as? String
+      annotation.subtitle = value["subtitle"] as? String
+      return annotation
+    }
+    mapView.addAnnotations(annotations)
+  }
+
+  func mapView(_ mapView: MKMapView, viewFor annotation: MKAnnotation) -> MKAnnotationView? {
+    guard let annotation = annotation as? WanderlustAnnotation else { return nil }
+    let identifier = "wanderlust-pin"
+    let view = (mapView.dequeueReusableAnnotationView(withIdentifier: identifier)
+      as? MKMarkerAnnotationView) ?? MKMarkerAnnotationView(annotation: annotation, reuseIdentifier: identifier)
+    view.annotation = annotation
+    view.canShowCallout = true
+    view.markerTintColor = UIColor(hue: annotation.hue, saturation: 0.82, brightness: 0.88, alpha: 1)
+    view.glyphImage = UIImage(systemName: "mappin.and.ellipse")
+    return view
+  }
+
+  func mapView(_ mapView: MKMapView, didSelect view: MKAnnotationView) {
+    guard let annotation = view.annotation as? WanderlustAnnotation else { return }
+    channel.invokeMethod("markerTapped", arguments: annotation.placeId)
+  }
+}
