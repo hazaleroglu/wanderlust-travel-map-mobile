@@ -8,6 +8,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart' as google;
 import 'package:wanderlust_mobile/app/theme/app_theme.dart';
 import 'package:wanderlust_mobile/features/auth/presentation/auth_controller.dart';
+import 'package:wanderlust_mobile/features/map/presentation/marker_icon_factory.dart';
 import 'package:wanderlust_mobile/features/map/presentation/native_apple_map.dart';
 import 'package:wanderlust_mobile/features/places/domain/place.dart';
 import 'package:wanderlust_mobile/features/places/presentation/place_details_sheet.dart';
@@ -21,8 +22,11 @@ class MapScreen extends ConsumerStatefulWidget {
 }
 
 class _MapScreenState extends ConsumerState<MapScreen> {
+  static const _clusterManagerId = google.ClusterManagerId('wanderlust');
   google.GoogleMapController? _googleMapController;
   NativeAppleMapController? _appleMapController;
+  final Map<String, google.BitmapDescriptor> _markerIcons = {};
+  final Set<String> _loadingMarkerIcons = {};
   final _searchController = TextEditingController();
   Timer? _searchDebounce;
   var _activeTab = 0;
@@ -258,6 +262,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
         ),
       ),
       data: (items) {
+        _prepareMarkerIcons(items);
         if (defaultTargetPlatform == TargetPlatform.android) {
           return _buildGoogleMap(items);
         }
@@ -289,14 +294,24 @@ class _MapScreenState extends ConsumerState<MapScreen> {
         myLocationEnabled: true,
         zoomControlsEnabled: false,
         onMapCreated: (controller) => _googleMapController = controller,
+        clusterManagers: {
+          google.ClusterManager(
+            clusterManagerId: _clusterManagerId,
+            onClusterTap: (cluster) => _googleMapController?.animateCamera(
+              google.CameraUpdate.newLatLngZoom(cluster.position, 10),
+            ),
+          ),
+        },
         markers: places
             .map(
               (place) => google.Marker(
                 markerId: google.MarkerId(place.id),
                 position: google.LatLng(place.latitude, place.longitude),
-                icon: google.BitmapDescriptor.defaultMarkerWithHue(
-                  _markerHue(place.category.colorValue),
-                ),
+                icon: _markerIcons[_markerKey(place)] ??
+                    google.BitmapDescriptor.defaultMarkerWithHue(
+                      _markerHue(place.category.colorValue),
+                    ),
+                clusterManagerId: _clusterManagerId,
                 infoWindow: google.InfoWindow(
                   title: place.name,
                   snippet: place.category.label,
@@ -327,6 +342,9 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                 title: place.name,
                 subtitle: place.category.label,
                 hue: _markerHue(place.category.colorValue),
+                iconName: _appleIconName(place.category),
+                favorite: place.isFavorite,
+                visited: place.isVisited,
               ),
             )
             .toList(growable: false),
@@ -334,6 +352,73 @@ class _MapScreenState extends ConsumerState<MapScreen> {
 
   double _markerHue(int colorValue) =>
       HSVColor.fromColor(Color(colorValue)).hue;
+
+  String _markerKey(Place place) =>
+      '${place.category.name}-${place.isFavorite}-${place.isVisited}';
+
+  void _prepareMarkerIcons(List<Place> places) {
+    for (final place in places) {
+      final key = _markerKey(place);
+      if (_markerIcons.containsKey(key) || !_loadingMarkerIcons.add(key)) {
+        continue;
+      }
+      createWanderlustMarker(
+        accent: Color(place.category.colorValue),
+        icon: _categoryIcon(place.category),
+        favorite: place.isFavorite,
+        visited: place.isVisited,
+      ).then((bytes) {
+        if (!mounted) return;
+        setState(() {
+          _markerIcons[key] = google.BitmapDescriptor.bytes(
+            bytes,
+            width: 56,
+            height: 64,
+          );
+          _loadingMarkerIcons.remove(key);
+        });
+      });
+    }
+  }
+
+  IconData _categoryIcon(PlaceCategory category) => switch (category) {
+        PlaceCategory.ancient => Icons.account_balance_rounded,
+        PlaceCategory.beach || PlaceCategory.surf => Icons.waves_rounded,
+        PlaceCategory.nature ||
+        PlaceCategory.trekking =>
+          Icons.landscape_rounded,
+        PlaceCategory.mosque => Icons.mosque_rounded,
+        PlaceCategory.castle => Icons.castle_rounded,
+        PlaceCategory.waterfall ||
+        PlaceCategory.rafting =>
+          Icons.water_drop_rounded,
+        PlaceCategory.museum => Icons.museum_rounded,
+        PlaceCategory.city => Icons.location_city_rounded,
+        PlaceCategory.paragliding => Icons.paragliding_rounded,
+        PlaceCategory.balloon => Icons.air_rounded,
+        PlaceCategory.safari => Icons.directions_car_rounded,
+        PlaceCategory.diving => Icons.scuba_diving_rounded,
+        PlaceCategory.boat => Icons.sailing_rounded,
+        PlaceCategory.adventure => Icons.explore_rounded,
+      };
+
+  String _appleIconName(PlaceCategory category) => switch (category) {
+        PlaceCategory.ancient ||
+        PlaceCategory.museum =>
+          'building.columns.fill',
+        PlaceCategory.beach || PlaceCategory.surf => 'water.waves',
+        PlaceCategory.nature || PlaceCategory.trekking => 'mountain.2.fill',
+        PlaceCategory.mosque => 'moon.stars.fill',
+        PlaceCategory.castle => 'building.2.fill',
+        PlaceCategory.waterfall || PlaceCategory.rafting => 'drop.fill',
+        PlaceCategory.city => 'building.fill',
+        PlaceCategory.paragliding => 'wind',
+        PlaceCategory.balloon => 'balloon.fill',
+        PlaceCategory.safari => 'car.fill',
+        PlaceCategory.diving => 'figure.pool.swim',
+        PlaceCategory.boat => 'sailboat.fill',
+        PlaceCategory.adventure => 'safari.fill',
+      };
 
   Future<void> _resetMap() => _moveCamera(36.6217, 29.1164, 5);
 

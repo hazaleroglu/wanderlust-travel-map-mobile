@@ -30,10 +30,16 @@ final class NativeAppleMapFactory: NSObject, FlutterPlatformViewFactory {
 private final class WanderlustAnnotation: MKPointAnnotation {
   let placeId: String
   let hue: CGFloat
+  let iconName: String
+  let favorite: Bool
+  let visited: Bool
 
-  init(placeId: String, hue: CGFloat) {
+  init(placeId: String, hue: CGFloat, iconName: String, favorite: Bool, visited: Bool) {
     self.placeId = placeId
     self.hue = hue
+    self.iconName = iconName
+    self.favorite = favorite
+    self.visited = visited
     super.init()
   }
 }
@@ -120,7 +126,10 @@ final class NativeAppleMapView: NSObject, FlutterPlatformView, MKMapViewDelegate
 
       let annotation = WanderlustAnnotation(
         placeId: id,
-        hue: CGFloat(value["hue"] as? Double ?? 210) / 360
+        hue: CGFloat(value["hue"] as? Double ?? 210) / 360,
+        iconName: value["iconName"] as? String ?? "safari.fill",
+        favorite: value["favorite"] as? Bool ?? false,
+        visited: value["visited"] as? Bool ?? false
       )
       annotation.coordinate = CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
       annotation.title = value["title"] as? String
@@ -131,15 +140,76 @@ final class NativeAppleMapView: NSObject, FlutterPlatformView, MKMapViewDelegate
   }
 
   func mapView(_ mapView: MKMapView, viewFor annotation: MKAnnotation) -> MKAnnotationView? {
+    if let cluster = annotation as? MKClusterAnnotation {
+      let identifier = "wanderlust-cluster"
+      let view = (mapView.dequeueReusableAnnotationView(withIdentifier: identifier)
+        as? MKMarkerAnnotationView) ?? MKMarkerAnnotationView(annotation: cluster, reuseIdentifier: identifier)
+      view.annotation = cluster
+      view.canShowCallout = false
+      view.markerTintColor = UIColor(red: 0.31, green: 0.27, blue: 0.90, alpha: 1)
+      view.glyphTintColor = .white
+      view.glyphText = "\(cluster.memberAnnotations.count)"
+      view.displayPriority = .required
+      return view
+    }
     guard let annotation = annotation as? WanderlustAnnotation else { return nil }
     let identifier = "wanderlust-pin"
-    let view = (mapView.dequeueReusableAnnotationView(withIdentifier: identifier)
-      as? MKMarkerAnnotationView) ?? MKMarkerAnnotationView(annotation: annotation, reuseIdentifier: identifier)
+    let view = mapView.dequeueReusableAnnotationView(withIdentifier: identifier)
+      ?? MKAnnotationView(annotation: annotation, reuseIdentifier: identifier)
     view.annotation = annotation
     view.canShowCallout = true
-    view.markerTintColor = UIColor(hue: annotation.hue, saturation: 0.82, brightness: 0.88, alpha: 1)
-    view.glyphImage = UIImage(systemName: "mappin.and.ellipse")
+    view.clusteringIdentifier = "wanderlust-place"
+    view.displayPriority = .defaultHigh
+    view.image = markerImage(for: annotation)
+    view.centerOffset = CGPoint(x: 0, y: -28)
     return view
+  }
+
+  private func markerImage(for annotation: WanderlustAnnotation) -> UIImage {
+    let size = CGSize(width: 60, height: 70)
+    let renderer = UIGraphicsImageRenderer(size: size)
+    return renderer.image { context in
+      let graphics = context.cgContext
+      let accent = UIColor(
+        hue: annotation.hue,
+        saturation: 0.82,
+        brightness: 0.92,
+        alpha: 1
+      )
+
+      graphics.setShadow(offset: CGSize(width: 0, height: 3), blur: 5, color: UIColor.black.withAlphaComponent(0.35).cgColor)
+      accent.setFill()
+      let tail = UIBezierPath()
+      tail.move(to: CGPoint(x: 24, y: 49))
+      tail.addLine(to: CGPoint(x: 30, y: 67))
+      tail.addLine(to: CGPoint(x: 36, y: 49))
+      tail.close()
+      tail.fill()
+      UIBezierPath(ovalIn: CGRect(x: 5, y: 2, width: 50, height: 50)).fill()
+
+      graphics.setShadow(offset: .zero, blur: 0, color: nil)
+      UIColor(red: 0.067, green: 0.094, blue: 0.153, alpha: 1).setFill()
+      UIBezierPath(ovalIn: CGRect(x: 10, y: 7, width: 40, height: 40)).fill()
+
+      if let symbol = UIImage(systemName: annotation.iconName)?.withTintColor(.white, renderingMode: .alwaysOriginal) {
+        symbol.draw(in: CGRect(x: 20, y: 17, width: 20, height: 20))
+      }
+
+      if annotation.favorite || annotation.visited {
+        let badgeRect = CGRect(x: 42, y: 0, width: 18, height: 18)
+        UIColor.white.setFill()
+        UIBezierPath(ovalIn: badgeRect).fill()
+        let badgeColor = annotation.visited
+          ? UIColor(red: 0.20, green: 0.83, blue: 0.60, alpha: 1)
+          : UIColor(red: 1.00, green: 0.42, blue: 0.42, alpha: 1)
+        badgeColor.setFill()
+        UIBezierPath(ovalIn: badgeRect.insetBy(dx: 2, dy: 2)).fill()
+        let badgeName = annotation.visited ? "checkmark" : "heart.fill"
+        UIImage(systemName: badgeName)?
+          .withTintColor(.white, renderingMode: .alwaysOriginal)
+          .draw(in: CGRect(x: 47, y: 5, width: 8, height: 8))
+      }
+    }
   }
 
   func mapView(_ mapView: MKMapView, didSelect view: MKAnnotationView) {

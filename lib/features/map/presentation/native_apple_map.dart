@@ -9,6 +9,9 @@ class NativeAppleMapMarker {
     required this.title,
     required this.subtitle,
     required this.hue,
+    required this.iconName,
+    required this.favorite,
+    required this.visited,
   });
 
   final String id;
@@ -17,6 +20,9 @@ class NativeAppleMapMarker {
   final String title;
   final String subtitle;
   final double hue;
+  final String iconName;
+  final bool favorite;
+  final bool visited;
 
   Map<String, Object> toJson() => {
         'id': id,
@@ -25,6 +31,9 @@ class NativeAppleMapMarker {
         'title': title,
         'subtitle': subtitle,
         'hue': hue,
+        'iconName': iconName,
+        'favorite': favorite,
+        'visited': visited,
       };
 }
 
