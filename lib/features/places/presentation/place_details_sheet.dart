@@ -37,7 +37,7 @@ class _PlaceDetailsSheet extends ConsumerWidget {
       builder: (context, controller) => Container(
         decoration: const BoxDecoration(
           color: AppColors.background,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
           boxShadow: [BoxShadow(color: Colors.black87, blurRadius: 34)],
         ),
         child: ListView(
@@ -52,7 +52,7 @@ class _PlaceDetailsSheet extends ConsumerWidget {
                   if (place.thumbnailUrl != null)
                     ClipRRect(
                       borderRadius: const BorderRadius.vertical(
-                        top: Radius.circular(28),
+                        top: Radius.circular(32),
                       ),
                       child: CachedNetworkImage(
                         imageUrl: place.thumbnailUrl!,

@@ -42,19 +42,22 @@ class WanderlustMark extends StatelessWidget {
 enum WanderlustLogoTone { adaptive, cyan, emerald, white }
 
 class WanderlustWordmark extends StatelessWidget {
-  const WanderlustWordmark({super.key, this.height = 38});
+  const WanderlustWordmark({super.key, this.height = 44});
 
   final double height;
 
   @override
-  Widget build(BuildContext context) => Image.asset(
-        'assets/branding/wanderlust-stacked-wordmark-white-v4.png',
-        height: height,
-        width: height * 3,
-        fit: BoxFit.contain,
-        alignment: Alignment.centerLeft,
-        filterQuality: FilterQuality.high,
-        semanticLabel: 'Wanderlust Travel Guide',
+  Widget build(BuildContext context) => Transform.translate(
+        offset: const Offset(0, 4),
+        child: Image.asset(
+          'assets/branding/wanderlust-stacked-wordmark-white-v4.png',
+          height: height,
+          width: height * 3,
+          fit: BoxFit.contain,
+          alignment: Alignment.centerLeft,
+          filterQuality: FilterQuality.high,
+          semanticLabel: 'Wanderlust Travel Guide',
+        ),
       );
 }
 
@@ -74,10 +77,11 @@ class AppPageHeader extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               const WanderlustMark(),
               const SizedBox(width: 11),
-              const WanderlustWordmark(height: 34),
+              const WanderlustWordmark(height: 40),
               const Spacer(),
               if (trailing != null) trailing!,
             ],

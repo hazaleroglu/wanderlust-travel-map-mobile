@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:ui';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -31,6 +32,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   final _searchController = TextEditingController();
   Timer? _searchDebounce;
   var _locating = false;
+  Place? _selectedPlace;
 
   @override
   void dispose() {
@@ -168,9 +170,20 @@ class _MapScreenState extends ConsumerState<MapScreen> {
               ],
             ),
           ),
+          if (_selectedPlace case final place?)
+            Positioned(
+              left: 22,
+              right: 22,
+              bottom: 164,
+              child: _PlacePreviewCard(
+                key: ValueKey(place.id),
+                place: place,
+                onTap: () => showPlaceDetailsSheet(context, place),
+              ),
+            ),
           Positioned(
             right: 14,
-            bottom: 104,
+            bottom: _selectedPlace == null ? 104 : 294,
             child: Column(
               children: [
                 _MapButton(
@@ -192,45 +205,46 @@ class _MapScreenState extends ConsumerState<MapScreen> {
               ],
             ),
           ),
-          Positioned(
-            left: 14,
-            bottom: 106,
-            child: places.maybeWhen(
-              data: (items) => _GlassPanel(
-                borderRadius: 24,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 13,
-                  vertical: 8,
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 7,
-                      height: 7,
-                      decoration: const BoxDecoration(
-                        color: AppColors.green,
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(color: AppColors.green, blurRadius: 7),
-                        ],
+          if (_selectedPlace == null)
+            Positioned(
+              left: 14,
+              bottom: 106,
+              child: places.maybeWhen(
+                data: (items) => _GlassPanel(
+                  borderRadius: 24,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 13,
+                    vertical: 8,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 7,
+                        height: 7,
+                        decoration: const BoxDecoration(
+                          color: AppColors.green,
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(color: AppColors.green, blurRadius: 7),
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 7),
-                    Text(
-                      '${items.length} yer görüntüleniyor',
-                      style: const TextStyle(
-                        color: AppColors.textPrimary,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
+                      const SizedBox(width: 7),
+                      Text(
+                        '${items.length} yer görüntüleniyor',
+                        style: const TextStyle(
+                          color: AppColors.textPrimary,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
+                orElse: SizedBox.shrink,
               ),
-              orElse: SizedBox.shrink,
             ),
-          ),
         ],
       ),
     );
@@ -284,6 +298,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
         myLocationButtonEnabled: false,
         myLocationEnabled: true,
         zoomControlsEnabled: false,
+        onTap: (_) => _clearSelection(),
         onMapCreated: (controller) => _googleMapController = controller,
         clusterManagers: {
           google.ClusterManager(
@@ -303,12 +318,8 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                       _markerHue(place.category.colorValue),
                     ),
                 clusterManagerId: _clusterManagerId,
-                infoWindow: google.InfoWindow(
-                  title: place.name,
-                  snippet: place.category.label,
-                  onTap: () => showPlaceDetailsSheet(context, place),
-                ),
-                onTap: () => showPlaceDetailsSheet(context, place),
+                infoWindow: google.InfoWindow.noText,
+                onTap: () => _selectPlace(place),
               ),
             )
             .toSet(),
@@ -319,7 +330,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
         onMarkerTap: (placeId) {
           for (final place in places) {
             if (place.id == placeId) {
-              showPlaceDetailsSheet(context, place);
+              _selectPlace(place);
               return;
             }
           }
@@ -345,7 +356,18 @@ class _MapScreenState extends ConsumerState<MapScreen> {
       HSVColor.fromColor(Color(colorValue)).hue;
 
   String _markerKey(Place place) =>
-      '${place.category.name}-${place.isFavorite}-${place.isVisited}';
+      '${place.category.name}-${place.isFavorite}-${place.isVisited}-${_selectedPlace?.id == place.id}';
+
+  void _selectPlace(Place place) {
+    if (_selectedPlace?.id == place.id) return;
+    setState(() => _selectedPlace = place);
+    _prepareMarkerIcons([place]);
+  }
+
+  void _clearSelection() {
+    if (_selectedPlace == null) return;
+    setState(() => _selectedPlace = null);
+  }
 
   void _prepareMarkerIcons(List<Place> places) {
     for (final place in places) {
@@ -358,6 +380,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
         icon: _categoryIcon(place.category),
         favorite: place.isFavorite,
         visited: place.isVisited,
+        selected: _selectedPlace?.id == place.id,
       ).then((bytes) {
         if (!mounted) return;
         setState(() {
@@ -596,10 +619,11 @@ class _BrandHeader extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => Padding(
         padding: const EdgeInsets.fromLTRB(16, 6, 14, 2),
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             const WanderlustMark(size: 42),
             const SizedBox(width: 10),
-            const WanderlustWordmark(height: 38),
+            const WanderlustWordmark(height: 44),
             const Spacer(),
             PopupMenuButton<String>(
               tooltip: 'Hesabım',
@@ -662,6 +686,144 @@ class _BrandHeader extends ConsumerWidget {
               ),
             ),
           ],
+        ),
+      );
+}
+
+class _PlacePreviewCard extends StatelessWidget {
+  const _PlacePreviewCard({
+    required this.place,
+    required this.onTap,
+    super.key,
+  });
+
+  final Place place;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = Color(place.category.colorValue);
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Ink(
+          height: 112,
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: AppColors.surface.withValues(alpha: .96),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppColors.border),
+            boxShadow: const [
+              BoxShadow(
+                color: Colors.black54,
+                blurRadius: 24,
+                offset: Offset(0, 10),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(13),
+                child: SizedBox(
+                  width: 92,
+                  height: 92,
+                  child: place.thumbnailUrl == null
+                      ? _PreviewFallback(place: place)
+                      : CachedNetworkImage(
+                          imageUrl: place.thumbnailUrl!,
+                          fit: BoxFit.cover,
+                          errorWidget: (_, __, ___) =>
+                              _PreviewFallback(place: place),
+                        ),
+                ),
+              ),
+              const SizedBox(width: 13),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      place.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 17,
+                        height: 1.1,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 7),
+                    Text(
+                      '${place.city} · ${place.countryCode}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 11,
+                      ),
+                    ),
+                    const SizedBox(height: 7),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: accent.withValues(alpha: .18),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        '${place.category.emoji}  ${place.category.label}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: accent,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: AppColors.textPrimary,
+                size: 28,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PreviewFallback extends StatelessWidget {
+  const _PreviewFallback({required this.place});
+
+  final Place place;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(place.category.colorValue), AppColors.card],
+          ),
+        ),
+        child: Center(
+          child: Text(
+            place.category.emoji,
+            style: const TextStyle(fontSize: 36),
+          ),
         ),
       );
 }

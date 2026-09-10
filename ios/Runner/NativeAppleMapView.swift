@@ -157,7 +157,7 @@ final class NativeAppleMapView: NSObject, FlutterPlatformView, MKMapViewDelegate
     let view = mapView.dequeueReusableAnnotationView(withIdentifier: identifier)
       ?? MKAnnotationView(annotation: annotation, reuseIdentifier: identifier)
     view.annotation = annotation
-    view.canShowCallout = true
+    view.canShowCallout = false
     view.clusteringIdentifier = "wanderlust-place"
     view.displayPriority = .defaultHigh
     view.image = markerImage(for: annotation)
