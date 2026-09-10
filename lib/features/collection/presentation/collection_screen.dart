@@ -1,0 +1,188 @@
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:wanderlust_mobile/app/theme/app_theme.dart';
+import 'package:wanderlust_mobile/app/widgets/app_widgets.dart';
+import 'package:wanderlust_mobile/features/places/domain/place.dart';
+import 'package:wanderlust_mobile/features/places/presentation/place_details_sheet.dart';
+import 'package:wanderlust_mobile/features/places/presentation/places_controller.dart';
+
+class CollectionScreen extends ConsumerStatefulWidget {
+  const CollectionScreen({super.key});
+
+  @override
+  ConsumerState<CollectionScreen> createState() => _CollectionScreenState();
+}
+
+class _CollectionScreenState extends ConsumerState<CollectionScreen> {
+  var _visited = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final places = ref.watch(allPlacesProvider);
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 14, 18, 90),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const AppPageHeader(
+                title: 'Koleksiyonum',
+                subtitle: 'Keşfettiğin yerler, bir ömür seninle.',
+              ),
+              const SizedBox(height: 22),
+              SegmentedButton<bool>(
+                segments: const [
+                  ButtonSegment(
+                    value: false,
+                    icon: Icon(Icons.favorite),
+                    label: Text('Favoriler'),
+                  ),
+                  ButtonSegment(
+                    value: true,
+                    icon: Icon(Icons.check_circle),
+                    label: Text('Ziyaret Edilenler'),
+                  ),
+                ],
+                selected: {_visited},
+                onSelectionChanged: (value) =>
+                    setState(() => _visited = value.first),
+                showSelectedIcon: false,
+                style: ButtonStyle(
+                  foregroundColor:
+                      const WidgetStatePropertyAll(AppColors.textPrimary),
+                  backgroundColor: WidgetStateProperty.resolveWith(
+                    (states) => states.contains(WidgetState.selected)
+                        ? AppColors.cyan
+                        : AppColors.surface,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Expanded(
+                child: places.when(
+                  loading: () =>
+                      const Center(child: CircularProgressIndicator()),
+                  error: (_, __) => const EmptyState(
+                    icon: Icons.cloud_off_rounded,
+                    title: 'Koleksiyon yüklenemedi',
+                    message: 'Bağlantını kontrol edip tekrar dene.',
+                  ),
+                  data: (items) {
+                    final filtered = items
+                        .where(
+                          (place) =>
+                              _visited ? place.isVisited : place.isFavorite,
+                        )
+                        .toList();
+                    if (filtered.isEmpty) {
+                      return EmptyState(
+                        icon: _visited
+                            ? Icons.travel_explore
+                            : Icons.favorite_border,
+                        title: _visited
+                            ? 'Henüz ziyaret eklemedin'
+                            : 'Favorilerin burada birikecek',
+                        message:
+                            'Haritadaki yerleri açarak durumunu tek dokunuşla güncelleyebilirsin.',
+                      );
+                    }
+                    return GridView.builder(
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 2,
+                        childAspectRatio: .76,
+                        crossAxisSpacing: 12,
+                        mainAxisSpacing: 12,
+                      ),
+                      itemCount: filtered.length,
+                      itemBuilder: (_, index) =>
+                          _PlaceCard(place: filtered[index]),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PlaceCard extends StatelessWidget {
+  const _PlaceCard({required this.place});
+  final Place place;
+
+  @override
+  Widget build(BuildContext context) => AppCard(
+        padding: EdgeInsets.zero,
+        onTap: () => showPlaceDetailsSheet(context, place),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(19),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: place.thumbnailUrl == null
+                    ? Container(
+                        color: Color(place.category.colorValue)
+                            .withValues(alpha: .22),
+                        child: Center(
+                          child: Text(
+                            place.category.emoji,
+                            style: const TextStyle(fontSize: 42),
+                          ),
+                        ),
+                      )
+                    : CachedNetworkImage(
+                        imageUrl: place.thumbnailUrl!,
+                        fit: BoxFit.cover,
+                        errorWidget: (_, __, ___) => Center(
+                          child: Text(
+                            place.category.emoji,
+                            style: const TextStyle(fontSize: 40),
+                          ),
+                        ),
+                      ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      place.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      place.city,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 12,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      '${place.category.emoji}  ${place.category.label}',
+                      style: TextStyle(
+                        color: Color(place.category.colorValue),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+}

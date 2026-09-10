@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 
 abstract final class AppColors {
-  static const background = Color(0xFF0A0E17);
-  static const surface = Color(0xFF111827);
-  static const card = Color(0xFF1A2235);
+  static const background = Color(0xFF061525);
+  static const surface = Color(0xFF0B2238);
+  static const card = Color(0xFF102B45);
   static const cardHover = Color(0xFF1F2B42);
-  static const primary = Color(0xFF6366F1);
-  static const secondary = Color(0xFF818CF8);
-  static const cyan = Color(0xFF06B6D4);
-  static const green = Color(0xFF10B981);
+  static const primary = Color(0xFF08CFE8);
+  static const secondary = Color(0xFF42E5F5);
+  static const cyan = Color(0xFF08CFE8);
+  static const green = Color(0xFF20D6A3);
+  static const violet = Color(0xFF8A63F6);
+  static const coral = Color(0xFFFF6B70);
+  static const gold = Color(0xFFFFC857);
   static const textPrimary = Color(0xFFF1F5F9);
   static const textSecondary = Color(0xFF94A3B8);
   static const textMuted = Color(0xFF64748B);
@@ -44,6 +47,11 @@ abstract final class AppTheme {
             displayColor: AppColors.textPrimary,
           ),
       dividerColor: AppColors.border,
+      navigationBarTheme: const NavigationBarThemeData(
+        labelTextStyle: WidgetStatePropertyAll(
+          TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+        ),
+      ),
       iconTheme: const IconThemeData(color: AppColors.textPrimary),
       popupMenuTheme: const PopupMenuThemeData(
         color: AppColors.card,
@@ -53,7 +61,15 @@ abstract final class AppTheme {
         style: TextButton.styleFrom(foregroundColor: AppColors.secondary),
       ),
       filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(foregroundColor: Colors.white),
+        style: FilledButton.styleFrom(
+          foregroundColor: AppColors.background,
+          backgroundColor: AppColors.cyan,
+          minimumSize: const Size(0, 52),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          textStyle: const TextStyle(fontWeight: FontWeight.w800),
+        ),
       ),
       snackBarTheme: const SnackBarThemeData(
         backgroundColor: AppColors.card,

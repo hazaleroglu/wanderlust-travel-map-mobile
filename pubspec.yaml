@@ -28,8 +28,10 @@ dependencies:
   share_plus: ^13.3.0
   sqlite3_flutter_libs: ^0.5.39
   url_launcher: ^6.3.2
-  google_maps_flutter: ^2.18.0
-  google_maps_flutter_ios_sdk10: ^2.18.11
+  # iOS uses the native Apple MapKit view. This local package keeps only the
+  # Android/Web implementations so Flutter never registers Google Maps on iOS.
+  google_maps_flutter:
+    path: third_party/google_maps_flutter
 
 dev_dependencies:
   flutter_test:
@@ -44,3 +46,4 @@ flutter:
   uses-material-design: true
   assets:
     - assets/data/places.v1.json
+    - assets/branding/

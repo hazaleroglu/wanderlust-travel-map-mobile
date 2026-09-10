@@ -65,6 +65,8 @@ class PlaceFiltersNotifier extends Notifier<PlaceFilters> {
 
   void toggleVisited() =>
       state = state.copyWith(visitedOnly: !state.visitedOnly);
+
+  void clear() => state = const PlaceFilters();
 }
 
 final placeFiltersProvider =

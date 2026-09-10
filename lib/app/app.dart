@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:wanderlust_mobile/app/home_shell.dart';
 import 'package:wanderlust_mobile/app/theme/app_theme.dart';
+import 'package:wanderlust_mobile/app/widgets/app_widgets.dart';
 import 'package:wanderlust_mobile/features/auth/presentation/auth_controller.dart';
 import 'package:wanderlust_mobile/features/auth/presentation/auth_screen.dart';
-import 'package:wanderlust_mobile/features/map/presentation/map_screen.dart';
 
 class WanderlustApp extends ConsumerWidget {
   const WanderlustApp({super.key});
@@ -20,7 +21,7 @@ class WanderlustApp extends ConsumerWidget {
       home: auth.when(
         loading: () => const _SplashScreen(),
         error: (_, __) => const AuthScreen(),
-        data: (user) => user == null ? const AuthScreen() : const MapScreen(),
+        data: (user) => user == null ? const AuthScreen() : const HomeShell(),
       ),
     );
   }
@@ -35,7 +36,7 @@ class _SplashScreen extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('🧭', style: TextStyle(fontSize: 52)),
+              WanderlustMark(size: 64),
               SizedBox(height: 18),
               CircularProgressIndicator(),
             ],

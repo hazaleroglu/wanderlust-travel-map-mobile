@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart' as google;
 import 'package:wanderlust_mobile/app/theme/app_theme.dart';
+import 'package:wanderlust_mobile/app/widgets/app_widgets.dart';
 import 'package:wanderlust_mobile/features/auth/presentation/auth_controller.dart';
 import 'package:wanderlust_mobile/features/map/presentation/marker_icon_factory.dart';
 import 'package:wanderlust_mobile/features/map/presentation/native_apple_map.dart';
@@ -29,7 +30,6 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   final Set<String> _loadingMarkerIcons = {};
   final _searchController = TextEditingController();
   Timer? _searchDebounce;
-  var _activeTab = 0;
   var _locating = false;
 
   @override
@@ -109,6 +109,14 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                           child: ListView(
                             scrollDirection: Axis.horizontal,
                             children: [
+                              _QuickChip(
+                                icon: '⚙️',
+                                label: 'Filtreler',
+                                selected: filters.categories.isNotEmpty ||
+                                    filters.favoritesOnly ||
+                                    filters.visitedOnly,
+                                onTap: _showFilters,
+                              ),
                               _QuickChip(
                                 icon: '🌐',
                                 label: 'Tümü',
@@ -224,23 +232,6 @@ class _MapScreenState extends ConsumerState<MapScreen> {
             ),
           ),
         ],
-      ),
-      bottomNavigationBar: _WanderlustNavigation(
-        selectedIndex: _activeTab,
-        onSelected: (index) {
-          setState(() => _activeTab = index);
-          if (index != 0) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  index == 1
-                      ? 'Gezi planlayıcı bir sonraki fazda burada olacak.'
-                      : 'Gezgin pasaportu bir sonraki fazda burada olacak.',
-                ),
-              ),
-            );
-          }
-        },
       ),
     );
   }
@@ -442,6 +433,102 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     if (filters.visitedOnly) notifier.toggleVisited();
   }
 
+  Future<void> _showFilters() => showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: AppColors.card,
+        builder: (_) => Consumer(
+          builder: (context, ref, __) {
+            final filters = ref.watch(placeFiltersProvider);
+            final notifier = ref.read(placeFiltersProvider.notifier);
+            return SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 42,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: AppColors.textMuted,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'Filtreler',
+                            style: TextStyle(
+                              fontSize: 25,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: notifier.clear,
+                          child: const Text('Tümünü temizle'),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    const Text(
+                      'Kategori',
+                      style: TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: PlaceCategory.values
+                          .map(
+                            (category) => FilterChip(
+                              selected: filters.categories.contains(category),
+                              onSelected: (_) =>
+                                  notifier.toggleCategory(category),
+                              avatar: Text(category.emoji),
+                              label: Text(category.label),
+                            ),
+                          )
+                          .toList(growable: false),
+                    ),
+                    const SizedBox(height: 16),
+                    SwitchListTile.adaptive(
+                      value: filters.favoritesOnly,
+                      onChanged: (_) => notifier.toggleFavorites(),
+                      title: const Text('Sadece favoriler'),
+                      secondary:
+                          const Icon(Icons.favorite, color: AppColors.coral),
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                    SwitchListTile.adaptive(
+                      value: filters.visitedOnly,
+                      onChanged: (_) => notifier.toggleVisited(),
+                      title: const Text('Ziyaret ettiklerim'),
+                      secondary: const Icon(
+                        Icons.check_circle,
+                        color: AppColors.green,
+                      ),
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                    const SizedBox(height: 12),
+                    FilledButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('Sonuçları Göster'),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      );
+
   Future<void> _findMe() async {
     setState(() => _locating = true);
     try {
@@ -510,56 +597,9 @@ class _BrandHeader extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(16, 6, 14, 2),
         child: Row(
           children: [
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: AppColors.surface.withValues(alpha: .92),
-                borderRadius: BorderRadius.circular(13),
-                border: Border.all(color: AppColors.border),
-                boxShadow: const [
-                  BoxShadow(color: Colors.black38, blurRadius: 12),
-                ],
-              ),
-              child: const Center(
-                child: Text('🧭', style: TextStyle(fontSize: 23)),
-              ),
-            ),
+            const WanderlustMark(size: 42),
             const SizedBox(width: 10),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ShaderMask(
-                  shaderCallback: (bounds) => const LinearGradient(
-                    colors: [
-                      AppColors.secondary,
-                      AppColors.cyan,
-                      AppColors.green,
-                    ],
-                  ).createShader(bounds),
-                  child: const Text(
-                    'Wanderlust',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 23,
-                      height: 1,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: -.5,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'İNTERAKTİF DÜNYA GEZİ ATLASI',
-                  style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 8.5,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.1,
-                  ),
-                ),
-              ],
-            ),
+            const WanderlustWordmark(height: 38),
             const Spacer(),
             PopupMenuButton<String>(
               tooltip: 'Hesabım',
@@ -776,52 +816,6 @@ class _MapButton extends StatelessWidget {
           onPressed: onTap,
           color: AppColors.textPrimary,
           icon: child,
-        ),
-      );
-}
-
-class _WanderlustNavigation extends StatelessWidget {
-  const _WanderlustNavigation({
-    required this.selectedIndex,
-    required this.onSelected,
-  });
-
-  final int selectedIndex;
-  final ValueChanged<int> onSelected;
-
-  @override
-  Widget build(BuildContext context) => ClipRRect(
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-          child: NavigationBar(
-            height: 82,
-            backgroundColor: AppColors.surface.withValues(alpha: .94),
-            indicatorColor: AppColors.primary.withValues(alpha: .24),
-            selectedIndex: selectedIndex,
-            onDestinationSelected: onSelected,
-            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-            destinations: const [
-              NavigationDestination(
-                icon: Icon(Icons.public_outlined),
-                selectedIcon:
-                    Icon(Icons.public_rounded, color: AppColors.secondary),
-                label: 'Keşfet',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.route_outlined),
-                selectedIcon:
-                    Icon(Icons.route_rounded, color: AppColors.secondary),
-                label: 'Planlayıcı',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.workspace_premium_outlined),
-                selectedIcon:
-                    Icon(Icons.workspace_premium, color: AppColors.secondary),
-                label: 'Pasaport',
-              ),
-            ],
-          ),
         ),
       );
 }

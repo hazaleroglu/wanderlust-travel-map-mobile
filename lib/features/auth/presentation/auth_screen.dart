@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wanderlust_mobile/app/theme/app_theme.dart';
+import 'package:wanderlust_mobile/app/widgets/app_widgets.dart';
 import 'package:wanderlust_mobile/features/auth/presentation/auth_controller.dart';
 
 class AuthScreen extends ConsumerStatefulWidget {
@@ -43,7 +44,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           gradient: RadialGradient(
             center: Alignment.topRight,
             radius: 1.4,
-            colors: [Color(0xFF252A66), AppColors.background],
+            colors: [Color(0xFF123E63), AppColors.background],
           ),
         ),
         child: SafeArea(
@@ -67,14 +68,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const Text(
-                          '🧭',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 48),
-                        ),
+                        const Center(child: WanderlustMark(size: 68)),
                         const SizedBox(height: 12),
-                        const Text(
-                          'Wanderlust',
+                        Text(
+                          _register ? 'Aramıza katıl' : 'Tekrar hoş geldin',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             color: AppColors.textPrimary,
@@ -85,8 +82,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                         const SizedBox(height: 6),
                         Text(
                           _register
-                              ? 'Yeni bir seyahat günlüğü oluştur'
-                              : 'Seyahat haritana yeniden hoş geldin',
+                              ? 'Dünyayı keşfetmeye bugün başla.'
+                              : 'Yeni maceraların seni bekliyor.',
                           textAlign: TextAlign.center,
                           style:
                               const TextStyle(color: AppColors.textSecondary),
@@ -144,6 +141,21 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                               ? 'Parola en az 10 karakter olmalı.'
                               : null,
                         ),
+                        if (!_register)
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton(
+                              onPressed: () =>
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Parola yenileme bağlantısı yakında e-postana gönderilebilecek.',
+                                  ),
+                                ),
+                              ),
+                              child: const Text('Parolamı unuttum'),
+                            ),
+                          ),
                         const SizedBox(height: 22),
                         FilledButton(
                           onPressed: auth.isLoading ? null : _submit,

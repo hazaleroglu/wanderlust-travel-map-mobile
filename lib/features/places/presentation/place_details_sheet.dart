@@ -1,179 +1,376 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:wanderlust_mobile/app/theme/app_theme.dart';
 import 'package:wanderlust_mobile/features/places/domain/place.dart';
 import 'package:wanderlust_mobile/features/places/presentation/places_controller.dart';
 
-Future<void> showPlaceDetailsSheet(BuildContext context, Place place) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
-    barrierColor: Colors.black54,
-    builder: (_) => _PlaceDetailsSheet(place: place),
-  );
-}
+Future<void> showPlaceDetailsSheet(BuildContext context, Place place) =>
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black54,
+      builder: (_) => _PlaceDetailsSheet(initialPlace: place),
+    );
 
 class _PlaceDetailsSheet extends ConsumerWidget {
-  const _PlaceDetailsSheet({required this.place});
-  final Place place;
+  const _PlaceDetailsSheet({required this.initialPlace});
+  final Place initialPlace;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final place = ref.watch(allPlacesProvider).maybeWhen(
+          data: (places) => places.firstWhere(
+            (item) => item.id == initialPlace.id,
+            orElse: () => initialPlace,
+          ),
+          orElse: () => initialPlace,
+        );
     final repository = ref.read(placeRepositoryProvider);
     return DraggableScrollableSheet(
       expand: false,
-      initialChildSize: .58,
-      minChildSize: .35,
-      maxChildSize: .92,
+      initialChildSize: .78,
+      minChildSize: .45,
+      maxChildSize: .96,
       builder: (context, controller) => Container(
         decoration: const BoxDecoration(
-          color: AppColors.card,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-          border: Border(top: BorderSide(color: AppColors.border)),
-          boxShadow: [BoxShadow(color: Colors.black54, blurRadius: 30)],
+          color: AppColors.background,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          boxShadow: [BoxShadow(color: Colors.black87, blurRadius: 34)],
         ),
         child: ListView(
           controller: controller,
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 32),
+          padding: EdgeInsets.zero,
           children: [
-            Center(
-              child: Container(
-                width: 42,
-                height: 4,
-                margin: const EdgeInsets.only(bottom: 18),
-                decoration: BoxDecoration(
-                  color: AppColors.textMuted,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-              ),
-            ),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: Color(place.category.colorValue),
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 2),
-                  ),
-                  child: Center(
-                    child: Text(
-                      place.category.emoji,
-                      style: const TextStyle(fontSize: 23),
+            SizedBox(
+              height: 270,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (place.thumbnailUrl != null)
+                    ClipRRect(
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(28),
+                      ),
+                      child: CachedNetworkImage(
+                        imageUrl: place.thumbnailUrl!,
+                        fit: BoxFit.cover,
+                        errorWidget: (_, __, ___) =>
+                            _HeroFallback(place: place),
+                      ),
+                    )
+                  else
+                    _HeroFallback(place: place),
+                  const DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.black26,
+                          Colors.transparent,
+                          AppColors.background,
+                        ],
+                        stops: [0, .48, 1],
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 13),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        place.name,
-                        style:
-                            Theme.of(context).textTheme.headlineSmall?.copyWith(
-                                  color: AppColors.textPrimary,
-                                  fontWeight: FontWeight.w800,
-                                ),
+                  Positioned(
+                    top: 12,
+                    left: 0,
+                    right: 0,
+                    child: Center(
+                      child: Container(
+                        width: 42,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Colors.white70,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
                       ),
-                      const SizedBox(height: 5),
+                    ),
+                  ),
+                  Positioned(
+                    top: 30,
+                    right: 16,
+                    child: Row(
+                      children: [
+                        _RoundAction(
+                          icon: place.isFavorite
+                              ? Icons.favorite
+                              : Icons.favorite_border,
+                          color:
+                              place.isFavorite ? AppColors.coral : Colors.white,
+                          onPressed: () => repository.setFavorite(
+                            place.id,
+                            value: !place.isFavorite,
+                          ),
+                        ),
+                        const SizedBox(width: 9),
+                        _RoundAction(
+                          icon: Icons.ios_share_rounded,
+                          onPressed: () => SharePlus.instance.share(
+                            ShareParams(
+                              text:
+                                  '${place.name}, ${place.city} — Wanderlust ile keşfet!',
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 36),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    place.name,
+                    style: const TextStyle(
+                      fontSize: 29,
+                      height: 1.08,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -.8,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.location_on,
+                        size: 17,
+                        color: AppColors.textSecondary,
+                      ),
+                      const SizedBox(width: 5),
                       Text(
-                        '${place.category.label} · ${place.city}',
+                        '${place.city} · ${place.countryCode}',
                         style: const TextStyle(
                           color: AppColors.textSecondary,
-                          fontSize: 12,
                         ),
                       ),
                     ],
                   ),
-                ),
-              ],
-            ),
-            if (place.experience?.isNotEmpty ?? false) ...[
-              const SizedBox(height: 18),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-                decoration: BoxDecoration(
-                  color: const Color(0x14F1C40F),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0x33F1C40F)),
-                ),
-                child: Text(
-                  '🎯 Özel Deneyim: ${place.experience}',
-                  style: const TextStyle(
-                    color: Color(0xFFF1C40F),
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
+                  const SizedBox(height: 14),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      _Tag(
+                        icon: place.category.emoji,
+                        label: place.category.label,
+                        color: Color(place.category.colorValue),
+                      ),
+                      if (place.isVisited)
+                        const _Tag(
+                          icon: '✓',
+                          label: 'Ziyaret edildi',
+                          color: AppColors.green,
+                        ),
+                      if (place.isFavorite)
+                        const _Tag(
+                          icon: '♥',
+                          label: 'Favori',
+                          color: AppColors.coral,
+                        ),
+                    ],
                   ),
-                ),
+                  if (place.experience?.isNotEmpty ?? false) ...[
+                    const SizedBox(height: 18),
+                    _InfoCard(
+                      icon: Icons.auto_awesome,
+                      title: 'Özel deneyim',
+                      body: place.experience!,
+                      color: AppColors.gold,
+                    ),
+                  ],
+                  const SizedBox(height: 20),
+                  Text(
+                    place.description,
+                    style: const TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 15,
+                      height: 1.6,
+                    ),
+                  ),
+                  if (place.tip?.isNotEmpty ?? false) ...[
+                    const SizedBox(height: 18),
+                    _InfoCard(
+                      icon: Icons.lightbulb_outline_rounded,
+                      title: 'Gezgin ipucu',
+                      body: place.tip!,
+                      color: AppColors.cyan,
+                    ),
+                  ],
+                  const SizedBox(height: 22),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => repository.setVisited(
+                            place.id,
+                            value: !place.isVisited,
+                          ),
+                          icon: Icon(
+                            place.isVisited
+                                ? Icons.check_circle
+                                : Icons.check_circle_outline,
+                          ),
+                          label: Text(
+                            place.isVisited
+                                ? 'Ziyaret Edildi'
+                                : 'Ziyaret Ettim',
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 52),
+                            foregroundColor: AppColors.textPrimary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: FilledButton.icon(
+                          onPressed: () =>
+                              ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                '${place.name} rotaya eklenmeye hazır. Rotalar sekmesinden rotanı seçebilirsin.',
+                              ),
+                            ),
+                          ),
+                          icon: const Icon(Icons.map_outlined),
+                          label: const Text('Rotaya Ekle'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
-            ],
-            const SizedBox(height: 18),
-            Text(
-              place.description,
-              style: const TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 14,
-                height: 1.6,
-              ),
-            ),
-            if (place.tip?.isNotEmpty ?? false) ...[
-              const SizedBox(height: 16),
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.border),
-                ),
-                child: Text(
-                  '💡 ${place.tip}',
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
-                    height: 1.45,
-                  ),
-                ),
-              ),
-            ],
-            const SizedBox(height: 20),
-            Row(
-              children: [
-                Expanded(
-                  child: FilledButton.tonalIcon(
-                    onPressed: () => repository.setFavorite(
-                      place.id,
-                      value: !place.isFavorite,
-                    ),
-                    icon: Icon(
-                      place.isFavorite ? Icons.favorite : Icons.favorite_border,
-                    ),
-                    label: Text(place.isFavorite ? 'Favoride' : 'Favori'),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: FilledButton.tonalIcon(
-                    onPressed: () => repository.setVisited(
-                      place.id,
-                      value: !place.isVisited,
-                    ),
-                    icon: Icon(
-                      place.isVisited
-                          ? Icons.check_circle
-                          : Icons.check_circle_outline,
-                    ),
-                    label: Text(place.isVisited ? 'Gezildi' : 'Gezdim'),
-                  ),
-                ),
-              ],
             ),
           ],
         ),
       ),
     );
   }
+}
+
+class _HeroFallback extends StatelessWidget {
+  const _HeroFallback({required this.place});
+  final Place place;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [Color(place.category.colorValue), AppColors.surface],
+          ),
+        ),
+        child: Center(
+          child: Text(
+            place.category.emoji,
+            style: const TextStyle(fontSize: 80),
+          ),
+        ),
+      );
+}
+
+class _RoundAction extends StatelessWidget {
+  const _RoundAction({
+    required this.icon,
+    required this.onPressed,
+    this.color = Colors.white,
+  });
+  final IconData icon;
+  final VoidCallback onPressed;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        decoration: BoxDecoration(
+          color: AppColors.background.withValues(alpha: .8),
+          shape: BoxShape.circle,
+        ),
+        child: IconButton(
+          onPressed: onPressed,
+          icon: Icon(icon, color: color),
+        ),
+      );
+}
+
+class _Tag extends StatelessWidget {
+  const _Tag({required this.icon, required this.label, required this.color});
+  final String icon;
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: .13),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: color.withValues(alpha: .7)),
+        ),
+        child: Text(
+          '$icon  $label',
+          style: TextStyle(
+            color: color,
+            fontSize: 12,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      );
+}
+
+class _InfoCard extends StatelessWidget {
+  const _InfoCard({
+    required this.icon,
+    required this.title,
+    required this.body,
+    required this.color,
+  });
+  final IconData icon;
+  final String title;
+  final String body;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(15),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: .08),
+          border: Border.all(color: color.withValues(alpha: .25)),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, color: color, size: 21),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(color: color, fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    body,
+                    style: const TextStyle(
+                      color: AppColors.textSecondary,
+                      height: 1.4,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
 }
