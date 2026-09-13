@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:wanderlust_mobile/app/theme/app_theme.dart';
 import 'package:wanderlust_mobile/app/widgets/app_widgets.dart';
 import 'package:wanderlust_mobile/features/auth/presentation/auth_controller.dart';
 
 class AuthScreen extends ConsumerStatefulWidget {
-  const AuthScreen({super.key});
+  const AuthScreen({this.initialRegister = false, super.key});
+
+  final bool initialRegister;
 
   @override
   ConsumerState<AuthScreen> createState() => _AuthScreenState();
@@ -16,8 +20,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   final _name = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
-  var _register = false;
+  late bool _register = widget.initialRegister;
   var _obscurePassword = true;
+  var _marketingConsent = true;
+  Uint8List? _avatarBytes;
+  String? _avatarFilename;
 
   @override
   void dispose() {
@@ -37,161 +44,347 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         ),
       );
     });
-
-    return Scaffold(
-      body: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: RadialGradient(
-            center: Alignment.topRight,
-            radius: 1.4,
-            colors: [Color(0xFF123E63), AppColors.background],
-          ),
-        ),
-        child: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 440),
-                child: Container(
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: AppColors.surface.withValues(alpha: .94),
-                    borderRadius: BorderRadius.circular(28),
-                    border: Border.all(color: AppColors.border),
-                    boxShadow: const [
-                      BoxShadow(color: Colors.black45, blurRadius: 30),
-                    ],
-                  ),
-                  child: Form(
-                    key: _formKey,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const Center(child: WanderlustMark(size: 68)),
-                        const SizedBox(height: 12),
-                        Text(
-                          _register ? 'Aramıza katıl' : 'Tekrar hoş geldin',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: AppColors.textPrimary,
-                            fontSize: 30,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          _register
-                              ? 'Dünyayı keşfetmeye bugün başla.'
-                              : 'Yeni maceraların seni bekliyor.',
-                          textAlign: TextAlign.center,
-                          style:
-                              const TextStyle(color: AppColors.textSecondary),
-                        ),
-                        const SizedBox(height: 28),
-                        if (_register) ...[
-                          TextFormField(
-                            controller: _name,
-                            textInputAction: TextInputAction.next,
-                            decoration: const InputDecoration(
-                              labelText: 'Adın',
-                              prefixIcon: Icon(Icons.person_outline_rounded),
-                            ),
-                            validator: (value) =>
-                                (value?.trim().length ?? 0) < 2
-                                    ? 'En az 2 karakter girin.'
-                                    : null,
-                          ),
-                          const SizedBox(height: 14),
-                        ],
-                        TextFormField(
-                          controller: _email,
-                          keyboardType: TextInputType.emailAddress,
-                          textInputAction: TextInputAction.next,
-                          autocorrect: false,
-                          decoration: const InputDecoration(
-                            labelText: 'E-posta',
-                            prefixIcon: Icon(Icons.alternate_email_rounded),
-                          ),
-                          validator: (value) => !(value?.contains('@') ?? false)
-                              ? 'Geçerli bir e-posta girin.'
-                              : null,
-                        ),
-                        const SizedBox(height: 14),
-                        TextFormField(
-                          controller: _password,
-                          obscureText: _obscurePassword,
-                          textInputAction: TextInputAction.done,
-                          onFieldSubmitted: (_) => _submit(),
-                          decoration: InputDecoration(
-                            labelText: 'Parola',
-                            prefixIcon: const Icon(Icons.lock_outline_rounded),
-                            suffixIcon: IconButton(
-                              onPressed: () => setState(
-                                () => _obscurePassword = !_obscurePassword,
-                              ),
-                              icon: Icon(
-                                _obscurePassword
-                                    ? Icons.visibility_outlined
-                                    : Icons.visibility_off_outlined,
-                              ),
-                            ),
-                          ),
-                          validator: (value) => (value?.length ?? 0) < 10
-                              ? 'Parola en az 10 karakter olmalı.'
-                              : null,
-                        ),
-                        if (!_register)
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: TextButton(
-                              onPressed: () =>
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'Parola yenileme bağlantısı yakında e-postana gönderilebilecek.',
-                                  ),
-                                ),
-                              ),
-                              child: const Text('Parolamı unuttum'),
-                            ),
-                          ),
-                        const SizedBox(height: 22),
-                        FilledButton(
-                          onPressed: auth.isLoading ? null : _submit,
-                          style: FilledButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                          ),
-                          child: auth.isLoading
-                              ? const SizedBox.square(
-                                  dimension: 22,
-                                  child:
-                                      CircularProgressIndicator(strokeWidth: 2),
-                                )
-                              : Text(_register ? 'Hesap oluştur' : 'Giriş yap'),
-                        ),
-                        const SizedBox(height: 12),
-                        TextButton(
-                          onPressed: auth.isLoading
-                              ? null
-                              : () => setState(() => _register = !_register),
-                          child: Text(
-                            _register
-                                ? 'Zaten hesabın var mı? Giriş yap'
-                                : 'Hesabın yok mu? Kayıt ol',
-                          ),
-                        ),
-                      ],
-                    ),
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light.copyWith(
+        statusBarColor: Colors.transparent,
+        systemNavigationBarColor: Colors.transparent,
+        systemNavigationBarDividerColor: Colors.transparent,
+      ),
+      child: Scaffold(
+        extendBody: true,
+        resizeToAvoidBottomInset: false,
+        backgroundColor: Colors.transparent,
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            Positioned.fill(
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 350),
+                layoutBuilder: (currentChild, previousChildren) => Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    ...previousChildren,
+                    if (currentChild != null) currentChild,
+                  ],
+                ),
+                child: SizedBox.expand(
+                  key: ValueKey(_register),
+                  child: Image.asset(
+                    _register
+                        ? 'assets/onboarding/auth-cappadocia-v1.jpg'
+                        : 'assets/onboarding/auth-ephesus-v1.jpg',
+                    fit: BoxFit.cover,
+                    alignment: Alignment.center,
                   ),
                 ),
               ),
             ),
-          ),
+            const Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Color(0x44061525),
+                      Color(0x22061525),
+                      Color(0xFF061525),
+                    ],
+                    stops: [0, .32, .67],
+                  ),
+                ),
+              ),
+            ),
+            SafeArea(
+              child: SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(22, 18, 22, 24 + bottomInset),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: MediaQuery.sizeOf(context).height -
+                        MediaQuery.paddingOf(context).vertical -
+                        42,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          if (_register)
+                            _CircleButton(
+                              icon: Icons.arrow_back_rounded,
+                              onPressed: () =>
+                                  setState(() => _register = false),
+                            )
+                          else
+                            const SizedBox(width: 44),
+                          const Spacer(),
+                          const WanderlustMark(size: 48),
+                          const SizedBox(width: 8),
+                          const WanderlustWordmark(height: 38),
+                          const Spacer(),
+                          const SizedBox(width: 44),
+                        ],
+                      ),
+                      SizedBox(height: _register ? 190 : 230),
+                      Container(
+                        padding: const EdgeInsets.fromLTRB(22, 25, 22, 22),
+                        decoration: BoxDecoration(
+                          color: AppColors.background.withValues(alpha: .96),
+                          borderRadius: BorderRadius.circular(30),
+                          border: Border.all(color: AppColors.border),
+                          boxShadow: const [
+                            BoxShadow(color: Colors.black54, blurRadius: 30),
+                          ],
+                        ),
+                        child: Form(
+                          key: _formKey,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Text(
+                                _register
+                                    ? 'Yolculuğun burada başlıyor'
+                                    : 'Tekrar hoş geldin',
+                                style: const TextStyle(
+                                  color: AppColors.textPrimary,
+                                  fontSize: 29,
+                                  height: 1.05,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: -.6,
+                                ),
+                              ),
+                              const SizedBox(height: 7),
+                              Text(
+                                _register
+                                    ? 'Keşfet, planla, anılarını biriktir.'
+                                    : 'Keşfetmek her zaman güzel.',
+                                style: const TextStyle(
+                                  color: AppColors.textSecondary,
+                                  fontSize: 15,
+                                ),
+                              ),
+                              const SizedBox(height: 23),
+                              if (_register) ...[
+                                Center(
+                                  child: InkWell(
+                                    onTap: _pickAvatar,
+                                    customBorder: const CircleBorder(),
+                                    child: Stack(
+                                      clipBehavior: Clip.none,
+                                      children: [
+                                        ClipOval(
+                                          child: SizedBox.square(
+                                            dimension: 82,
+                                            child: _avatarBytes == null
+                                                ? const ColoredBox(
+                                                    color: AppColors.card,
+                                                    child: Icon(
+                                                      Icons.person_rounded,
+                                                      size: 42,
+                                                      color:
+                                                          AppColors.textMuted,
+                                                    ),
+                                                  )
+                                                : Image.memory(
+                                                    _avatarBytes!,
+                                                    fit: BoxFit.cover,
+                                                  ),
+                                          ),
+                                        ),
+                                        Positioned(
+                                          right: -3,
+                                          bottom: -3,
+                                          child: Container(
+                                            width: 30,
+                                            height: 30,
+                                            decoration: const BoxDecoration(
+                                              color: AppColors.cyan,
+                                              shape: BoxShape.circle,
+                                            ),
+                                            child: const Icon(
+                                              Icons.add_a_photo_rounded,
+                                              size: 16,
+                                              color: AppColors.background,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 7),
+                                TextButton(
+                                  onPressed: _pickAvatar,
+                                  child: Text(
+                                    _avatarBytes == null
+                                        ? 'Profil fotoğrafı ekle (isteğe bağlı)'
+                                        : 'Profil fotoğrafını değiştir',
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                TextFormField(
+                                  controller: _name,
+                                  textInputAction: TextInputAction.next,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Ad soyad',
+                                    prefixIcon:
+                                        Icon(Icons.person_outline_rounded),
+                                  ),
+                                  validator: (value) =>
+                                      (value?.trim().length ?? 0) < 2
+                                          ? 'En az 2 karakter girin.'
+                                          : null,
+                                ),
+                                const SizedBox(height: 13),
+                              ],
+                              TextFormField(
+                                controller: _email,
+                                keyboardType: TextInputType.emailAddress,
+                                textInputAction: TextInputAction.next,
+                                autocorrect: false,
+                                decoration: const InputDecoration(
+                                  labelText: 'E-posta adresi',
+                                  prefixIcon: Icon(Icons.mail_outline_rounded),
+                                ),
+                                validator: (value) =>
+                                    !(value?.contains('@') ?? false)
+                                        ? 'Geçerli bir e-posta girin.'
+                                        : null,
+                              ),
+                              const SizedBox(height: 13),
+                              TextFormField(
+                                controller: _password,
+                                obscureText: _obscurePassword,
+                                textInputAction: TextInputAction.done,
+                                onChanged: (_) => setState(() {}),
+                                onFieldSubmitted: (_) => _submit(),
+                                decoration: InputDecoration(
+                                  labelText:
+                                      _register ? 'Şifre oluştur' : 'Şifre',
+                                  prefixIcon:
+                                      const Icon(Icons.lock_outline_rounded),
+                                  suffixIcon: IconButton(
+                                    onPressed: () => setState(
+                                      () =>
+                                          _obscurePassword = !_obscurePassword,
+                                    ),
+                                    icon: Icon(
+                                      _obscurePassword
+                                          ? Icons.visibility_outlined
+                                          : Icons.visibility_off_outlined,
+                                    ),
+                                  ),
+                                ),
+                                validator: _validatePassword,
+                              ),
+                              if (_register) ...[
+                                const SizedBox(height: 12),
+                                _PasswordStrength(password: _password.text),
+                                const SizedBox(height: 10),
+                                CheckboxListTile(
+                                  value: _marketingConsent,
+                                  onChanged: (value) => setState(
+                                    () => _marketingConsent = value ?? false,
+                                  ),
+                                  controlAffinity:
+                                      ListTileControlAffinity.leading,
+                                  contentPadding: EdgeInsets.zero,
+                                  dense: true,
+                                  activeColor: AppColors.cyan,
+                                  title: const Text(
+                                    'Seyahat ipuçları ve ilham veren hikâyeleri almak istiyorum.',
+                                    style: TextStyle(
+                                      color: AppColors.textSecondary,
+                                      fontSize: 11,
+                                      height: 1.3,
+                                    ),
+                                  ),
+                                ),
+                              ] else
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: TextButton(
+                                    onPressed: _showPasswordMessage,
+                                    child: const Text('Şifremi unuttum?'),
+                                  ),
+                                ),
+                              const SizedBox(height: 14),
+                              FilledButton(
+                                onPressed: auth.isLoading ? null : _submit,
+                                style: FilledButton.styleFrom(
+                                  minimumSize: const Size.fromHeight(54),
+                                  shape: const StadiumBorder(),
+                                ),
+                                child: auth.isLoading
+                                    ? const SizedBox.square(
+                                        dimension: 22,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
+                                      )
+                                    : Text(
+                                        _register
+                                            ? 'Hesap oluştur'
+                                            : 'Giriş yap',
+                                      ),
+                              ),
+                              const SizedBox(height: 12),
+                              OutlinedButton(
+                                onPressed: auth.isLoading
+                                    ? null
+                                    : () => setState(
+                                          () => _register = !_register,
+                                        ),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: AppColors.textPrimary,
+                                  minimumSize: const Size.fromHeight(52),
+                                  shape: const StadiumBorder(),
+                                  side: const BorderSide(color: AppColors.cyan),
+                                ),
+                                child: Text(
+                                  _register
+                                      ? 'Zaten hesabın var mı? Giriş yap'
+                                      : 'Hesap oluştur',
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
+
+  String? _validatePassword(String? value) {
+    final password = value ?? '';
+    if (!_register) return password.isEmpty ? 'Şifrenizi girin.' : null;
+    if (password.length < 8) return 'Şifre en az 8 karakter olmalı.';
+    if (!RegExp('[A-Z]').hasMatch(password)) {
+      return 'En az bir büyük harf kullanın.';
+    }
+    if (!RegExp('[a-z]').hasMatch(password)) {
+      return 'En az bir küçük harf kullanın.';
+    }
+    if (!RegExp('[0-9]').hasMatch(password)) return 'En az bir rakam kullanın.';
+    return null;
+  }
+
+  void _showPasswordMessage() => ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Şifre yenileme bağlantısı yakında e-postana gönderilebilecek.',
+          ),
+        ),
+      );
 
   Future<void> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
@@ -201,9 +394,112 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         email: _email.text,
         password: _password.text,
         displayName: _name.text,
+        avatarBytes: _avatarBytes,
+        avatarFilename: _avatarFilename,
       );
     } else {
       await controller.login(email: _email.text, password: _password.text);
     }
+  }
+
+  Future<void> _pickAvatar() async {
+    XFile? image;
+    try {
+      image = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1200,
+        maxHeight: 1200,
+        imageQuality: 85,
+      );
+    } on PlatformException {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Fotoğraf seçici açılamadı. Uygulamayı tamamen kapatıp yeniden açın.',
+          ),
+        ),
+      );
+      return;
+    }
+    if (image == null) return;
+    final selectedImage = image;
+    final bytes = await selectedImage.readAsBytes();
+    if (!mounted) return;
+    if (bytes.length > 5 * 1024 * 1024) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Profil fotoğrafı en fazla 5 MB olabilir.'),
+        ),
+      );
+      return;
+    }
+    setState(() {
+      _avatarBytes = bytes;
+      _avatarFilename = selectedImage.name;
+    });
+  }
+}
+
+class _CircleButton extends StatelessWidget {
+  const _CircleButton({required this.icon, required this.onPressed});
+
+  final IconData icon;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+        decoration: const BoxDecoration(
+          color: Color(0xCC061525),
+          shape: BoxShape.circle,
+        ),
+        child: IconButton(onPressed: onPressed, icon: Icon(icon)),
+      );
+}
+
+class _PasswordStrength extends StatelessWidget {
+  const _PasswordStrength({required this.password});
+
+  final String password;
+
+  @override
+  Widget build(BuildContext context) {
+    final checks = [
+      password.length >= 8,
+      RegExp('[A-Z]').hasMatch(password) && RegExp('[a-z]').hasMatch(password),
+      RegExp('[0-9]').hasMatch(password),
+    ];
+    final strength = checks.where((item) => item).length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: List.generate(
+            checks.length,
+            (index) => Expanded(
+              child: Container(
+                height: 4,
+                margin: EdgeInsets.only(right: index == 2 ? 0 : 6),
+                decoration: BoxDecoration(
+                  color: index < strength ? AppColors.green : AppColors.card,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          strength == 3
+              ? 'Güçlü şifre'
+              : 'En az 8 karakter, büyük-küçük harf ve rakam',
+          style: TextStyle(
+            color: strength == 3 ? AppColors.green : AppColors.textMuted,
+            fontSize: 10,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
+    );
   }
 }

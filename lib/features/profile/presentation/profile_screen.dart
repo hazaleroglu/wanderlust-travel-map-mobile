@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:wanderlust_mobile/app/theme/app_theme.dart';
 import 'package:wanderlust_mobile/app/widgets/app_widgets.dart';
+import 'package:wanderlust_mobile/core/network/network_providers.dart';
 import 'package:wanderlust_mobile/features/auth/presentation/auth_controller.dart';
 import 'package:wanderlust_mobile/features/places/presentation/places_controller.dart';
 
@@ -16,6 +19,7 @@ class ProfileScreen extends ConsumerWidget {
     final cities = visited.map((place) => place.city).toSet().length;
     final countries = visited.map((place) => place.countryCode).toSet().length;
     final level = (visited.length ~/ 5) + 1;
+    final avatarUrl = ref.watch(apiClientProvider).absoluteUrl(user?.avatarUrl);
 
     return Scaffold(
       body: SafeArea(
@@ -26,13 +30,11 @@ class ProfileScreen extends ConsumerWidget {
             AppPageHeader(
               title: 'Profil',
               subtitle: 'Hikayelerin burada birikir.',
-              trailing: CircleAvatar(
+              trailing: _EditableAvatar(
                 radius: 22,
-                backgroundColor: AppColors.violet,
-                child: Text(
-                  user?.avatar ?? '🧭',
-                  style: const TextStyle(fontSize: 22),
-                ),
+                imageUrl: avatarUrl,
+                fallback: user?.avatar ?? '🧭',
+                onTap: () => _changePhoto(context, ref),
               ),
             ),
             const SizedBox(height: 22),
@@ -62,13 +64,11 @@ class ProfileScreen extends ConsumerWidget {
                   const SizedBox(height: 18),
                   Row(
                     children: [
-                      CircleAvatar(
+                      _EditableAvatar(
                         radius: 34,
-                        backgroundColor: AppColors.cyan.withValues(alpha: .16),
-                        child: Text(
-                          user?.avatar ?? '🧭',
-                          style: const TextStyle(fontSize: 31),
-                        ),
+                        imageUrl: avatarUrl,
+                        fallback: user?.avatar ?? '🧭',
+                        onTap: () => _changePhoto(context, ref),
                       ),
                       const SizedBox(width: 14),
                       Expanded(
@@ -225,6 +225,53 @@ class ProfileScreen extends ConsumerWidget {
         ),
       );
 
+  Future<void> _changePhoto(BuildContext context, WidgetRef ref) async {
+    XFile? image;
+    try {
+      image = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1200,
+        maxHeight: 1200,
+        imageQuality: 85,
+      );
+    } on PlatformException {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Fotoğraf seçici açılamadı. Uygulamayı tamamen kapatıp yeniden açın.',
+          ),
+        ),
+      );
+      return;
+    }
+    if (image == null) return;
+    final selectedImage = image;
+    final bytes = await selectedImage.readAsBytes();
+    if (!context.mounted) return;
+    if (bytes.length > 5 * 1024 * 1024) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Fotoğraf en fazla 5 MB olabilir.')),
+      );
+      return;
+    }
+    try {
+      await ref.read(authControllerProvider.notifier).uploadAvatar(
+            bytes,
+            filename: selectedImage.name,
+          );
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Profil fotoğrafı güncellendi.')),
+      );
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Fotoğraf yüklenemedi: $error')),
+      );
+    }
+  }
+
   void _info(BuildContext context, String email) => showModalBottomSheet<void>(
         context: context,
         backgroundColor: AppColors.card,
@@ -279,6 +326,57 @@ class ProfileScreen extends ConsumerWidget {
       await ref.read(authControllerProvider.notifier).logout();
     }
   }
+}
+
+class _EditableAvatar extends StatelessWidget {
+  const _EditableAvatar({
+    required this.radius,
+    required this.imageUrl,
+    required this.fallback,
+    required this.onTap,
+  });
+
+  final double radius;
+  final String? imageUrl;
+  final String fallback;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        label: 'Profil fotoğrafını değiştir',
+        child: GestureDetector(
+          onTap: onTap,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              UserAvatar(
+                radius: radius,
+                imageUrl: imageUrl,
+                fallback: fallback,
+              ),
+              Positioned(
+                right: -2,
+                bottom: -2,
+                child: Container(
+                  width: radius * .72,
+                  height: radius * .72,
+                  decoration: BoxDecoration(
+                    color: AppColors.cyan,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: AppColors.background, width: 2),
+                  ),
+                  child: Icon(
+                    Icons.camera_alt_rounded,
+                    size: radius * .38,
+                    color: AppColors.background,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
 }
 
 class _Stat extends StatelessWidget {

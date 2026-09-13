@@ -9,6 +9,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart' as google;
 import 'package:wanderlust_mobile/app/theme/app_theme.dart';
 import 'package:wanderlust_mobile/app/widgets/app_widgets.dart';
+import 'package:wanderlust_mobile/core/network/network_providers.dart';
 import 'package:wanderlust_mobile/features/auth/presentation/auth_controller.dart';
 import 'package:wanderlust_mobile/features/map/presentation/marker_icon_factory.dart';
 import 'package:wanderlust_mobile/features/map/presentation/native_apple_map.dart';
@@ -636,78 +637,70 @@ class _BrandHeader extends ConsumerWidget {
   const _BrandHeader();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 6, 14, 2),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            const WanderlustMark(size: 42),
-            const SizedBox(width: 10),
-            const WanderlustWordmark(height: 44),
-            const Spacer(),
-            PopupMenuButton<String>(
-              tooltip: 'Hesabım',
-              color: AppColors.card,
-              onSelected: (value) {
-                if (value == 'logout') {
-                  ref.read(authControllerProvider.notifier).logout();
-                }
-              },
-              itemBuilder: (context) => [
-                PopupMenuItem(
-                  enabled: false,
-                  child: ref.watch(authControllerProvider).when(
-                        data: (user) => Text(
-                          user?.email ?? '',
-                          style:
-                              const TextStyle(color: AppColors.textSecondary),
-                        ),
-                        loading: SizedBox.shrink,
-                        error: (_, __) => const SizedBox.shrink(),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final user = ref.watch(authControllerProvider).value;
+    final avatarUrl = ref.watch(apiClientProvider).absoluteUrl(user?.avatarUrl);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 6, 14, 2),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          const WanderlustMark(size: 42),
+          const SizedBox(width: 10),
+          const WanderlustWordmark(height: 44),
+          const Spacer(),
+          PopupMenuButton<String>(
+            tooltip: 'Hesabım',
+            color: AppColors.card,
+            onSelected: (value) {
+              if (value == 'logout') {
+                ref.read(authControllerProvider.notifier).logout();
+              }
+            },
+            itemBuilder: (context) => [
+              PopupMenuItem(
+                enabled: false,
+                child: ref.watch(authControllerProvider).when(
+                      data: (user) => Text(
+                        user?.email ?? '',
+                        style: const TextStyle(color: AppColors.textSecondary),
                       ),
-                ),
-                const PopupMenuDivider(),
-                const PopupMenuItem(
-                  value: 'logout',
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.logout_rounded,
-                        color: AppColors.textPrimary,
-                      ),
-                      SizedBox(width: 10),
-                      Text(
-                        'Çıkış yap',
-                        style: TextStyle(color: AppColors.textPrimary),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-              child: _GlassPanel(
-                borderRadius: 24,
-                padding: const EdgeInsets.all(3),
-                child: Container(
-                  width: 36,
-                  height: 36,
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [AppColors.primary, AppColors.secondary],
+                      loading: SizedBox.shrink,
+                      error: (_, __) => const SizedBox.shrink(),
                     ),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Center(
-                    child: Text(
-                      ref.watch(authControllerProvider).value?.avatar ?? '🧭',
-                      style: const TextStyle(fontSize: 19),
+              ),
+              const PopupMenuDivider(),
+              const PopupMenuItem(
+                value: 'logout',
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.logout_rounded,
+                      color: AppColors.textPrimary,
                     ),
-                  ),
+                    SizedBox(width: 10),
+                    Text(
+                      'Çıkış yap',
+                      style: TextStyle(color: AppColors.textPrimary),
+                    ),
+                  ],
                 ),
               ),
+            ],
+            child: _GlassPanel(
+              borderRadius: 24,
+              padding: const EdgeInsets.all(3),
+              child: UserAvatar(
+                radius: 18,
+                imageUrl: avatarUrl,
+                fallback: user?.avatar ?? '🧭',
+              ),
             ),
-          ],
-        ),
-      );
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _PlacePreviewCard extends ConsumerWidget {

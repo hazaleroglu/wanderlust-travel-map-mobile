@@ -5,25 +5,52 @@ import 'package:wanderlust_mobile/app/theme/app_theme.dart';
 import 'package:wanderlust_mobile/app/widgets/app_widgets.dart';
 import 'package:wanderlust_mobile/features/auth/presentation/auth_controller.dart';
 import 'package:wanderlust_mobile/features/auth/presentation/auth_screen.dart';
+import 'package:wanderlust_mobile/features/onboarding/presentation/onboarding_controller.dart';
+import 'package:wanderlust_mobile/features/onboarding/presentation/onboarding_screen.dart';
 
-class WanderlustApp extends ConsumerWidget {
+class WanderlustApp extends ConsumerStatefulWidget {
   const WanderlustApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<WanderlustApp> createState() => _WanderlustAppState();
+}
+
+class _WanderlustAppState extends ConsumerState<WanderlustApp> {
+  var _openRegister = false;
+
+  @override
+  Widget build(BuildContext context) {
     final auth = ref.watch(authControllerProvider);
+    final onboarding = ref.watch(onboardingControllerProvider);
     return MaterialApp(
-      title: 'Wanderlust',
+      title: 'Wanderlust: Travel Guide',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: ThemeMode.dark,
       home: auth.when(
         loading: () => const _SplashScreen(),
-        error: (_, __) => const AuthScreen(),
-        data: (user) => user == null ? const AuthScreen() : const HomeShell(),
+        error: (_, __) => AuthScreen(initialRegister: _openRegister),
+        data: (user) {
+          if (user != null) return const HomeShell();
+          return onboarding.when(
+            loading: () => const _SplashScreen(),
+            error: (_, __) => AuthScreen(initialRegister: _openRegister),
+            data: (completed) => completed
+                ? AuthScreen(initialRegister: _openRegister)
+                : OnboardingScreen(
+                    onCreateAccount: () => _finishOnboarding(register: true),
+                    onLogin: () => _finishOnboarding(register: false),
+                  ),
+          );
+        },
       ),
     );
+  }
+
+  Future<void> _finishOnboarding({required bool register}) async {
+    setState(() => _openRegister = register);
+    await ref.read(onboardingControllerProvider.notifier).complete();
   }
 }
 

@@ -51,6 +51,16 @@ class ApiClient {
 
   Future<Response<dynamic>> delete(String path) => _request('DELETE', path);
 
+  String? absoluteUrl(String? path) {
+    if (path == null || path.isEmpty) return null;
+    final uri = Uri.tryParse(path);
+    if (uri?.hasScheme ?? false) return path;
+    final base = Uri.parse(_dio.options.baseUrl);
+    return base
+        .replace(path: path.startsWith('/') ? path : '/$path')
+        .toString();
+  }
+
   Future<void> saveSession(Map<String, dynamic> json) async {
     await Future.wait([
       _storage.write(key: _accessKey, value: json['accessToken'] as String),

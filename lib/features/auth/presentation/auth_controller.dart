@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wanderlust_mobile/core/network/api_client.dart';
 import 'package:wanderlust_mobile/core/network/network_providers.dart';
@@ -32,13 +35,71 @@ class AuthController extends AsyncNotifier<AuthUser?> {
     required String email,
     required String password,
     required String displayName,
-  }) =>
-      _authenticate('/auth/register', {
-        'email': email.trim(),
-        'password': password,
-        'displayName': displayName.trim(),
-        'avatar': '🧭',
-      });
+    Uint8List? avatarBytes,
+    String? avatarFilename,
+  }) async {
+    state = const AsyncLoading();
+    state = await AsyncValue.guard(() async {
+      final response = await _api.post(
+        '/auth/register',
+        data: {
+          'email': email.trim(),
+          'password': password,
+          'displayName': displayName.trim(),
+          'avatar': '🧭',
+        },
+        authenticated: false,
+      );
+      final json = Map<String, dynamic>.from(response.data as Map);
+      await _api.saveSession(json);
+      var user = AuthUser.fromJson(
+        Map<String, dynamic>.from(json['user'] as Map),
+      );
+      if (avatarBytes != null) {
+        try {
+          final avatarResponse = await _api.post(
+            '/users/me/avatar',
+            data: FormData.fromMap({
+              'file': MultipartFile.fromBytes(
+                avatarBytes,
+                filename: avatarFilename ?? 'profile.jpg',
+              ),
+            }),
+          );
+          user = AuthUser.fromJson(
+            Map<String, dynamic>.from(avatarResponse.data as Map),
+          );
+        } on ApiException {
+          // The account is already created. An optional avatar failure must not
+          // invalidate the new authenticated session.
+        }
+      }
+      return user;
+    });
+  }
+
+  Future<void> uploadAvatar(Uint8List bytes, {required String filename}) async {
+    final currentUser = state.value;
+    if (currentUser == null) {
+      throw const ApiException('Profil fotoğrafı için aktif oturum gerekli.');
+    }
+    try {
+      final response = await _api.post(
+        '/users/me/avatar',
+        data: FormData.fromMap({
+          'file': MultipartFile.fromBytes(bytes, filename: filename),
+        }),
+      );
+      state = AsyncData(
+        AuthUser.fromJson(Map<String, dynamic>.from(response.data as Map)),
+      );
+    } catch (error, stackTrace) {
+      // Profile mutations must never turn an authenticated session into an
+      // auth error state; the screen can report the upload error locally.
+      state = AsyncData(currentUser);
+      Error.throwWithStackTrace(error, stackTrace);
+    }
+  }
 
   Future<void> _authenticate(String path, Map<String, dynamic> body) async {
     state = const AsyncLoading();

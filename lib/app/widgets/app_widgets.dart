@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:wanderlust_mobile/app/theme/app_theme.dart';
 
@@ -40,6 +41,48 @@ class WanderlustMark extends StatelessWidget {
 }
 
 enum WanderlustLogoTone { adaptive, cyan, emerald, white }
+
+class UserAvatar extends StatelessWidget {
+  const UserAvatar({
+    required this.fallback,
+    this.imageUrl,
+    this.radius = 24,
+    super.key,
+  });
+
+  final String fallback;
+  final String? imageUrl;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) => ClipOval(
+        child: SizedBox.square(
+          dimension: radius * 2,
+          child: ColoredBox(
+            color: AppColors.cyan.withValues(alpha: .18),
+            child: imageUrl == null
+                ? Center(
+                    child: Text(
+                      fallback,
+                      style: TextStyle(fontSize: radius * .9),
+                    ),
+                  )
+                : CachedNetworkImage(
+                    imageUrl: imageUrl!,
+                    fit: BoxFit.cover,
+                    memCacheWidth: (radius * 4).round(),
+                    maxWidthDiskCache: (radius * 4).round(),
+                    errorWidget: (_, __, ___) => Center(
+                      child: Text(
+                        fallback,
+                        style: TextStyle(fontSize: radius * .9),
+                      ),
+                    ),
+                  ),
+          ),
+        ),
+      );
+}
 
 class WanderlustWordmark extends StatelessWidget {
   const WanderlustWordmark({super.key, this.height = 44});
