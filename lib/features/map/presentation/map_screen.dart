@@ -29,6 +29,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   NativeAppleMapController? _appleMapController;
   final Map<String, google.BitmapDescriptor> _markerIcons = {};
   final Set<String> _loadingMarkerIcons = {};
+  final Set<String> _warmedCoverUrls = {};
   final _searchController = TextEditingController();
   Timer? _searchDebounce;
   var _locating = false;
@@ -268,6 +269,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
       ),
       data: (items) {
         _prepareMarkerIcons(items);
+        _warmKnownCovers(items);
         if (defaultTargetPlatform == TargetPlatform.android) {
           return _buildGoogleMap(items);
         }
@@ -393,6 +395,24 @@ class _MapScreenState extends ConsumerState<MapScreen> {
         });
       });
     }
+  }
+
+  void _warmKnownCovers(List<Place> places) {
+    final urls = places
+        .map((place) => place.thumbnailUrl)
+        .whereType<String>()
+        .where(_warmedCoverUrls.add)
+        .toList(growable: false);
+    if (urls.isEmpty) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      for (final url in urls) {
+        if (!mounted) return;
+        await precacheImage(
+          CachedNetworkImageProvider(url, maxWidth: 360),
+          context,
+        );
+      }
+    });
   }
 
   IconData _categoryIcon(PlaceCategory category) => switch (category) {
@@ -690,7 +710,7 @@ class _BrandHeader extends ConsumerWidget {
       );
 }
 
-class _PlacePreviewCard extends StatelessWidget {
+class _PlacePreviewCard extends ConsumerWidget {
   const _PlacePreviewCard({
     required this.place,
     required this.onTap,
@@ -701,8 +721,9 @@ class _PlacePreviewCard extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final accent = Color(place.category.colorValue);
+    final images = ref.read(placeRepositoryProvider).getImages(place);
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -730,14 +751,35 @@ class _PlacePreviewCard extends StatelessWidget {
                 child: SizedBox(
                   width: 92,
                   height: 92,
-                  child: place.thumbnailUrl == null
-                      ? _PreviewFallback(place: place)
-                      : CachedNetworkImage(
-                          imageUrl: place.thumbnailUrl!,
-                          fit: BoxFit.cover,
-                          errorWidget: (_, __, ___) =>
-                              _PreviewFallback(place: place),
-                        ),
+                  child: FutureBuilder<List<PlaceImage>>(
+                    future: images,
+                    builder: (context, snapshot) {
+                      final gallery = snapshot.data ?? const <PlaceImage>[];
+                      final url =
+                          gallery.firstOrNull?.previewUrl ?? place.thumbnailUrl;
+                      if (url == null) {
+                        return _PreviewFallback(place: place);
+                      }
+                      return CachedNetworkImage(
+                        imageUrl: url,
+                        fit: BoxFit.cover,
+                        memCacheWidth: 360,
+                        maxWidthDiskCache: 480,
+                        fadeInDuration: const Duration(milliseconds: 120),
+                        imageBuilder: (context, provider) {
+                          if (gallery.isNotEmpty) {
+                            WidgetsBinding.instance.addPostFrameCallback(
+                              (_) => _precacheGallery(context, gallery),
+                            );
+                          }
+                          return Image(image: provider, fit: BoxFit.cover);
+                        },
+                        placeholder: (_, __) => _PreviewFallback(place: place),
+                        errorWidget: (_, __, ___) =>
+                            _PreviewFallback(place: place),
+                      );
+                    },
+                  ),
                 ),
               ),
               const SizedBox(width: 13),
@@ -802,6 +844,22 @@ class _PlacePreviewCard extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _precacheGallery(
+    BuildContext context,
+    List<PlaceImage> images,
+  ) async {
+    for (final image in images.take(2)) {
+      if (!context.mounted) return;
+      await precacheImage(
+        CachedNetworkImageProvider(
+          image.galleryUrl,
+          maxWidth: 750,
+        ),
+        context,
+      );
+    }
   }
 }
 

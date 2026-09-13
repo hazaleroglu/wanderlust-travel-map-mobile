@@ -28,6 +28,46 @@ enum PlaceCategory {
       );
 }
 
+class PlaceImage {
+  const PlaceImage({
+    required this.imageUrl,
+    required this.thumbnailUrl,
+    required this.sourcePageUrl,
+    required this.source,
+    this.authorName,
+    this.authorUrl,
+    this.licenseName,
+    this.licenseUrl,
+  });
+
+  final String imageUrl;
+  final String thumbnailUrl;
+  final String sourcePageUrl;
+  final String source;
+  final String? authorName;
+  final String? authorUrl;
+  final String? licenseName;
+  final String? licenseUrl;
+
+  String get previewUrl => thumbnailUrl;
+
+  String get galleryUrl => thumbnailUrl.replaceFirst(
+        RegExp(r'/\d+px-'),
+        '/500px-',
+      );
+
+  factory PlaceImage.fromJson(Map<dynamic, dynamic> json) => PlaceImage(
+        imageUrl: json['imageUrl'] as String,
+        thumbnailUrl: json['thumbnailUrl'] as String,
+        sourcePageUrl: json['sourcePageUrl'] as String,
+        source: json['source'] as String,
+        authorName: json['authorName'] as String?,
+        authorUrl: json['authorUrl'] as String?,
+        licenseName: json['licenseName'] as String?,
+        licenseUrl: json['licenseUrl'] as String?,
+      );
+}
+
 class Place {
   const Place({
     required this.id,

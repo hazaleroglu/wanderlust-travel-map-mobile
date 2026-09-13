@@ -12,6 +12,22 @@ class ApiPlaceRepository implements PlaceRepository {
 
   final AppDatabase _database;
   final ApiClient _api;
+  final Map<String, Future<List<domain.PlaceImage>>> _imageCache = {};
+
+  @override
+  Future<List<domain.PlaceImage>> getImages(domain.Place place) =>
+      _imageCache.putIfAbsent(place.id, () async {
+        final response = await _api.get(
+          '/places/${Uri.encodeComponent(place.id)}/images',
+          authenticated: false,
+        );
+        return (response.data as List)
+            .map(
+              (item) =>
+                  domain.PlaceImage.fromJson(item as Map<dynamic, dynamic>),
+            )
+            .toList(growable: false);
+      });
 
   @override
   Future<void> synchronize() async {

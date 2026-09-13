@@ -140,6 +140,9 @@ class _PlaceCard extends StatelessWidget {
                     : CachedNetworkImage(
                         imageUrl: place.thumbnailUrl!,
                         fit: BoxFit.cover,
+                        memCacheWidth: 600,
+                        maxWidthDiskCache: 720,
+                        fadeInDuration: const Duration(milliseconds: 160),
                         errorWidget: (_, __, ___) => Center(
                           child: Text(
                             place.category.emoji,

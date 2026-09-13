@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:wanderlust_mobile/app/theme/app_theme.dart';
 import 'package:wanderlust_mobile/features/places/domain/place.dart';
 import 'package:wanderlust_mobile/features/places/presentation/places_controller.dart';
@@ -49,31 +50,23 @@ class _PlaceDetailsSheet extends ConsumerWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  if (place.thumbnailUrl != null)
-                    ClipRRect(
-                      borderRadius: const BorderRadius.vertical(
-                        top: Radius.circular(32),
-                      ),
-                      child: CachedNetworkImage(
-                        imageUrl: place.thumbnailUrl!,
-                        fit: BoxFit.cover,
-                        errorWidget: (_, __, ___) =>
-                            _HeroFallback(place: place),
-                      ),
-                    )
-                  else
-                    _HeroFallback(place: place),
-                  const DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Colors.black26,
-                          Colors.transparent,
-                          AppColors.background,
-                        ],
-                        stops: [0, .48, 1],
+                  _PlaceGallery(
+                    place: place,
+                    images: repository.getImages(place),
+                  ),
+                  const IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Colors.black26,
+                            Colors.transparent,
+                            AppColors.background,
+                          ],
+                          stops: [0, .48, 1],
+                        ),
                       ),
                     ),
                   ),
@@ -276,6 +269,121 @@ class _HeroFallback extends StatelessWidget {
           ),
         ),
       );
+}
+
+class _PlaceGallery extends StatefulWidget {
+  const _PlaceGallery({required this.place, required this.images});
+
+  final Place place;
+  final Future<List<PlaceImage>> images;
+
+  @override
+  State<_PlaceGallery> createState() => _PlaceGalleryState();
+}
+
+class _PlaceGalleryState extends State<_PlaceGallery> {
+  var _index = 0;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+        child: FutureBuilder<List<PlaceImage>>(
+          future: widget.images,
+          builder: (context, snapshot) {
+            final images = snapshot.data ?? const <PlaceImage>[];
+            if (images.isEmpty) {
+              if (widget.place.thumbnailUrl == null) {
+                return _HeroFallback(place: widget.place);
+              }
+              return CachedNetworkImage(
+                imageUrl: widget.place.thumbnailUrl!,
+                fit: BoxFit.cover,
+                memCacheWidth: 1080,
+                maxWidthDiskCache: 1080,
+                fadeInDuration: const Duration(milliseconds: 160),
+                errorWidget: (_, __, ___) => _HeroFallback(place: widget.place),
+              );
+            }
+            final active = images[_index.clamp(0, images.length - 1)];
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                PageView.builder(
+                  itemCount: images.length,
+                  onPageChanged: (value) => setState(() => _index = value),
+                  itemBuilder: (context, index) => CachedNetworkImage(
+                    imageUrl: images[index].galleryUrl,
+                    fit: BoxFit.cover,
+                    memCacheWidth: 750,
+                    maxWidthDiskCache: 750,
+                    fadeInDuration: const Duration(milliseconds: 160),
+                    placeholder: (_, __) => _HeroFallback(place: widget.place),
+                    errorWidget: (_, __, ___) =>
+                        _HeroFallback(place: widget.place),
+                  ),
+                ),
+                Positioned(
+                  left: 14,
+                  bottom: 28,
+                  child: TextButton.icon(
+                    onPressed: () => launchUrl(
+                      Uri.parse(active.sourcePageUrl),
+                      mode: LaunchMode.externalApplication,
+                    ),
+                    style: TextButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      backgroundColor: Colors.black54,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                    ),
+                    icon: const Icon(Icons.open_in_new_rounded, size: 13),
+                    label: Text(
+                      _credit(active),
+                      style: const TextStyle(fontSize: 10),
+                    ),
+                  ),
+                ),
+                if (images.length > 1)
+                  Positioned(
+                    right: 14,
+                    bottom: 32,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.black54,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        '${_index + 1}/${images.length}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      );
+
+  String _credit(PlaceImage image) {
+    final author = image.authorName?.trim();
+    final license = image.licenseName?.trim();
+    if (author?.isNotEmpty ?? false) {
+      return license?.isNotEmpty ?? false
+          ? '$author · $license'
+          : '$author · Wikimedia';
+    }
+    return license?.isNotEmpty ?? false ? 'Wikimedia · $license' : 'Wikimedia';
+  }
 }
 
 class _RoundAction extends StatelessWidget {

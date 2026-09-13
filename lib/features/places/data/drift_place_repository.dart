@@ -12,6 +12,9 @@ class DriftPlaceRepository implements PlaceRepository {
   final AppDatabase _database;
 
   @override
+  Future<List<domain.PlaceImage>> getImages(domain.Place place) async => [];
+
+  @override
   Future<void> synchronize() async {
     if (await _database.placeCount() > 0) return;
 
