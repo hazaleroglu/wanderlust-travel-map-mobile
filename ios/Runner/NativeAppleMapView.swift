@@ -92,6 +92,20 @@ final class NativeAppleMapView: NSObject, FlutterPlatformView, MKMapViewDelegate
       case "setMarkers":
         self?.setMarkers(call.arguments as? [[String: Any]] ?? [])
         result(nil)
+      case "getScreenCoordinate":
+        guard
+          let values = call.arguments as? [String: Any],
+          let mapView = self?.mapView
+        else {
+          result(FlutterError(code: "invalid_arguments", message: nil, details: nil))
+          return
+        }
+        let coordinate = CLLocationCoordinate2D(
+          latitude: values["latitude"] as? Double ?? 0,
+          longitude: values["longitude"] as? Double ?? 0
+        )
+        let point = mapView.convert(coordinate, toPointTo: mapView)
+        result(["x": point.x, "y": point.y])
       default:
         result(FlutterMethodNotImplemented)
       }

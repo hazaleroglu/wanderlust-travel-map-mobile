@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
@@ -18,7 +17,9 @@ import 'package:wanderlust_mobile/features/places/presentation/place_details_she
 import 'package:wanderlust_mobile/features/places/presentation/places_controller.dart';
 
 class MapScreen extends ConsumerStatefulWidget {
-  const MapScreen({super.key});
+  const MapScreen({this.onOpenProfile, super.key});
+
+  final VoidCallback? onOpenProfile;
 
   @override
   ConsumerState<MapScreen> createState() => _MapScreenState();
@@ -35,6 +36,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   Timer? _searchDebounce;
   var _locating = false;
   Place? _selectedPlace;
+  Offset? _selectedPlaceOffset;
 
   @override
   void dispose() {
@@ -47,6 +49,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   Widget build(BuildContext context) {
     final places = ref.watch(filteredPlacesProvider);
     final filters = ref.watch(placeFiltersProvider);
+    final bottomSafeArea = MediaQuery.viewPaddingOf(context).bottom;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -60,7 +63,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const _BrandHeader(),
+                _BrandHeader(onAvatarTap: widget.onOpenProfile),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
                   child: _GlassPanel(
@@ -172,20 +175,35 @@ class _MapScreenState extends ConsumerState<MapScreen> {
               ],
             ),
           ),
-          if (_selectedPlace case final place?)
-            Positioned(
-              left: 22,
-              right: 22,
-              bottom: 164,
-              child: _PlacePreviewCard(
-                key: ValueKey(place.id),
-                place: place,
-                onTap: () => showPlaceDetailsSheet(context, place),
-              ),
+          if (_selectedPlace != null && _selectedPlaceOffset != null)
+            Builder(
+              builder: (context) {
+                final place = _selectedPlace!;
+                final offset = _selectedPlaceOffset!;
+                final screenSize = MediaQuery.sizeOf(context);
+                final cardWidth =
+                    (screenSize.width - 28).clamp(0, 300).toDouble();
+                final left = (offset.dx - cardWidth / 2).clamp(
+                  14.0,
+                  screenSize.width - cardWidth - 14,
+                );
+                final maxTop = screenSize.height - bottomSafeArea - 188;
+                final top = (offset.dy - 112).clamp(180.0, maxTop);
+                return Positioned(
+                  left: left,
+                  top: top,
+                  width: cardWidth,
+                  child: _PlacePreviewCard(
+                    key: ValueKey(place.id),
+                    place: place,
+                    onTap: () => showPlaceDetailsSheet(context, place),
+                  ),
+                );
+              },
             ),
           Positioned(
             right: 14,
-            bottom: _selectedPlace == null ? 104 : 294,
+            bottom: 100 + bottomSafeArea,
             child: Column(
               children: [
                 _MapButton(
@@ -363,13 +381,40 @@ class _MapScreenState extends ConsumerState<MapScreen> {
 
   void _selectPlace(Place place) {
     if (_selectedPlace?.id == place.id) return;
-    setState(() => _selectedPlace = place);
+    setState(() {
+      _selectedPlace = place;
+      _selectedPlaceOffset = null;
+    });
     _prepareMarkerIcons([place]);
+    _updateSelectedPlaceOffset(place);
   }
 
   void _clearSelection() {
     if (_selectedPlace == null) return;
-    setState(() => _selectedPlace = null);
+    setState(() {
+      _selectedPlace = null;
+      _selectedPlaceOffset = null;
+    });
+  }
+
+  Future<void> _updateSelectedPlaceOffset(Place place) async {
+    Offset? offset;
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      final coordinate = await _googleMapController?.getScreenCoordinate(
+        google.LatLng(place.latitude, place.longitude),
+      );
+      if (coordinate != null && mounted) {
+        final ratio = MediaQuery.devicePixelRatioOf(context);
+        offset = Offset(coordinate.x / ratio, coordinate.y / ratio);
+      }
+    } else if (defaultTargetPlatform == TargetPlatform.iOS) {
+      offset = await _appleMapController?.getScreenCoordinate(
+        place.latitude,
+        place.longitude,
+      );
+    }
+    if (!mounted || _selectedPlace?.id != place.id || offset == null) return;
+    setState(() => _selectedPlaceOffset = offset);
   }
 
   void _prepareMarkerIcons(List<Place> places) {
@@ -480,7 +525,12 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   Future<void> _showFilters() => showModalBottomSheet<void>(
         context: context,
         isScrollControlled: true,
+        barrierColor: Colors.transparent,
         backgroundColor: AppColors.card,
+        clipBehavior: Clip.antiAlias,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
         builder: (_) => Consumer(
           builder: (context, ref, __) {
             final filters = ref.watch(placeFiltersProvider);
@@ -634,7 +684,9 @@ class _MapScreenState extends ConsumerState<MapScreen> {
 }
 
 class _BrandHeader extends ConsumerWidget {
-  const _BrandHeader();
+  const _BrandHeader({this.onAvatarTap});
+
+  final VoidCallback? onAvatarTap;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -649,51 +701,23 @@ class _BrandHeader extends ConsumerWidget {
           const SizedBox(width: 10),
           const WanderlustWordmark(height: 44),
           const Spacer(),
-          PopupMenuButton<String>(
-            tooltip: 'Hesabım',
-            color: AppColors.card,
-            onSelected: (value) {
-              if (value == 'logout') {
-                ref.read(authControllerProvider.notifier).logout();
-              }
-            },
-            itemBuilder: (context) => [
-              PopupMenuItem(
-                enabled: false,
-                child: ref.watch(authControllerProvider).when(
-                      data: (user) => Text(
-                        user?.email ?? '',
-                        style: const TextStyle(color: AppColors.textSecondary),
-                      ),
-                      loading: SizedBox.shrink,
-                      error: (_, __) => const SizedBox.shrink(),
-                    ),
-              ),
-              const PopupMenuDivider(),
-              const PopupMenuItem(
-                value: 'logout',
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.logout_rounded,
-                      color: AppColors.textPrimary,
-                    ),
-                    SizedBox(width: 10),
-                    Text(
-                      'Çıkış yap',
-                      style: TextStyle(color: AppColors.textPrimary),
-                    ),
-                  ],
+          Tooltip(
+            message: 'Hesabım',
+            child: Semantics(
+              button: true,
+              label: 'Profil sayfasını aç',
+              child: InkWell(
+                onTap: onAvatarTap,
+                customBorder: const CircleBorder(),
+                child: _GlassPanel(
+                  borderRadius: 24,
+                  padding: const EdgeInsets.all(3),
+                  child: UserAvatar(
+                    radius: 18,
+                    imageUrl: avatarUrl,
+                    fallback: user?.avatar ?? '🧭',
+                  ),
                 ),
-              ),
-            ],
-            child: _GlassPanel(
-              borderRadius: 24,
-              padding: const EdgeInsets.all(3),
-              child: UserAvatar(
-                radius: 18,
-                imageUrl: avatarUrl,
-                fallback: user?.avatar ?? '🧭',
               ),
             ),
           ),
@@ -723,27 +747,20 @@ class _PlacePreviewCard extends ConsumerWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(20),
         child: Ink(
-          height: 112,
-          padding: const EdgeInsets.all(10),
+          height: 88,
+          padding: const EdgeInsets.all(9),
           decoration: BoxDecoration(
-            color: AppColors.surface.withValues(alpha: .96),
+            color: AppColors.surface,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: AppColors.border),
-            boxShadow: const [
-              BoxShadow(
-                color: Colors.black54,
-                blurRadius: 24,
-                offset: Offset(0, 10),
-              ),
-            ],
           ),
           child: Row(
             children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(13),
                 child: SizedBox(
-                  width: 92,
-                  height: 92,
+                  width: 70,
+                  height: 70,
                   child: FutureBuilder<List<PlaceImage>>(
                     future: images,
                     builder: (context, snapshot) {
@@ -775,7 +792,7 @@ class _PlacePreviewCard extends ConsumerWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: 13),
+              const SizedBox(width: 11),
               Expanded(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -787,12 +804,12 @@ class _PlacePreviewCard extends ConsumerWidget {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: AppColors.textPrimary,
-                        fontSize: 17,
+                        fontSize: 15,
                         height: 1.1,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
-                    const SizedBox(height: 7),
+                    const SizedBox(height: 4),
                     Text(
                       '${place.city} · ${place.countryCode}',
                       maxLines: 1,
@@ -802,11 +819,11 @@ class _PlacePreviewCard extends ConsumerWidget {
                         fontSize: 11,
                       ),
                     ),
-                    const SizedBox(height: 7),
+                    const SizedBox(height: 4),
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 9,
-                        vertical: 4,
+                        vertical: 3,
                       ),
                       decoration: BoxDecoration(
                         color: accent.withValues(alpha: .18),
@@ -830,7 +847,7 @@ class _PlacePreviewCard extends ConsumerWidget {
               const Icon(
                 Icons.chevron_right_rounded,
                 color: AppColors.textPrimary,
-                size: 28,
+                size: 24,
               ),
             ],
           ),
@@ -891,23 +908,15 @@ class _GlassPanel extends StatelessWidget {
   final double borderRadius;
 
   @override
-  Widget build(BuildContext context) => ClipRRect(
-        borderRadius: BorderRadius.circular(borderRadius),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-          child: Container(
-            padding: padding,
-            decoration: BoxDecoration(
-              color: AppColors.surface.withValues(alpha: .88),
-              borderRadius: BorderRadius.circular(borderRadius),
-              border: Border.all(color: AppColors.border),
-              boxShadow: const [
-                BoxShadow(color: Colors.black38, blurRadius: 18),
-              ],
-            ),
-            child: child,
-          ),
+  Widget build(BuildContext context) => Container(
+        padding: padding,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(borderRadius),
+          border: Border.all(color: AppColors.border),
         ),
+        child: child,
       );
 }
 

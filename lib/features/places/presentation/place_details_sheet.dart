@@ -12,7 +12,8 @@ Future<void> showPlaceDetailsSheet(BuildContext context, Place place) =>
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      barrierColor: Colors.black54,
+      barrierColor: Colors.transparent,
+      clipBehavior: Clip.antiAlias,
       builder: (_) => _PlaceDetailsSheet(initialPlace: place),
     );
 
@@ -36,10 +37,10 @@ class _PlaceDetailsSheet extends ConsumerWidget {
       minChildSize: .45,
       maxChildSize: .96,
       builder: (context, controller) => Container(
+        clipBehavior: Clip.antiAlias,
         decoration: const BoxDecoration(
           color: AppColors.background,
           borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
-          boxShadow: [BoxShadow(color: Colors.black87, blurRadius: 34)],
         ),
         child: ListView(
           controller: controller,

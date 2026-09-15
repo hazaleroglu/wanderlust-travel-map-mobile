@@ -48,6 +48,17 @@ class NativeAppleMapController {
         'longitude': longitude,
         'zoom': zoom,
       });
+
+  Future<Offset> getScreenCoordinate(double latitude, double longitude) async {
+    final value = await _channel.invokeMapMethod<String, dynamic>(
+      'getScreenCoordinate',
+      {'latitude': latitude, 'longitude': longitude},
+    );
+    return Offset(
+      (value?['x'] as num?)?.toDouble() ?? 0,
+      (value?['y'] as num?)?.toDouble() ?? 0,
+    );
+  }
 }
 
 class NativeAppleMap extends StatefulWidget {
