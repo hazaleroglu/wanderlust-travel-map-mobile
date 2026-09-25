@@ -39,7 +39,6 @@ class _ForgotPasswordSheetState extends ConsumerState<_ForgotPasswordSheet> {
   var _loading = false;
   var _obscure = true;
   String? _error;
-  String? _devCode;
 
   @override
   void initState() {
@@ -143,17 +142,6 @@ class _ForgotPasswordSheetState extends ConsumerState<_ForgotPasswordSheet> {
                 ),
                 validator: (value) => _passwordError(value ?? '', content),
               ),
-              if (_devCode != null) ...[
-                const SizedBox(height: 10),
-                Text(
-                  content.format('auth.reset.devCode', {'code': _devCode!}),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.secondary,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
             ],
             if (_error != null) ...[
               const SizedBox(height: 12),
@@ -226,15 +214,11 @@ class _ForgotPasswordSheetState extends ConsumerState<_ForgotPasswordSheet> {
       _error = null;
     });
     try {
-      final devCode = await ref
+      await ref
           .read(authControllerProvider.notifier)
           .requestPasswordReset(_email.text);
       if (!mounted) return;
-      setState(() {
-        _codeSent = true;
-        _devCode = devCode;
-        if (devCode != null) _code.text = devCode;
-      });
+      setState(() => _codeSent = true);
     } catch (_) {
       if (mounted) setState(() => _error = content.text('auth.forgot.error'));
     } finally {

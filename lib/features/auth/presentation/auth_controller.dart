@@ -31,14 +31,12 @@ class AuthController extends AsyncNotifier<AuthUser?> {
         {'email': email.trim(), 'password': password},
       );
 
-  Future<String?> requestPasswordReset(String email) async {
-    final response = await _api.post(
+  Future<void> requestPasswordReset(String email) async {
+    await _api.post(
       '/auth/forgot-password',
       data: {'email': email.trim()},
       authenticated: false,
     );
-    final body = Map<String, dynamic>.from(response.data as Map);
-    return body['devCode'] as String?;
   }
 
   Future<void> resetPassword({
