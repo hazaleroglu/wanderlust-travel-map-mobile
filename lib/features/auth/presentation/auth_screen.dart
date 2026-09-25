@@ -122,11 +122,19 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                             )
                           else
                             const SizedBox(width: 44),
-                          const Spacer(),
-                          const WanderlustMark(size: 48),
-                          const SizedBox(width: 8),
-                          const WanderlustWordmark(height: 38),
-                          const Spacer(),
+                          const Expanded(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  WanderlustMark(size: 68),
+                                  SizedBox(width: 12),
+                                  WanderlustWordmark(height: 50),
+                                ],
+                              ),
+                            ),
+                          ),
                           const SizedBox(width: 44),
                         ],
                       ),

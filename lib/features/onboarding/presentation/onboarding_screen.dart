@@ -93,9 +93,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   const Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      WanderlustMark(size: 58),
-                      SizedBox(width: 10),
-                      WanderlustWordmark(height: 42),
+                      WanderlustMark(size: 68),
+                      SizedBox(width: 12),
+                      WanderlustWordmark(height: 50),
                     ],
                   ),
                   const Spacer(),
