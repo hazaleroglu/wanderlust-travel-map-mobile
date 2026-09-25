@@ -4,8 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:wanderlust_mobile/app/theme/app_theme.dart';
+import 'package:wanderlust_mobile/features/content/presentation/content_controller.dart';
 import 'package:wanderlust_mobile/features/places/domain/place.dart';
+import 'package:wanderlust_mobile/features/places/presentation/place_category_ui.dart';
 import 'package:wanderlust_mobile/features/places/presentation/places_controller.dart';
+import 'package:wanderlust_mobile/features/routes/presentation/trip_plan_controller.dart';
 
 Future<void> showPlaceDetailsSheet(BuildContext context, Place place) =>
     showModalBottomSheet<void>(
@@ -31,6 +34,10 @@ class _PlaceDetailsSheet extends ConsumerWidget {
           orElse: () => initialPlace,
         );
     final repository = ref.read(placeRepositoryProvider);
+    final content = ref.watch(appContentProvider).valueOrFallback;
+    final tripPlan = ref.watch(tripPlanProvider).value ?? const <TripPlanDay>[];
+    final plannedDay = tripPlan.where((day) => day.placeIds.contains(place.id));
+    final isPlanned = plannedDay.isNotEmpty;
     return DraggableScrollableSheet(
       expand: false,
       initialChildSize: .78,
@@ -38,9 +45,9 @@ class _PlaceDetailsSheet extends ConsumerWidget {
       maxChildSize: .96,
       builder: (context, controller) => Container(
         clipBehavior: Clip.antiAlias,
-        decoration: const BoxDecoration(
-          color: AppColors.background,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+        decoration: BoxDecoration(
+          color: Theme.of(context).scaffoldBackgroundColor,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
         ),
         child: ListView(
           controller: controller,
@@ -107,8 +114,10 @@ class _PlaceDetailsSheet extends ConsumerWidget {
                           icon: Icons.ios_share_rounded,
                           onPressed: () => SharePlus.instance.share(
                             ShareParams(
-                              text:
-                                  '${place.name}, ${place.city} — Wanderlust ile keşfet!',
+                              text: content.format(
+                                'place.share',
+                                {'name': place.name, 'city': place.city},
+                              ),
                             ),
                           ),
                         ),
@@ -135,16 +144,16 @@ class _PlaceDetailsSheet extends ConsumerWidget {
                   const SizedBox(height: 8),
                   Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.location_on,
                         size: 17,
-                        color: AppColors.textSecondary,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                       const SizedBox(width: 5),
                       Text(
                         '${place.city} · ${place.countryCode}',
-                        style: const TextStyle(
-                          color: AppColors.textSecondary,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ],
@@ -156,19 +165,19 @@ class _PlaceDetailsSheet extends ConsumerWidget {
                     children: [
                       _Tag(
                         icon: place.category.emoji,
-                        label: place.category.label,
+                        label: place.category.label(content),
                         color: Color(place.category.colorValue),
                       ),
                       if (place.isVisited)
-                        const _Tag(
+                        _Tag(
                           icon: '✓',
-                          label: 'Ziyaret edildi',
+                          label: content.text('place.visited'),
                           color: AppColors.green,
                         ),
                       if (place.isFavorite)
-                        const _Tag(
+                        _Tag(
                           icon: '♥',
-                          label: 'Favori',
+                          label: content.text('place.favorite'),
                           color: AppColors.coral,
                         ),
                     ],
@@ -177,7 +186,7 @@ class _PlaceDetailsSheet extends ConsumerWidget {
                     const SizedBox(height: 18),
                     _InfoCard(
                       icon: Icons.auto_awesome,
-                      title: 'Özel deneyim',
+                      title: content.text('place.experience'),
                       body: place.experience!,
                       color: AppColors.gold,
                     ),
@@ -185,8 +194,8 @@ class _PlaceDetailsSheet extends ConsumerWidget {
                   const SizedBox(height: 20),
                   Text(
                     place.description,
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                       fontSize: 15,
                       height: 1.6,
                     ),
@@ -195,7 +204,7 @@ class _PlaceDetailsSheet extends ConsumerWidget {
                     const SizedBox(height: 18),
                     _InfoCard(
                       icon: Icons.lightbulb_outline_rounded,
-                      title: 'Gezgin ipucu',
+                      title: content.text('place.travelerTip'),
                       body: place.tip!,
                       color: AppColors.cyan,
                     ),
@@ -216,28 +225,56 @@ class _PlaceDetailsSheet extends ConsumerWidget {
                           ),
                           label: Text(
                             place.isVisited
-                                ? 'Ziyaret Edildi'
-                                : 'Ziyaret Ettim',
+                                ? content.text('place.visited')
+                                : content.text('place.markVisited'),
                           ),
                           style: OutlinedButton.styleFrom(
                             minimumSize: const Size(0, 52),
-                            foregroundColor: AppColors.textPrimary,
+                            foregroundColor:
+                                Theme.of(context).colorScheme.onSurface,
                           ),
                         ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: FilledButton.icon(
-                          onPressed: () =>
-                              ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                '${place.name} rotaya eklenmeye hazır. Rotalar sekmesinden rotanı seçebilirsin.',
+                          onPressed: () async {
+                            final controller =
+                                ref.read(tripPlanProvider.notifier);
+                            if (isPlanned) {
+                              await controller.remove(
+                                plannedDay.first.id,
+                                place.id,
+                              );
+                            } else {
+                              await controller.add(place.id);
+                            }
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  content.format(
+                                    isPlanned
+                                        ? 'place.removedFromRoute'
+                                        : 'place.routeReady',
+                                    {'name': place.name},
+                                  ),
+                                ),
                               ),
+                            );
+                          },
+                          icon: Icon(
+                            isPlanned
+                                ? Icons.playlist_remove
+                                : Icons.playlist_add,
+                          ),
+                          label: Text(
+                            content.text(
+                              isPlanned
+                                  ? 'place.removeFromRoute'
+                                  : 'place.addToRoute',
                             ),
                           ),
-                          icon: const Icon(Icons.map_outlined),
-                          label: const Text('Rotaya Ekle'),
                         ),
                       ),
                     ],
@@ -471,8 +508,8 @@ class _InfoCard extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     body,
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                       height: 1.4,
                     ),
                   ),

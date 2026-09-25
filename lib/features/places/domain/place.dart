@@ -1,26 +1,21 @@
 enum PlaceCategory {
-  ancient('Tarihi', '🏛️', 0xFFC0392B),
-  beach('Deniz & Plaj', '🌊', 0xFF2980B9),
-  nature('Doğal', '🏔️', 0xFF27AE60),
-  mosque('Dini', '🕌', 0xFF8E44AD),
-  castle('Kale & Saray', '🏰', 0xFFD35400),
-  waterfall('Su & Göl', '💧', 0xFF2471A3),
-  museum('Müze', '🏺', 0xFFB7950B),
-  city('Tarihi Şehir', '🌆', 0xFF7D3C98),
-  surf('Sörf & Kitesurf', '🏄', 0xFF1ABC9C),
-  paragliding('Yamaç Paraşütü', '🪂', 0xFFD35400),
-  balloon('Balon Seyri', '🎈', 0xFFFF7675),
-  safari('Jeep & ATV Safari', '🚜', 0xFF9B59B6),
-  rafting('Rafting & Kano', '🛶', 0xFF3498DB),
-  diving('Dalış & Su Altı', '🤿', 0xFF16A085),
-  boat('Tekne & Mavi Tur', '⛵', 0xFF34495E),
-  trekking('Trekking & Yürüyüş', '🥾', 0xFF27AE60),
-  adventure('Diğer Macera', '🧭', 0xFF7F8C8D);
-
-  const PlaceCategory(this.label, this.emoji, this.colorValue);
-  final String label;
-  final String emoji;
-  final int colorValue;
+  ancient,
+  beach,
+  nature,
+  mosque,
+  castle,
+  waterfall,
+  museum,
+  city,
+  surf,
+  paragliding,
+  balloon,
+  safari,
+  rafting,
+  diving,
+  boat,
+  trekking,
+  adventure;
 
   static PlaceCategory fromWire(String value) => values.firstWhere(
         (category) => category.name == value,

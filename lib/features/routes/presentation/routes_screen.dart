@@ -1,234 +1,745 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:wanderlust_mobile/app/theme/app_theme.dart';
 import 'package:wanderlust_mobile/app/widgets/app_widgets.dart';
+import 'package:wanderlust_mobile/core/network/api_error_localizer.dart';
+import 'package:wanderlust_mobile/core/search/turkish_search.dart';
+import 'package:wanderlust_mobile/features/content/domain/app_content.dart';
+import 'package:wanderlust_mobile/features/content/presentation/content_controller.dart';
+import 'package:wanderlust_mobile/features/places/domain/place.dart';
+import 'package:wanderlust_mobile/features/places/presentation/place_category_ui.dart';
+import 'package:wanderlust_mobile/features/places/presentation/place_details_sheet.dart';
+import 'package:wanderlust_mobile/features/places/presentation/places_controller.dart';
+import 'package:wanderlust_mobile/features/routes/application/day_navigation_uri.dart';
+import 'package:wanderlust_mobile/features/routes/domain/smart_route.dart';
+import 'package:wanderlust_mobile/features/routes/presentation/route_start_map_picker.dart';
+import 'package:wanderlust_mobile/features/routes/presentation/routes_controller.dart';
+import 'package:wanderlust_mobile/features/routes/presentation/trip_plan_controller.dart';
 
-class TravelRoute {
-  const TravelRoute({
-    required this.name,
-    required this.start,
-    required this.end,
-    required this.stops,
-  });
-  final String name;
-  final DateTime start;
-  final DateTime end;
-  final List<String> stops;
-
-  TravelRoute copyWith({List<String>? stops}) => TravelRoute(
-        name: name,
-        start: start,
-        end: end,
-        stops: stops ?? this.stops,
-      );
-}
-
-class RoutesNotifier extends Notifier<List<TravelRoute>> {
-  @override
-  List<TravelRoute> build() => [
-        TravelRoute(
-          name: 'İtalya Keşfi',
-          start: DateTime.now().add(const Duration(days: 24)),
-          end: DateTime.now().add(const Duration(days: 30)),
-          stops: const ['Kolezyum', 'Trevi Çeşmesi', 'Pantheon'],
-        ),
-      ];
-
-  void add(TravelRoute route) => state = [...state, route];
-
-  void addStop(int routeIndex, String stop) {
-    final route = state[routeIndex];
-    final next = [...state]..[routeIndex] =
-        route.copyWith(stops: [...route.stops, stop]);
-    state = next;
-  }
-
-  void reorder(int routeIndex, int oldIndex, int newIndex) {
-    final route = state[routeIndex];
-    final stops = [...route.stops];
-    final item = stops.removeAt(oldIndex);
-    stops.insert(newIndex, item);
-    final next = [...state]..[routeIndex] = route.copyWith(stops: stops);
-    state = next;
-  }
-}
-
-final routesProvider =
-    NotifierProvider<RoutesNotifier, List<TravelRoute>>(RoutesNotifier.new);
-
-class RoutesScreen extends ConsumerWidget {
+class RoutesScreen extends ConsumerStatefulWidget {
   const RoutesScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final routes = ref.watch(routesProvider);
-    return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(18, 14, 18, 100),
-          children: [
-            const AppPageHeader(
-              title: 'Rotalarım',
-              subtitle: 'Hayalini kur, planla, yola çık.',
-            ),
-            const SizedBox(height: 22),
-            FilledButton.icon(
-              onPressed: () => _createRoute(context, ref),
-              icon: const Icon(Icons.add_rounded),
-              label: const Text('Yeni Rota Oluştur'),
-            ),
-            const SizedBox(height: 24),
-            const _SectionTitle('Yaklaşan Rotalar'),
-            const SizedBox(height: 12),
-            if (routes.isEmpty)
-              const EmptyState(
-                icon: Icons.route,
-                title: 'Yeni bir macera planla',
-                message:
-                    'Tarihlerini seç, durakları ekle ve yolculuğunu oluştur.',
-              )
-            else
-              ...routes.asMap().entries.map(
-                    (entry) => Padding(
-                      padding: const EdgeInsets.only(bottom: 14),
-                      child: _RouteCard(
-                        route: entry.value,
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                RouteDetailScreen(routeIndex: entry.key),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-          ],
-        ),
-      ),
-    );
+  ConsumerState<RoutesScreen> createState() => _RoutesScreenState();
+}
+
+class _RoutesScreenState extends ConsumerState<RoutesScreen> {
+  @override
+  void initState() {
+    super.initState();
+    Future<void>.microtask(_useGrantedCurrentLocation);
   }
 
-  Future<void> _createRoute(BuildContext context, WidgetRef ref) async {
-    final name = TextEditingController();
-    final result = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.card,
-      builder: (context) => Padding(
-        padding: EdgeInsets.fromLTRB(
-          20,
-          20,
-          20,
-          MediaQuery.viewInsetsOf(context).bottom + 24,
+  Future<void> _useGrantedCurrentLocation() async {
+    if (!await Geolocator.isLocationServiceEnabled()) return;
+    final permission = await Geolocator.checkPermission();
+    if (permission != LocationPermission.always &&
+        permission != LocationPermission.whileInUse) {
+      return;
+    }
+    if (!mounted) return;
+    final content = ref.read(appContentProvider).valueOrFallback;
+    try {
+      final cached = await Geolocator.getLastKnownPosition();
+      if (cached != null && mounted) {
+        _selectCurrentPosition(cached, content);
+      }
+      final current = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 12),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Text(
-              'Yeni rota',
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Rotana bir isim ver. Durakları sonraki ekranda düzenleyebilirsin.',
-              style: TextStyle(color: AppColors.textSecondary),
-            ),
-            const SizedBox(height: 18),
-            TextField(
-              controller: name,
-              autofocus: true,
-              decoration: const InputDecoration(
-                labelText: 'Rota adı',
-                prefixIcon: Icon(Icons.map_outlined),
-              ),
-            ),
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, name.text.trim()),
-              child: const Text('Rotayı Oluştur'),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (result == null || result.isEmpty) return;
-    ref.read(routesProvider.notifier).add(
-          TravelRoute(
-            name: result,
-            start: DateTime.now().add(const Duration(days: 7)),
-            end: DateTime.now().add(const Duration(days: 9)),
-            stops: const [],
+      );
+      if (mounted) _selectCurrentPosition(current, content);
+    } catch (_) {
+      // İzinli cihazlarda geçici GPS hatası mevcut seçimi bozmamalı.
+    }
+  }
+
+  void _selectCurrentPosition(Position position, AppContent content) {
+    ref.read(routeStartProvider.notifier).select(
+          RouteStart(
+            name: content.text('routes.currentLocationName'),
+            latitude: position.latitude,
+            longitude: position.longitude,
+            isCurrentLocation: true,
           ),
         );
   }
-}
 
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.text);
-  final String text;
   @override
-  Widget build(BuildContext context) => Text(
-        text,
-        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-      );
-}
-
-class _RouteCard extends StatelessWidget {
-  const _RouteCard({required this.route, required this.onTap});
-  final TravelRoute route;
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) => AppCard(
-        onTap: onTap,
-        padding: const EdgeInsets.all(0),
-        child: Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(19),
-            gradient: LinearGradient(
-              colors: [
-                AppColors.violet.withValues(alpha: .45),
-                AppColors.cyan.withValues(alpha: .12),
-              ],
-            ),
-          ),
+  Widget build(BuildContext context) {
+    final start = ref.watch(routeStartProvider);
+    final routes = ref.watch(smartRoutesProvider);
+    final tripPlan = ref.watch(tripPlanProvider);
+    final allPlaces = ref.watch(allPlacesProvider).value ?? const <Place>[];
+    final content = ref.watch(appContentProvider).valueOrFallback;
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        body: SafeArea(
+          bottom: false,
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(
-                Icons.flight_takeoff_rounded,
-                color: AppColors.cyan,
-                size: 30,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 14, 18, 10),
+                child: AppPageHeader(
+                  title: content.text('routes.title'),
+                  subtitle: content.text('routes.subtitle'),
+                ),
               ),
-              const SizedBox(height: 32),
-              Text(
-                route.name,
-                style:
-                    const TextStyle(fontSize: 25, fontWeight: FontWeight.w900),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 18),
+                child: Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color:
+                        Theme.of(context).colorScheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: TabBar(
+                    dividerColor: Colors.transparent,
+                    indicatorSize: TabBarIndicatorSize.tab,
+                    indicator: BoxDecoration(
+                      color: AppColors.cyan,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    labelColor: const Color(0xFF061525),
+                    unselectedLabelColor:
+                        Theme.of(context).colorScheme.onSurfaceVariant,
+                    tabs: [
+                      Tab(text: content.text('routes.tab.routes')),
+                      Tab(text: content.text('routes.tab.plan')),
+                    ],
+                  ),
+                ),
               ),
               const SizedBox(height: 8),
-              Text(
-                '${route.start.day}.${route.start.month} – ${route.end.day}.${route.end.month}.${route.end.year}',
-                style: const TextStyle(color: AppColors.textSecondary),
+              Expanded(
+                child: TabBarView(
+                  children: [
+                    RefreshIndicator(
+                      onRefresh: () async => ref.invalidate(allPlacesProvider),
+                      child: ListView(
+                        padding: const EdgeInsets.fromLTRB(18, 10, 18, 110),
+                        children: [
+                          _StartLocationCard(
+                            start: start,
+                            onCurrentLocation: () =>
+                                _useCurrentLocation(context, ref),
+                            onChoosePlace: () => _choosePlace(context, ref),
+                            onChooseMap: () => _chooseFromMap(context, ref),
+                            label: content.text('routes.start.label'),
+                            currentLocationName:
+                                content.text('routes.currentLocationName'),
+                            currentLocationLabel:
+                                content.text('routes.currentLocation'),
+                            choosePlaceLabel:
+                                content.text('routes.choosePlace'),
+                            chooseMapLabel: content.text('routes.chooseMap'),
+                            noLocationTitle:
+                                content.text('routes.noStartTitle'),
+                            noLocationMessage:
+                                content.text('routes.noStartMessage'),
+                          ),
+                          const SizedBox(height: 16),
+                          _SmartInfoBanner(
+                            message: content.text('routes.smartInfo'),
+                          ),
+                          const SizedBox(height: 24),
+                          Text(
+                            content.text('routes.recommendations.title'),
+                            style: const TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            content.text('routes.recommendations.subtitle'),
+                            style: TextStyle(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
+                              fontSize: 13,
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          routes.when(
+                            loading: () => const Padding(
+                              padding: EdgeInsets.all(40),
+                              child: Center(child: CircularProgressIndicator()),
+                            ),
+                            error: (error, _) => EmptyState(
+                              icon: Icons.route_outlined,
+                              title: content.text('routes.loadError'),
+                              message: localizedError(error, content),
+                            ),
+                            data: (items) => items.isEmpty
+                                ? EmptyState(
+                                    icon: Icons.route_outlined,
+                                    title: content.text(
+                                      start == null
+                                          ? 'routes.noStartTitle'
+                                          : 'routes.emptyTitle',
+                                    ),
+                                    message: content.text(
+                                      start == null
+                                          ? 'routes.noStartMessage'
+                                          : 'routes.emptyMessage',
+                                    ),
+                                  )
+                                : Column(
+                                    children: items
+                                        .map(
+                                          (route) => Padding(
+                                            padding: const EdgeInsets.only(
+                                              bottom: 12,
+                                            ),
+                                            child: _SmartRouteCard(
+                                              route: route,
+                                              content: content,
+                                              onTap: () =>
+                                                  Navigator.of(context).push(
+                                                MaterialPageRoute(
+                                                  builder: (_) =>
+                                                      SmartRouteDetailScreen(
+                                                    route: route,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        )
+                                        .toList(growable: false),
+                                  ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    _TripPlanTab(
+                      plan: tripPlan,
+                      places: allPlaces,
+                      start: start,
+                      content: content,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _useCurrentLocation(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
+    final content = ref.read(appContentProvider).valueOrFallback;
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        throw Exception(content.text('routes.locationServicesDisabled'));
+      }
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        throw Exception(content.text('routes.permissionDenied'));
+      }
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 12),
+        ),
+      );
+      _selectCurrentPosition(position, content);
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(error.toString().replaceFirst('Exception: ', '')),
+        ),
+      );
+    }
+  }
+
+  Future<void> _choosePlace(BuildContext context, WidgetRef ref) async {
+    final places = ref.read(allPlacesProvider).value ?? const <Place>[];
+    final selected = await showModalBottomSheet<Place>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      clipBehavior: Clip.antiAlias,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (_) => _PlacePickerSheet(places: places),
+    );
+    if (selected == null) return;
+    ref.read(routeStartProvider.notifier).select(
+          RouteStart(
+            name: selected.name,
+            latitude: selected.latitude,
+            longitude: selected.longitude,
+          ),
+        );
+  }
+
+  Future<void> _chooseFromMap(BuildContext context, WidgetRef ref) async {
+    final selected = await Navigator.of(context).push<RouteStart>(
+      MaterialPageRoute(
+        builder: (_) => RouteStartMapPicker(
+          initialStart: ref.read(routeStartProvider),
+        ),
+      ),
+    );
+    if (selected != null) {
+      ref.read(routeStartProvider.notifier).select(selected);
+    }
+  }
+}
+
+class _TripPlanTab extends ConsumerWidget {
+  const _TripPlanTab({
+    required this.plan,
+    required this.places,
+    required this.start,
+    required this.content,
+  });
+
+  final AsyncValue<List<TripPlanDay>> plan;
+  final List<Place> places;
+  final RouteStart? start;
+  final AppContent content;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => plan.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (error, _) => ListView(
+          padding: const EdgeInsets.fromLTRB(18, 20, 18, 110),
+          children: [
+            EmptyState(
+              icon: Icons.error_outline_rounded,
+              title: content.text('routes.loadError'),
+              message: localizedError(error, content),
+            ),
+          ],
+        ),
+        data: (days) {
+          if (days.isEmpty) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          final requestedId = ref.watch(selectedTripDayProvider);
+          final matches = days.where((item) => item.id == requestedId);
+          final day = matches.isEmpty ? days.first : matches.first;
+          final byId = {for (final place in places) place.id: place};
+          final planned =
+              day.placeIds.map((id) => byId[id]).whereType<Place>().toList();
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(18, 10, 18, 110),
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          content.text('routes.myPlan.title'),
+                          style: const TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          content.text('routes.myPlan.subtitle'),
+                          style: TextStyle(
+                            color:
+                                Theme.of(context).colorScheme.onSurfaceVariant,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton.filled(
+                    tooltip: content.text('routes.myPlan.addDay'),
+                    onPressed: () =>
+                        ref.read(tripPlanProvider.notifier).addDay(),
+                    icon: const Icon(Icons.add_rounded),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: () => _addPlace(context, ref, day),
+                icon: const Icon(Icons.add_location_alt_outlined),
+                label: Text(content.text('routes.myPlan.addPlace')),
+              ),
+              const SizedBox(height: 18),
+              SizedBox(
+                height: 44,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: days.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 8),
+                  itemBuilder: (context, index) {
+                    final item = days[index];
+                    final selected = item.id == day.id;
+                    return ChoiceChip(
+                      selected: selected,
+                      onSelected: (_) => ref
+                          .read(selectedTripDayProvider.notifier)
+                          .select(item.id),
+                      avatar: Icon(
+                        Icons.calendar_today_rounded,
+                        size: 15,
+                        color: selected ? AppColors.background : AppColors.cyan,
+                      ),
+                      label: Text(
+                        '${item.displayName(content)} · ${item.placeIds.length}',
+                      ),
+                    );
+                  },
+                ),
               ),
               const SizedBox(height: 16),
               Row(
                 children: [
-                  const Icon(Icons.calendar_today_outlined, size: 16),
-                  const SizedBox(width: 6),
-                  Text('${route.end.difference(route.start).inDays + 1} gün'),
-                  const SizedBox(width: 20),
-                  const Icon(Icons.location_on_outlined, size: 17),
-                  const SizedBox(width: 5),
-                  Text('${route.stops.length} yer'),
-                  const Spacer(),
-                  const Icon(
-                    Icons.arrow_forward_rounded,
-                    color: AppColors.cyan,
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: planned.isEmpty
+                          ? null
+                          : () => _openDayDirections(context, planned),
+                      icon: const Icon(Icons.navigation_rounded),
+                      label: Text(content.text('routes.myPlan.navigateDay')),
+                    ),
+                  ),
+                  if (days.length > 1) ...[
+                    const SizedBox(width: 10),
+                    IconButton.outlined(
+                      tooltip: content.text('routes.myPlan.deleteDay'),
+                      onPressed: () =>
+                          ref.read(tripPlanProvider.notifier).removeDay(day.id),
+                      icon: const Icon(Icons.delete_outline_rounded),
+                    ),
+                  ],
+                ],
+              ),
+              const SizedBox(height: 18),
+              if (planned.isEmpty)
+                AppCard(
+                  child: Text(
+                    content.text('routes.myPlan.emptyDay'),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                )
+              else
+                ReorderableListView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  buildDefaultDragHandles: false,
+                  itemCount: planned.length,
+                  onReorderItem: (oldIndex, newIndex) => ref
+                      .read(tripPlanProvider.notifier)
+                      .reorder(day.id, oldIndex, newIndex),
+                  itemBuilder: (context, index) {
+                    final place = planned[index];
+                    return _TripPlanTile(
+                      key: ValueKey(place.id),
+                      index: index,
+                      place: place,
+                      removeLabel: content.text('routes.myPlan.remove'),
+                      moveLabel: content.text('routes.myPlan.moveToDay'),
+                      content: content,
+                      otherDays: days
+                          .where((item) => item.id != day.id)
+                          .toList(growable: false),
+                      onTap: () => showPlaceDetailsSheet(context, place),
+                      onRemove: () => ref
+                          .read(tripPlanProvider.notifier)
+                          .remove(day.id, place.id),
+                      onMove: (targetId) => ref
+                          .read(tripPlanProvider.notifier)
+                          .add(place.id, dayId: targetId),
+                    );
+                  },
+                ),
+            ],
+          );
+        },
+      );
+
+  Future<void> _addPlace(
+    BuildContext context,
+    WidgetRef ref,
+    TripPlanDay day,
+  ) async {
+    final available = places
+        .where((place) => !day.placeIds.contains(place.id))
+        .toList(growable: false);
+    final selected = await showModalBottomSheet<Place>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      clipBehavior: Clip.antiAlias,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (_) => _PlacePickerSheet(places: available),
+    );
+    if (selected != null) {
+      await ref.read(tripPlanProvider.notifier).add(selected.id, dayId: day.id);
+    }
+  }
+
+  Future<void> _openDayDirections(
+    BuildContext context,
+    List<Place> stops,
+  ) async {
+    final uri = buildDayNavigationUri(start: start, stops: stops);
+    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!opened && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(content.text('routes.mapOpenError'))),
+      );
+    }
+  }
+}
+
+class _StartLocationCard extends StatelessWidget {
+  const _StartLocationCard({
+    required this.start,
+    required this.onCurrentLocation,
+    required this.onChoosePlace,
+    required this.onChooseMap,
+    required this.label,
+    required this.currentLocationName,
+    required this.currentLocationLabel,
+    required this.choosePlaceLabel,
+    required this.chooseMapLabel,
+    required this.noLocationTitle,
+    required this.noLocationMessage,
+  });
+
+  final RouteStart? start;
+  final VoidCallback onCurrentLocation;
+  final VoidCallback onChoosePlace;
+  final VoidCallback onChooseMap;
+  final String label;
+  final String currentLocationName;
+  final String currentLocationLabel;
+  final String choosePlaceLabel;
+  final String chooseMapLabel;
+  final String noLocationTitle;
+  final String noLocationMessage;
+
+  @override
+  Widget build(BuildContext context) => AppCard(
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label,
+              style: const TextStyle(
+                color: AppColors.green,
+                fontSize: 11,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 1.1,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: AppColors.green.withValues(alpha: .16),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    start == null
+                        ? Icons.location_off_outlined
+                        : start!.isCurrentLocation
+                            ? Icons.my_location_rounded
+                            : Icons.trip_origin_rounded,
+                    color: AppColors.green,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        start == null
+                            ? noLocationTitle
+                            : start!.isCurrentLocation
+                                ? currentLocationName
+                                : start!.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        start == null
+                            ? noLocationMessage
+                            : '${start!.latitude.toStringAsFixed(4)}, ${start!.longitude.toStringAsFixed(4)}',
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 15),
+            Row(
+              children: [
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: onCurrentLocation,
+                    icon: const Icon(Icons.my_location_rounded, size: 18),
+                    label: Text(currentLocationLabel),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: onChoosePlace,
+                    icon: const Icon(Icons.place_outlined, size: 18),
+                    label: Text(choosePlaceLabel),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(52),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: onChooseMap,
+              icon: const Icon(Icons.map_outlined, size: 18),
+              label: Text(chooseMapLabel),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(48),
+                foregroundColor: AppColors.cyan,
+              ),
+            ),
+          ],
+        ),
+      );
+}
+
+class _TripPlanTile extends StatelessWidget {
+  const _TripPlanTile({
+    required this.index,
+    required this.place,
+    required this.removeLabel,
+    required this.moveLabel,
+    required this.content,
+    required this.otherDays,
+    required this.onTap,
+    required this.onRemove,
+    required this.onMove,
+    super.key,
+  });
+
+  final int index;
+  final Place place;
+  final String removeLabel;
+  final String moveLabel;
+  final AppContent content;
+  final List<TripPlanDay> otherDays;
+  final VoidCallback onTap;
+  final Future<void> Function() onRemove;
+  final Future<void> Function(String dayId) onMove;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: AppCard(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          onTap: onTap,
+          child: Row(
+            children: [
+              ReorderableDragStartListener(
+                index: index,
+                child: const Padding(
+                  padding: EdgeInsets.all(8),
+                  child: Icon(
+                    Icons.drag_handle_rounded,
+                    color: AppColors.textMuted,
+                  ),
+                ),
+              ),
+              CircleAvatar(
+                backgroundColor:
+                    Color(place.category.colorValue).withValues(alpha: .2),
+                child: Text(place.category.emoji),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      place.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                    Text(
+                      place.city,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              PopupMenuButton<String>(
+                tooltip: moveLabel,
+                onSelected: (value) {
+                  if (value == '__remove') {
+                    onRemove();
+                  } else {
+                    onMove(value);
+                  }
+                },
+                itemBuilder: (_) => [
+                  for (final day in otherDays)
+                    PopupMenuItem(
+                      value: day.id,
+                      child: Text('$moveLabel: ${day.displayName(content)}'),
+                    ),
+                  PopupMenuItem(
+                    value: '__remove',
+                    child: Text(
+                      removeLabel,
+                      style: const TextStyle(color: Colors.redAccent),
+                    ),
                   ),
                 ],
+                icon: const Icon(Icons.more_vert_rounded),
               ),
             ],
           ),
@@ -236,184 +747,484 @@ class _RouteCard extends StatelessWidget {
       );
 }
 
-class RouteDetailScreen extends ConsumerWidget {
-  const RouteDetailScreen({super.key, required this.routeIndex});
-  final int routeIndex;
+class _SmartInfoBanner extends StatelessWidget {
+  const _SmartInfoBanner({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(13),
+        decoration: BoxDecoration(
+          color: AppColors.cyan.withValues(alpha: .09),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.cyan.withValues(alpha: .25)),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(
+              Icons.auto_awesome_rounded,
+              color: AppColors.cyan,
+              size: 20,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                message,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  fontSize: 12,
+                  height: 1.45,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+}
+
+class _SmartRouteCard extends StatelessWidget {
+  const _SmartRouteCard({
+    required this.route,
+    required this.onTap,
+    required this.content,
+  });
+
+  final SmartTravelRoute route;
+  final VoidCallback onTap;
+  final AppContent content;
+
+  @override
+  Widget build(BuildContext context) => AppCard(
+        onTap: onTap,
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 46,
+                  height: 46,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: Color(route.colorValue).withValues(alpha: .17),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child:
+                      Text(route.emoji, style: const TextStyle(fontSize: 23)),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        route.title,
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        route.subtitle,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          fontSize: 12,
+                          height: 1.35,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right_rounded),
+              ],
+            ),
+            const SizedBox(height: 15),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                _MetaChip(
+                  icon: Icons.place_outlined,
+                  label: content.plural(
+                    'routes.stopCount',
+                    route.places.length + 1,
+                  ),
+                ),
+                _MetaChip(
+                  icon: Icons.schedule_rounded,
+                  label: content.format('routes.hours', {
+                    'hours': content.number(
+                      route.metadata.totalHours,
+                      decimalDigits: 1,
+                    ),
+                  }),
+                ),
+                _MetaChip(
+                  icon: Icons.directions_car_outlined,
+                  label: content.format(
+                    'routes.approxDistanceKm',
+                    {
+                      'distance': content.number(route.metadata.distanceKm),
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+}
+
+class _MetaChip extends StatelessWidget {
+  const _MetaChip({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 14, color: AppColors.cyan),
+            const SizedBox(width: 5),
+            Text(label, style: const TextStyle(fontSize: 11)),
+          ],
+        ),
+      );
+}
+
+class SmartRouteDetailScreen extends ConsumerWidget {
+  const SmartRouteDetailScreen({required this.route, super.key});
+
+  final SmartTravelRoute route;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final route = ref.watch(routesProvider)[routeIndex];
+    final content = ref.watch(appContentProvider).valueOrFallback;
     return Scaffold(
-      appBar:
-          AppBar(title: Text(route.name), backgroundColor: Colors.transparent),
-      body: Column(
+      appBar: AppBar(
+        title: Text(route.title),
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(18, 8, 18, 30),
         children: [
           Container(
-            height: 190,
-            margin: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  Color(route.colorValue).withValues(alpha: .58),
+                  Theme.of(context).colorScheme.surfaceContainerHighest,
+                ],
+              ),
               borderRadius: BorderRadius.circular(24),
-              gradient: const LinearGradient(
-                colors: [Color(0xFF164568), Color(0xFF126A76)],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(route.emoji, style: const TextStyle(fontSize: 38)),
+                const SizedBox(height: 18),
+                Text(
+                  route.title,
+                  style: const TextStyle(
+                    fontSize: 25,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: 7),
+                Text(
+                  route.subtitle,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    _MetaChip(
+                      icon: Icons.schedule_rounded,
+                      label: content.format('routes.hours', {
+                        'hours': content.number(
+                          route.metadata.totalHours,
+                          decimalDigits: 1,
+                        ),
+                      }),
+                    ),
+                    _MetaChip(
+                      icon: Icons.directions_car_outlined,
+                      label: content.format(
+                        'routes.distanceKm',
+                        {
+                          'distance': content.number(
+                            route.metadata.distanceKm,
+                          ),
+                        },
+                      ),
+                    ),
+                    _MetaChip(
+                      icon: Icons.directions_walk_rounded,
+                      label: content.format('routes.visitHours', {
+                        'hours': content.number(
+                          route.metadata.visitHours,
+                          decimalDigits: 1,
+                        ),
+                      }),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+          Text(
+            content.text('routes.flow'),
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
+          ),
+          const SizedBox(height: 14),
+          _TimelineItem(
+            index: 0,
+            title: route.start.name,
+            subtitle: content.text('routes.startSubtitle'),
+            color: AppColors.green,
+            isLast: route.places.isEmpty,
+          ),
+          ...route.places.asMap().entries.map(
+                (entry) => _TimelineItem(
+                  index: entry.key + 1,
+                  title: entry.value.name,
+                  subtitle:
+                      '${entry.value.category.emoji} ${entry.value.category.label(content)} · ${entry.value.city}',
+                  color: Color(entry.value.category.colorValue),
+                  isLast: entry.key == route.places.length - 1,
+                ),
               ),
-            ),
-            child: Stack(
-              children: [
-                const Center(
-                  child: Icon(
-                    Icons.map_rounded,
-                    size: 100,
-                    color: Color(0x3342E5F5),
-                  ),
-                ),
-                ...List.generate(
-                  3,
-                  (index) => Positioned(
-                    left: 70.0 + index * 80,
-                    top: 45.0 + (index % 2) * 50,
-                    child: CircleAvatar(
-                      backgroundColor: [
-                        AppColors.cyan,
-                        AppColors.violet,
-                        AppColors.coral,
-                      ][index],
-                      child: Text(
-                        '${index + 1}',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18),
-            child: Row(
-              children: [
-                const Expanded(
-                  child: Text(
-                    '1. Gün',
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
-                  ),
-                ),
-                TextButton.icon(
-                  onPressed: () => _addStop(context, ref),
-                  icon: const Icon(Icons.add),
-                  label: const Text('Yer Ekle'),
-                ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: route.stops.isEmpty
-                ? const EmptyState(
-                    icon: Icons.add_location_alt_outlined,
-                    title: 'Bu gün henüz boş',
-                    message: 'Gezmek istediğin ilk durağı ekle.',
-                  )
-                : ReorderableListView.builder(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
-                    itemCount: route.stops.length,
-                    onReorderItem: (oldIndex, newIndex) => ref
-                        .read(routesProvider.notifier)
-                        .reorder(routeIndex, oldIndex, newIndex),
-                    itemBuilder: (_, index) => Padding(
-                      key: ValueKey('${route.stops[index]}-$index'),
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: AppCard(
-                        child: Row(
-                          children: [
-                            CircleAvatar(
-                              backgroundColor: AppColors.violet,
-                              child: Text(
-                                '${index + 1}',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    route.stops[index],
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    '${9 + index * 2}:00 · ${index + 1}.5 saat',
-                                    style: const TextStyle(
-                                      color: AppColors.textSecondary,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const Icon(
-                              Icons.drag_handle_rounded,
-                              color: AppColors.textSecondary,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
-            child: FilledButton.icon(
-              onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
+          const SizedBox(height: 20),
+          OutlinedButton.icon(
+            onPressed: () async {
+              final controller = ref.read(tripPlanProvider.notifier);
+              for (final place in route.places) {
+                await controller.add(place.id);
+              }
+              if (!context.mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
                   content: Text(
-                    'Rota en kısa seyahat sürelerine göre optimize edildi.',
+                    content.plural(
+                      'routes.addedAllToPlan',
+                      route.places.length,
+                    ),
                   ),
                 ),
-              ),
-              icon: const Icon(Icons.auto_awesome),
-              label: const Text('Rotayı Optimize Et'),
-            ),
+              );
+            },
+            icon: const Icon(Icons.playlist_add_rounded),
+            label: Text(content.text('routes.addAllToPlan')),
+          ),
+          const SizedBox(height: 10),
+          FilledButton.icon(
+            onPressed: () => _openDirections(context, content),
+            icon: const Icon(Icons.navigation_rounded),
+            label: Text(content.text('routes.openMap')),
           ),
         ],
       ),
     );
   }
 
-  Future<void> _addStop(BuildContext context, WidgetRef ref) async {
-    final controller = TextEditingController();
-    final stop = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Yeni durak'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration: const InputDecoration(
-            hintText: 'Örn. Vatikan Müzeleri',
-          ),
+  Future<void> _openDirections(BuildContext context, AppContent content) async {
+    if (route.places.isEmpty) return;
+    final uri = buildDayNavigationUri(
+      start: route.start,
+      stops: route.places,
+    );
+    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!opened && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(content.text('routes.mapOpenError'))),
+      );
+    }
+  }
+}
+
+class _TimelineItem extends StatelessWidget {
+  const _TimelineItem({
+    required this.index,
+    required this.title,
+    required this.subtitle,
+    required this.color,
+    required this.isLast,
+  });
+
+  final int index;
+  final String title;
+  final String subtitle;
+  final Color color;
+  final bool isLast;
+
+  @override
+  Widget build(BuildContext context) => IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              width: 42,
+              child: Column(
+                children: [
+                  CircleAvatar(
+                    radius: 17,
+                    backgroundColor: color,
+                    child: Text(
+                      '${index + 1}',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                  if (!isLast)
+                    Expanded(
+                      child: Container(
+                        width: 2,
+                        color: Theme.of(context).colorScheme.outlineVariant,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 22),
+                child: AppCard(
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: const TextStyle(fontWeight: FontWeight.w900),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        subtitle,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Vazgeç'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, controller.text.trim()),
-            child: const Text('Ekle'),
-          ),
-        ],
+      );
+}
+
+class _PlacePickerSheet extends ConsumerStatefulWidget {
+  const _PlacePickerSheet({required this.places});
+
+  final List<Place> places;
+
+  @override
+  ConsumerState<_PlacePickerSheet> createState() => _PlacePickerSheetState();
+}
+
+class _PlacePickerSheetState extends ConsumerState<_PlacePickerSheet> {
+  var _query = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final content = ref.watch(appContentProvider).valueOrFallback;
+    final normalized = normalizeForSearch(_query);
+    final results = widget.places
+        .where(
+          (place) =>
+              normalized.isEmpty || place.searchText.contains(normalized),
+        )
+        .take(60)
+        .toList(growable: false);
+    return SafeArea(
+      child: SizedBox(
+        height: MediaQuery.sizeOf(context).height * .76,
+        child: Column(
+          children: [
+            const SizedBox(height: 10),
+            Container(
+              width: 42,
+              height: 4,
+              decoration: BoxDecoration(
+                color: AppColors.textMuted,
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  content.text('routes.picker.title'),
+                  style: const TextStyle(
+                    fontSize: 23,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              child: TextField(
+                autofocus: true,
+                onChanged: (value) => setState(() => _query = value),
+                decoration: InputDecoration(
+                  hintText: content.text('routes.picker.searchHint'),
+                  prefixIcon: const Icon(Icons.search_rounded),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Expanded(
+              child: ListView.separated(
+                padding: const EdgeInsets.fromLTRB(10, 4, 10, 20),
+                itemCount: results.length,
+                separatorBuilder: (_, __) => const Divider(height: 1),
+                itemBuilder: (context, index) {
+                  final place = results[index];
+                  return ListTile(
+                    onTap: () => Navigator.pop(context, place),
+                    leading: CircleAvatar(
+                      backgroundColor: Color(place.category.colorValue)
+                          .withValues(alpha: .2),
+                      child: Text(place.category.emoji),
+                    ),
+                    title: Text(place.name),
+                    subtitle: Text('${place.city} · ${place.countryCode}'),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
       ),
     );
-    if (stop == null || stop.isEmpty) return;
-    ref.read(routesProvider.notifier).addStop(routeIndex, stop);
   }
 }

@@ -4,7 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:wanderlust_mobile/app/theme/app_theme.dart';
 import 'package:wanderlust_mobile/app/widgets/app_widgets.dart';
+import 'package:wanderlust_mobile/core/network/api_error_localizer.dart';
 import 'package:wanderlust_mobile/features/auth/presentation/auth_controller.dart';
+import 'package:wanderlust_mobile/features/auth/presentation/forgot_password_sheet.dart';
+import 'package:wanderlust_mobile/features/content/presentation/content_controller.dart';
 
 class AuthScreen extends ConsumerStatefulWidget {
   const AuthScreen({this.initialRegister = false, super.key});
@@ -37,10 +40,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   @override
   Widget build(BuildContext context) {
     final auth = ref.watch(authControllerProvider);
+    final content = ref.watch(appContentProvider).valueOrFallback;
     ref.listen(authControllerProvider, (_, next) {
       next.whenOrNull(
         error: (error, _) => ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error.toString())),
+          SnackBar(content: Text(localizedError(error, content))),
         ),
       );
     });
@@ -144,8 +148,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                             children: [
                               Text(
                                 _register
-                                    ? 'Yolculuğun burada başlıyor'
-                                    : 'Tekrar hoş geldin',
+                                    ? content.text('auth.register.title')
+                                    : content.text('auth.login.title'),
                                 style: const TextStyle(
                                   color: AppColors.textPrimary,
                                   fontSize: 29,
@@ -157,8 +161,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                               const SizedBox(height: 7),
                               Text(
                                 _register
-                                    ? 'Keşfet, planla, anılarını biriktir.'
-                                    : 'Keşfetmek her zaman güzel.',
+                                    ? content.text('auth.register.subtitle')
+                                    : content.text('auth.login.subtitle'),
                                 style: const TextStyle(
                                   color: AppColors.textSecondary,
                                   fontSize: 15,
@@ -218,8 +222,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                   onPressed: _pickAvatar,
                                   child: Text(
                                     _avatarBytes == null
-                                        ? 'Profil fotoğrafı ekle (isteğe bağlı)'
-                                        : 'Profil fotoğrafını değiştir',
+                                        ? content.text('auth.avatar.add')
+                                        : content.text('auth.avatar.change'),
                                     textAlign: TextAlign.center,
                                   ),
                                 ),
@@ -227,14 +231,17 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                 TextFormField(
                                   controller: _name,
                                   textInputAction: TextInputAction.next,
-                                  decoration: const InputDecoration(
-                                    labelText: 'Ad soyad',
-                                    prefixIcon:
-                                        Icon(Icons.person_outline_rounded),
+                                  decoration: InputDecoration(
+                                    labelText: content.text('auth.name.label'),
+                                    prefixIcon: const Icon(
+                                      Icons.person_outline_rounded,
+                                    ),
                                   ),
                                   validator: (value) =>
                                       (value?.trim().length ?? 0) < 2
-                                          ? 'En az 2 karakter girin.'
+                                          ? content.text(
+                                              'auth.validation.name',
+                                            )
                                           : null,
                                 ),
                                 const SizedBox(height: 13),
@@ -244,13 +251,17 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                 keyboardType: TextInputType.emailAddress,
                                 textInputAction: TextInputAction.next,
                                 autocorrect: false,
-                                decoration: const InputDecoration(
-                                  labelText: 'E-posta adresi',
-                                  prefixIcon: Icon(Icons.mail_outline_rounded),
+                                decoration: InputDecoration(
+                                  labelText: content.text('auth.email.label'),
+                                  prefixIcon: const Icon(
+                                    Icons.mail_outline_rounded,
+                                  ),
                                 ),
                                 validator: (value) =>
                                     !(value?.contains('@') ?? false)
-                                        ? 'Geçerli bir e-posta girin.'
+                                        ? content.text(
+                                            'auth.validation.email',
+                                          )
                                         : null,
                               ),
                               const SizedBox(height: 13),
@@ -261,8 +272,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                 onChanged: (_) => setState(() {}),
                                 onFieldSubmitted: (_) => _submit(),
                                 decoration: InputDecoration(
-                                  labelText:
-                                      _register ? 'Şifre oluştur' : 'Şifre',
+                                  labelText: _register
+                                      ? content.text(
+                                          'auth.password.createLabel',
+                                        )
+                                      : content.text('auth.password.label'),
                                   prefixIcon:
                                       const Icon(Icons.lock_outline_rounded),
                                   suffixIcon: IconButton(
@@ -281,7 +295,13 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                               ),
                               if (_register) ...[
                                 const SizedBox(height: 12),
-                                _PasswordStrength(password: _password.text),
+                                _PasswordStrength(
+                                  password: _password.text,
+                                  strongLabel: content.text(
+                                    'auth.passwordStrong',
+                                  ),
+                                  hintLabel: content.text('auth.passwordHint'),
+                                ),
                                 const SizedBox(height: 10),
                                 CheckboxListTile(
                                   value: _marketingConsent,
@@ -293,9 +313,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                   contentPadding: EdgeInsets.zero,
                                   dense: true,
                                   activeColor: AppColors.cyan,
-                                  title: const Text(
-                                    'Seyahat ipuçları ve ilham veren hikâyeleri almak istiyorum.',
-                                    style: TextStyle(
+                                  title: Text(
+                                    content.text('auth.marketingConsent'),
+                                    style: const TextStyle(
                                       color: AppColors.textSecondary,
                                       fontSize: 11,
                                       height: 1.3,
@@ -306,8 +326,13 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                 Align(
                                   alignment: Alignment.centerRight,
                                   child: TextButton(
-                                    onPressed: _showPasswordMessage,
-                                    child: const Text('Şifremi unuttum?'),
+                                    onPressed: () => showForgotPasswordSheet(
+                                      context,
+                                      initialEmail: _email.text,
+                                    ),
+                                    child: Text(
+                                      content.text('auth.forgotPassword'),
+                                    ),
                                   ),
                                 ),
                               const SizedBox(height: 14),
@@ -326,8 +351,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                       )
                                     : Text(
                                         _register
-                                            ? 'Hesap oluştur'
-                                            : 'Giriş yap',
+                                            ? content.text(
+                                                'auth.register.action',
+                                              )
+                                            : content.text('auth.login.action'),
                                       ),
                               ),
                               const SizedBox(height: 12),
@@ -345,8 +372,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                 ),
                                 child: Text(
                                   _register
-                                      ? 'Zaten hesabın var mı? Giriş yap'
-                                      : 'Hesap oluştur',
+                                      ? content.text('auth.switchToLogin')
+                                      : content.text('auth.register.action'),
                                 ),
                               ),
                             ],
@@ -365,26 +392,27 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   }
 
   String? _validatePassword(String? value) {
+    final content = ref.read(appContentProvider).valueOrFallback;
     final password = value ?? '';
-    if (!_register) return password.isEmpty ? 'Şifrenizi girin.' : null;
-    if (password.length < 8) return 'Şifre en az 8 karakter olmalı.';
+    if (!_register) {
+      return password.isEmpty
+          ? content.text('auth.validation.passwordRequired')
+          : null;
+    }
+    if (password.length < 8) {
+      return content.text('auth.validation.passwordLength');
+    }
     if (!RegExp('[A-Z]').hasMatch(password)) {
-      return 'En az bir büyük harf kullanın.';
+      return content.text('auth.validation.passwordUppercase');
     }
     if (!RegExp('[a-z]').hasMatch(password)) {
-      return 'En az bir küçük harf kullanın.';
+      return content.text('auth.validation.passwordLowercase');
     }
-    if (!RegExp('[0-9]').hasMatch(password)) return 'En az bir rakam kullanın.';
+    if (!RegExp('[0-9]').hasMatch(password)) {
+      return content.text('auth.validation.passwordNumber');
+    }
     return null;
   }
-
-  void _showPasswordMessage() => ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Şifre yenileme bağlantısı yakında e-postana gönderilebilecek.',
-          ),
-        ),
-      );
 
   Future<void> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
@@ -414,9 +442,12 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     } on PlatformException {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Fotoğraf seçici açılamadı. Uygulamayı tamamen kapatıp yeniden açın.',
+            ref
+                .read(appContentProvider)
+                .valueOrFallback
+                .text('auth.photoPickerError'),
           ),
         ),
       );
@@ -428,8 +459,13 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     if (!mounted) return;
     if (bytes.length > 5 * 1024 * 1024) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Profil fotoğrafı en fazla 5 MB olabilir.'),
+        SnackBar(
+          content: Text(
+            ref
+                .read(appContentProvider)
+                .valueOrFallback
+                .text('auth.photoTooLarge'),
+          ),
         ),
       );
       return;
@@ -458,9 +494,15 @@ class _CircleButton extends StatelessWidget {
 }
 
 class _PasswordStrength extends StatelessWidget {
-  const _PasswordStrength({required this.password});
+  const _PasswordStrength({
+    required this.password,
+    required this.strongLabel,
+    required this.hintLabel,
+  });
 
   final String password;
+  final String strongLabel;
+  final String hintLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -490,9 +532,7 @@ class _PasswordStrength extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          strength == 3
-              ? 'Güçlü şifre'
-              : 'En az 8 karakter, büyük-küçük harf ve rakam',
+          strength == 3 ? strongLabel : hintLabel,
           style: TextStyle(
             color: strength == 3 ? AppColors.green : AppColors.textMuted,
             fontSize: 10,

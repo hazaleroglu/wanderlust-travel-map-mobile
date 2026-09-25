@@ -14,3 +14,4 @@ ios/Pods/
 ios/.symlinks/
 ios/Flutter/ephemeral/
 *.iml
+devtools_options.yaml

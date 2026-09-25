@@ -31,6 +31,32 @@ class AuthController extends AsyncNotifier<AuthUser?> {
         {'email': email.trim(), 'password': password},
       );
 
+  Future<String?> requestPasswordReset(String email) async {
+    final response = await _api.post(
+      '/auth/forgot-password',
+      data: {'email': email.trim()},
+      authenticated: false,
+    );
+    final body = Map<String, dynamic>.from(response.data as Map);
+    return body['devCode'] as String?;
+  }
+
+  Future<void> resetPassword({
+    required String email,
+    required String code,
+    required String password,
+  }) async {
+    await _api.post(
+      '/auth/reset-password',
+      data: {
+        'email': email.trim(),
+        'code': code.trim(),
+        'password': password,
+      },
+      authenticated: false,
+    );
+  }
+
   Future<void> register({
     required String email,
     required String password,
@@ -81,7 +107,10 @@ class AuthController extends AsyncNotifier<AuthUser?> {
   Future<void> uploadAvatar(Uint8List bytes, {required String filename}) async {
     final currentUser = state.value;
     if (currentUser == null) {
-      throw const ApiException('Profil fotoğrafı için aktif oturum gerekli.');
+      throw const ApiException(
+        'Active session required.',
+        code: 'AUTH_SESSION_REQUIRED',
+      );
     }
     try {
       final response = await _api.post(
@@ -101,6 +130,30 @@ class AuthController extends AsyncNotifier<AuthUser?> {
     }
   }
 
+  Future<void> updateDisplayName(String displayName) async {
+    final currentUser = state.value;
+    if (currentUser == null) {
+      throw const ApiException(
+        'Active session required.',
+        code: 'AUTH_SESSION_REQUIRED',
+      );
+    }
+    final normalizedName = displayName.trim();
+    if (normalizedName == currentUser.displayName.trim()) return;
+    try {
+      final response = await _api.patch(
+        '/users/me',
+        data: {'displayName': normalizedName},
+      );
+      state = AsyncData(
+        AuthUser.fromJson(Map<String, dynamic>.from(response.data as Map)),
+      );
+    } catch (error, stackTrace) {
+      state = AsyncData(currentUser);
+      Error.throwWithStackTrace(error, stackTrace);
+    }
+  }
+
   Future<void> _authenticate(String path, Map<String, dynamic> body) async {
     state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
@@ -114,6 +167,12 @@ class AuthController extends AsyncNotifier<AuthUser?> {
   Future<void> logout() async {
     state = const AsyncLoading();
     await _api.revokeSession();
+    state = const AsyncData(null);
+  }
+
+  Future<void> deleteAccount() async {
+    await _api.delete('/users/me');
+    await _api.clearSession();
     state = const AsyncData(null);
   }
 }

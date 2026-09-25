@@ -44,7 +44,9 @@ private final class WanderlustAnnotation: MKPointAnnotation {
   }
 }
 
-final class NativeAppleMapView: NSObject, FlutterPlatformView, MKMapViewDelegate {
+final class NativeAppleMapView: NSObject, FlutterPlatformView, MKMapViewDelegate,
+  UIGestureRecognizerDelegate
+{
   private let mapView: MKMapView
   private let channel: FlutterMethodChannel
 
@@ -69,6 +71,14 @@ final class NativeAppleMapView: NSObject, FlutterPlatformView, MKMapViewDelegate
     mapView.isPitchEnabled = true
     mapView.isRotateEnabled = true
 
+    let mapTapRecognizer = UITapGestureRecognizer(
+      target: self,
+      action: #selector(handleMapTap(_:))
+    )
+    mapTapRecognizer.cancelsTouchesInView = false
+    mapTapRecognizer.delegate = self
+    mapView.addGestureRecognizer(mapTapRecognizer)
+
     let latitude = arguments["latitude"] as? Double ?? 36.6217
     let longitude = arguments["longitude"] as? Double ?? 29.1164
     let zoom = arguments["zoom"] as? Double ?? 5
@@ -92,20 +102,6 @@ final class NativeAppleMapView: NSObject, FlutterPlatformView, MKMapViewDelegate
       case "setMarkers":
         self?.setMarkers(call.arguments as? [[String: Any]] ?? [])
         result(nil)
-      case "getScreenCoordinate":
-        guard
-          let values = call.arguments as? [String: Any],
-          let mapView = self?.mapView
-        else {
-          result(FlutterError(code: "invalid_arguments", message: nil, details: nil))
-          return
-        }
-        let coordinate = CLLocationCoordinate2D(
-          latitude: values["latitude"] as? Double ?? 0,
-          longitude: values["longitude"] as? Double ?? 0
-        )
-        let point = mapView.convert(coordinate, toPointTo: mapView)
-        result(["x": point.x, "y": point.y])
       default:
         result(FlutterMethodNotImplemented)
       }
@@ -229,5 +225,33 @@ final class NativeAppleMapView: NSObject, FlutterPlatformView, MKMapViewDelegate
   func mapView(_ mapView: MKMapView, didSelect view: MKAnnotationView) {
     guard let annotation = view.annotation as? WanderlustAnnotation else { return }
     channel.invokeMethod("markerTapped", arguments: annotation.placeId)
+  }
+
+  @objc private func handleMapTap(_ recognizer: UITapGestureRecognizer) {
+    let point = recognizer.location(in: mapView)
+    let coordinate = mapView.convert(point, toCoordinateFrom: mapView)
+    channel.invokeMethod(
+      "mapTapped",
+      arguments: ["latitude": coordinate.latitude, "longitude": coordinate.longitude]
+    )
+  }
+
+  func gestureRecognizer(
+    _ gestureRecognizer: UIGestureRecognizer,
+    shouldReceive touch: UITouch
+  ) -> Bool {
+    var touchedView: UIView? = touch.view
+    while let view = touchedView {
+      if view is MKAnnotationView { return false }
+      touchedView = view.superview
+    }
+    return true
+  }
+
+  func gestureRecognizer(
+    _ gestureRecognizer: UIGestureRecognizer,
+    shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer
+  ) -> Bool {
+    true
   }
 }

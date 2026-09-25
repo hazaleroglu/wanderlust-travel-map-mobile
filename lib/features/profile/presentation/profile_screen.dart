@@ -6,7 +6,10 @@ import 'package:wanderlust_mobile/app/theme/app_theme.dart';
 import 'package:wanderlust_mobile/app/widgets/app_widgets.dart';
 import 'package:wanderlust_mobile/core/network/network_providers.dart';
 import 'package:wanderlust_mobile/features/auth/presentation/auth_controller.dart';
+import 'package:wanderlust_mobile/features/content/domain/app_content.dart';
+import 'package:wanderlust_mobile/features/content/presentation/content_controller.dart';
 import 'package:wanderlust_mobile/features/places/presentation/places_controller.dart';
+import 'package:wanderlust_mobile/features/settings/presentation/app_settings_controller.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -14,12 +17,15 @@ class ProfileScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authControllerProvider).value;
+    final content = ref.watch(appContentProvider).valueOrFallback;
     final places = ref.watch(allPlacesProvider).value ?? const [];
     final visited = places.where((place) => place.isVisited).toList();
     final cities = visited.map((place) => place.city).toSet().length;
     final countries = visited.map((place) => place.countryCode).toSet().length;
     final level = (visited.length ~/ 5) + 1;
     final avatarUrl = ref.watch(apiClientProvider).absoluteUrl(user?.avatarUrl);
+    final settings =
+        ref.watch(appSettingsProvider).value ?? const AppSettings();
 
     return Scaffold(
       body: SafeArea(
@@ -28,12 +34,13 @@ class ProfileScreen extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(18, 14, 18, 105),
           children: [
             AppPageHeader(
-              title: 'Profil',
-              subtitle: 'Hikayelerin burada birikir.',
+              title: content.text('profile.title'),
+              subtitle: content.text('profile.subtitle'),
               trailing: _EditableAvatar(
                 radius: 22,
                 imageUrl: avatarUrl,
                 fallback: user?.avatar ?? '🧭',
+                semanticsLabel: content.text('profile.changePhoto'),
                 onTap: () => _changePhoto(context, ref),
               ),
             ),
@@ -43,16 +50,16 @@ class ProfileScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Row(
+                  Row(
                     children: [
-                      Icon(
+                      const Icon(
                         Icons.workspace_premium_rounded,
                         color: AppColors.gold,
                       ),
-                      SizedBox(width: 8),
+                      const SizedBox(width: 8),
                       Text(
-                        'SEYAHAT PASAPORTUM',
-                        style: TextStyle(
+                        content.text('profile.passport'),
+                        style: const TextStyle(
                           color: AppColors.gold,
                           fontSize: 12,
                           fontWeight: FontWeight.w900,
@@ -68,6 +75,7 @@ class ProfileScreen extends ConsumerWidget {
                         radius: 34,
                         imageUrl: avatarUrl,
                         fallback: user?.avatar ?? '🧭',
+                        semanticsLabel: content.text('profile.changePhoto'),
                         onTap: () => _changePhoto(context, ref),
                       ),
                       const SizedBox(width: 14),
@@ -76,7 +84,8 @@ class ProfileScreen extends ConsumerWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              user?.displayName ?? 'Gezgin',
+                              user?.displayName ??
+                                  content.text('profile.defaultName'),
                               style: const TextStyle(
                                 fontSize: 22,
                                 fontWeight: FontWeight.w900,
@@ -84,9 +93,11 @@ class ProfileScreen extends ConsumerWidget {
                             ),
                             const SizedBox(height: 3),
                             Text(
-                              'Gezgin Kaşif · Seviye $level',
-                              style: const TextStyle(
-                                color: AppColors.textSecondary,
+                              content.format('profile.level', {'level': level}),
+                              style: TextStyle(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
                               ),
                             ),
                             const SizedBox(height: 9),
@@ -95,7 +106,9 @@ class ProfileScreen extends ConsumerWidget {
                               child: LinearProgressIndicator(
                                 value: (visited.length % 5) / 5,
                                 minHeight: 6,
-                                backgroundColor: AppColors.surface,
+                                backgroundColor: Theme.of(context)
+                                    .colorScheme
+                                    .surfaceContainerHighest,
                                 color: AppColors.violet,
                               ),
                             ),
@@ -111,7 +124,7 @@ class ProfileScreen extends ConsumerWidget {
                         child: _Stat(
                           icon: Icons.public,
                           value: '$countries',
-                          label: 'Ülke',
+                          label: content.text('profile.country'),
                           color: AppColors.cyan,
                         ),
                       ),
@@ -120,7 +133,7 @@ class ProfileScreen extends ConsumerWidget {
                         child: _Stat(
                           icon: Icons.location_city,
                           value: '$cities',
-                          label: 'Şehir',
+                          label: content.text('profile.city'),
                           color: AppColors.violet,
                         ),
                       ),
@@ -129,16 +142,16 @@ class ProfileScreen extends ConsumerWidget {
                         child: _Stat(
                           icon: Icons.place,
                           value: '${visited.length}',
-                          label: 'Yer',
+                          label: content.text('profile.place'),
                           color: AppColors.coral,
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 20),
-                  const Text(
-                    'Başarılar',
-                    style: TextStyle(
+                  Text(
+                    content.text('profile.achievements'),
+                    style: const TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.w800,
                     ),
@@ -148,19 +161,23 @@ class ProfileScreen extends ConsumerWidget {
                     children: [
                       _Badge(
                         icon: Icons.flag_rounded,
-                        label: 'İlk Rota',
+                        label: content.text('profile.achievement.firstRoute'),
                         unlocked: visited.isNotEmpty,
                       ),
                       _Badge(
                         icon: Icons.account_balance_rounded,
-                        label: 'Tarih Kaşifi',
+                        label: content.text(
+                          'profile.achievement.historyExplorer',
+                        ),
                         unlocked: visited.any(
                           (place) => place.category.name == 'ancient',
                         ),
                       ),
                       _Badge(
                         icon: Icons.language_rounded,
-                        label: '5 Ülke',
+                        label: content.text(
+                          'profile.achievement.fiveCountries',
+                        ),
                         unlocked: countries >= 5,
                       ),
                     ],
@@ -171,41 +188,59 @@ class ProfileScreen extends ConsumerWidget {
             const SizedBox(height: 20),
             _ProfileTile(
               icon: Icons.person_outline,
-              title: 'Hesap Bilgileri',
-              onTap: () => _info(context, user?.email ?? ''),
+              title: content.text('profile.accountInfo'),
+              onTap: () => _info(
+                context,
+                ref,
+                displayName: user?.displayName ?? '',
+                email: user?.email ?? '',
+                imageUrl: avatarUrl,
+                fallback: user?.avatar ?? '🧭',
+                level: level,
+                countries: countries,
+                cities: cities,
+                places: visited.length,
+                content: content,
+              ),
             ),
             _ProfileTile(
               icon: Icons.notifications_none,
-              title: 'Bildirimler',
-              onTap: () => _comingSoon(context),
+              title: content.text('profile.notifications'),
+              value: settings.notificationsEnabled
+                  ? content.text('profile.enabled')
+                  : content.text('profile.disabled'),
+              onTap: () =>
+                  _notificationSettings(context, ref, settings, content),
             ),
             _ProfileTile(
               icon: Icons.shield_outlined,
-              title: 'Gizlilik ve Güvenlik',
-              onTap: () => _comingSoon(context),
-            ),
-            _ProfileTile(
-              icon: Icons.map_outlined,
-              title: 'Harita Tercihleri',
-              onTap: () => _comingSoon(context),
+              title: content.text('profile.privacy'),
+              onTap: () => _privacy(context, ref, content),
             ),
             _ProfileTile(
               icon: Icons.language,
-              title: 'Dil ve Bölge',
-              value: 'Türkçe',
-              onTap: () => _comingSoon(context),
+              title: content.text('profile.languageRegion'),
+              value: settings.localeCode == 'en-US'
+                  ? content.text('language.english')
+                  : content.text('language.turkish'),
+              onTap: () => _languageSettings(
+                context,
+                ref,
+                settings,
+                content,
+              ),
             ),
             _ProfileTile(
               icon: Icons.dark_mode_outlined,
-              title: 'Tema',
-              value: 'Koyu Tema',
-              onTap: () => _comingSoon(context),
+              title: content.text('profile.theme'),
+              value: content.text('profile.theme.${settings.themeMode.name}'),
+              onTap: () => _themeSettings(context, ref, settings, content),
             ),
             const SizedBox(height: 10),
             OutlinedButton.icon(
               onPressed: () => _confirmLogout(context, ref),
               icon: const Icon(Icons.logout_rounded),
-              label: const Text('Çıkış Yap'),
+              label: Text(content.text('profile.logout')),
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.coral,
                 side: const BorderSide(color: AppColors.coral),
@@ -218,10 +253,160 @@ class ProfileScreen extends ConsumerWidget {
     );
   }
 
-  void _comingSoon(BuildContext context) =>
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Bu ayar yakında kullanılabilir olacak.'),
+  Future<void> _notificationSettings(
+    BuildContext context,
+    WidgetRef ref,
+    AppSettings settings,
+    AppContent content,
+  ) =>
+      showModalBottomSheet<void>(
+        context: context,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        showDragHandle: true,
+        builder: (_) => SafeArea(
+          child: SwitchListTile.adaptive(
+            value: settings.notificationsEnabled,
+            onChanged: (value) {
+              ref
+                  .read(appSettingsProvider.notifier)
+                  .setNotificationsEnabled(value);
+              Navigator.pop(context);
+            },
+            title: Text(content.text('profile.notifications')),
+            subtitle: Text(content.text('profile.notificationsDescription')),
+          ),
+        ),
+      );
+
+  Future<void> _themeSettings(
+    BuildContext context,
+    WidgetRef ref,
+    AppSettings settings,
+    AppContent content,
+  ) =>
+      showModalBottomSheet<void>(
+        context: context,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        showDragHandle: true,
+        builder: (_) => SafeArea(
+          child: RadioGroup<ThemeMode>(
+            groupValue: settings.themeMode,
+            onChanged: (value) {
+              if (value == null) return;
+              ref.read(appSettingsProvider.notifier).setThemeMode(value);
+              Navigator.pop(context);
+            },
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: ThemeMode.values
+                  .map(
+                    (mode) => RadioListTile<ThemeMode>(
+                      value: mode,
+                      title: Text(content.text('profile.theme.${mode.name}')),
+                    ),
+                  )
+                  .toList(growable: false),
+            ),
+          ),
+        ),
+      );
+
+  Future<void> _privacy(
+    BuildContext context,
+    WidgetRef ref,
+    AppContent content,
+  ) async {
+    final delete = await showModalBottomSheet<bool>(
+      context: context,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      showDragHandle: true,
+      builder: (_) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                content.text('profile.privacy'),
+                style:
+                    const TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                content.text('profile.privacyDescription'),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 22),
+              OutlinedButton.icon(
+                onPressed: () => Navigator.pop(context, true),
+                icon: const Icon(Icons.delete_forever_outlined),
+                label: Text(content.text('profile.deleteAccount')),
+                style:
+                    OutlinedButton.styleFrom(foregroundColor: AppColors.coral),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (delete != true || !context.mounted) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: Text(content.text('profile.deleteAccountTitle')),
+        content: Text(content.text('profile.deleteAccountMessage')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(content.text('common.cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(content.text('profile.deleteAccount')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await ref.read(authControllerProvider.notifier).deleteAccount();
+    }
+  }
+
+  Future<void> _languageSettings(
+    BuildContext context,
+    WidgetRef ref,
+    AppSettings settings,
+    AppContent content,
+  ) =>
+      showModalBottomSheet<void>(
+        context: context,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        showDragHandle: true,
+        builder: (_) => SafeArea(
+          child: RadioGroup<String>(
+            groupValue: settings.localeCode,
+            onChanged: (value) {
+              if (value == null) return;
+              ref.read(appSettingsProvider.notifier).setLocale(value);
+              Navigator.pop(context);
+            },
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                RadioListTile<String>(
+                  value: 'tr-TR',
+                  title: Text(content.text('language.turkish')),
+                ),
+                RadioListTile<String>(
+                  value: 'en-US',
+                  title: Text(content.text('language.english')),
+                ),
+              ],
+            ),
+          ),
         ),
       );
 
@@ -237,9 +422,12 @@ class ProfileScreen extends ConsumerWidget {
     } on PlatformException {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Fotoğraf seçici açılamadı. Uygulamayı tamamen kapatıp yeniden açın.',
+            ref
+                .read(appContentProvider)
+                .valueOrFallback
+                .text('profile.photoPickerError'),
           ),
         ),
       );
@@ -251,7 +439,14 @@ class ProfileScreen extends ConsumerWidget {
     if (!context.mounted) return;
     if (bytes.length > 5 * 1024 * 1024) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Fotoğraf en fazla 5 MB olabilir.')),
+        SnackBar(
+          content: Text(
+            ref
+                .read(appContentProvider)
+                .valueOrFallback
+                .text('profile.photoTooLarge'),
+          ),
+        ),
       );
       return;
     }
@@ -262,62 +457,287 @@ class ProfileScreen extends ConsumerWidget {
           );
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Profil fotoğrafı güncellendi.')),
+        SnackBar(
+          content: Text(
+            ref
+                .read(appContentProvider)
+                .valueOrFallback
+                .text('profile.photoUpdated'),
+          ),
+        ),
       );
     } catch (error) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Fotoğraf yüklenemedi: $error')),
+        SnackBar(
+          content: Text(
+            ref.read(appContentProvider).valueOrFallback.format(
+              'profile.photoUploadError',
+              {'error': error},
+            ),
+          ),
+        ),
       );
     }
   }
 
-  void _info(BuildContext context, String email) => showModalBottomSheet<void>(
-        context: context,
-        backgroundColor: AppColors.card,
-        builder: (_) => Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Hesap Bilgileri',
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
-              ),
-              const SizedBox(height: 18),
-              const Text(
-                'E-posta',
-                style: TextStyle(color: AppColors.textSecondary),
-              ),
-              const SizedBox(height: 5),
-              Text(
-                email,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
+  Future<void> _info(
+    BuildContext context,
+    WidgetRef ref, {
+    required String displayName,
+    required String email,
+    required String? imageUrl,
+    required String fallback,
+    required int level,
+    required int countries,
+    required int cities,
+    required int places,
+    required AppContent content,
+  }) async {
+    final rootContext = context;
+    var saving = false;
+    String? validationError;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+      ),
+      builder: (sheetContext) => _TextControllerScope(
+        initialText: displayName,
+        builder: (context, nameController) => StatefulBuilder(
+          builder: (context, setSheetState) {
+            final normalizedName = nameController.text.trim();
+            final hasChanges = normalizedName != displayName.trim();
+            return FractionallySizedBox(
+              heightFactor: .74,
+              child: SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(
+                  22,
+                  4,
+                  22,
+                  24 + MediaQuery.viewInsetsOf(context).bottom,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      content.text('profile.accountInfo'),
+                      style: const TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    Container(
+                      padding: const EdgeInsets.all(18),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [Color(0xFF061525), Color(0xFF123A58)],
+                        ),
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(
+                          color: AppColors.cyan.withValues(alpha: .42),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.explore_rounded,
+                                color: AppColors.cyan,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                content.text('profile.travelerIdentity'),
+                                style: const TextStyle(
+                                  color: AppColors.cyan,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: 1.5,
+                                ),
+                              ),
+                              const Spacer(),
+                              Text(
+                                'W·${level.toString().padLeft(2, '0')}',
+                                style: const TextStyle(
+                                  color: Colors.white54,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 18),
+                          Row(
+                            children: [
+                              _EditableAvatar(
+                                radius: 31,
+                                imageUrl: imageUrl,
+                                fallback: fallback,
+                                semanticsLabel:
+                                    content.text('profile.changePhoto'),
+                                onTap: () async {
+                                  Navigator.pop(sheetContext);
+                                  await _changePhoto(rootContext, ref);
+                                },
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      nameController.text.trim().isEmpty
+                                          ? content.text('profile.defaultName')
+                                          : nameController.text.trim(),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 20,
+                                        fontWeight: FontWeight.w900,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      content.text('profile.identityReady'),
+                                      style: const TextStyle(
+                                        color: Color(0xFFB8CAD8),
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 18),
+                          Row(
+                            children: [
+                              _IdentityStat(
+                                value: '$countries',
+                                label: content.text('profile.country'),
+                              ),
+                              _IdentityStat(
+                                value: '$cities',
+                                label: content.text('profile.city'),
+                              ),
+                              _IdentityStat(
+                                value: '$places',
+                                label: content.text('profile.place'),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 22),
+                    TextField(
+                      controller: nameController,
+                      maxLength: 80,
+                      textCapitalization: TextCapitalization.words,
+                      decoration: InputDecoration(
+                        labelText: content.text('profile.displayName'),
+                        hintText: content.text('profile.displayNameHint'),
+                        errorText: validationError,
+                        prefixIcon: const Icon(Icons.badge_outlined),
+                      ),
+                      onChanged: (_) => setSheetState(() {
+                        validationError = null;
+                      }),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      readOnly: true,
+                      key: ValueKey(email),
+                      decoration: InputDecoration(
+                        labelText: content.text('profile.email'),
+                        prefixIcon: const Icon(Icons.mail_outline_rounded),
+                        hintText: email,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    FilledButton.icon(
+                      onPressed: saving || !hasChanges
+                          ? null
+                          : () async {
+                              final name = nameController.text.trim();
+                              if (name.length < 2) {
+                                setSheetState(() {
+                                  validationError = content.text(
+                                    'auth.validation.name',
+                                  );
+                                });
+                                return;
+                              }
+                              setSheetState(() => saving = true);
+                              try {
+                                await ref
+                                    .read(authControllerProvider.notifier)
+                                    .updateDisplayName(name);
+                                if (!sheetContext.mounted) return;
+                                Navigator.pop(sheetContext);
+                                if (!rootContext.mounted) return;
+                                ScaffoldMessenger.of(rootContext).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      content.text('profile.nameUpdated'),
+                                    ),
+                                  ),
+                                );
+                              } catch (_) {
+                                if (!sheetContext.mounted) return;
+                                setSheetState(() => saving = false);
+                                if (!rootContext.mounted) return;
+                                ScaffoldMessenger.of(rootContext).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      content.text('profile.nameUpdateError'),
+                                    ),
+                                  ),
+                                );
+                              }
+                            },
+                      icon: saving
+                          ? const SizedBox.square(
+                              dimension: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.check_rounded),
+                      label: Text(content.text('profile.saveChanges')),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 24),
-            ],
-          ),
+            );
+          },
         ),
-      );
+      ),
+    );
+  }
 
   Future<void> _confirmLogout(BuildContext context, WidgetRef ref) async {
+    final content = ref.read(appContentProvider).valueOrFallback;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text('Çıkış yapılsın mı?'),
-        content: const Text('Bu cihazdaki oturumun kapatılacak.'),
+        title: Text(content.text('profile.logoutTitle')),
+        content: Text(content.text('profile.logoutMessage')),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Vazgeç'),
+            child: Text(content.text('common.cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Çıkış Yap'),
+            child: Text(content.text('profile.logout')),
           ),
         ],
       ),
@@ -333,18 +753,20 @@ class _EditableAvatar extends StatelessWidget {
     required this.radius,
     required this.imageUrl,
     required this.fallback,
+    required this.semanticsLabel,
     required this.onTap,
   });
 
   final double radius;
   final String? imageUrl;
   final String fallback;
+  final String semanticsLabel;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) => Semantics(
         button: true,
-        label: 'Profil fotoğrafını değiştir',
+        label: semanticsLabel,
         child: GestureDetector(
           onTap: onTap,
           child: Stack(
@@ -379,6 +801,72 @@ class _EditableAvatar extends StatelessWidget {
       );
 }
 
+class _TextControllerScope extends StatefulWidget {
+  const _TextControllerScope({
+    required this.initialText,
+    required this.builder,
+  });
+
+  final String initialText;
+  final Widget Function(BuildContext, TextEditingController) builder;
+
+  @override
+  State<_TextControllerScope> createState() => _TextControllerScopeState();
+}
+
+class _TextControllerScopeState extends State<_TextControllerScope> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialText);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context, _controller);
+}
+
+class _IdentityStat extends StatelessWidget {
+  const _IdentityStat({required this.value, required this.label});
+
+  final String value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+        child: Column(
+          children: [
+            Text(
+              value,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 17,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Color(0xFF94A3B8),
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+      );
+}
+
 class _Stat extends StatelessWidget {
   const _Stat({
     required this.icon,
@@ -394,7 +882,7 @@ class _Stat extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(vertical: 13),
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(14),
         ),
         child: Column(
@@ -467,7 +955,7 @@ class _ProfileTile extends StatelessWidget {
           onTap: onTap,
           child: Row(
             children: [
-              Icon(icon, color: AppColors.textSecondary),
+              Icon(icon, color: Theme.of(context).colorScheme.onSurfaceVariant),
               const SizedBox(width: 13),
               Expanded(
                 child: Text(
@@ -478,13 +966,16 @@ class _ProfileTile extends StatelessWidget {
               if (value != null)
                 Text(
                   value!,
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     fontSize: 12,
                   ),
                 ),
               const SizedBox(width: 4),
-              const Icon(Icons.chevron_right, color: AppColors.textSecondary),
+              Icon(
+                Icons.chevron_right,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ],
           ),
         ),

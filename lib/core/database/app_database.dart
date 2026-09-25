@@ -61,6 +61,18 @@ class AppDatabase extends _$AppDatabase {
     final query = selectOnly(places)..addColumns([count]);
     return (await query.getSingle()).read(count) ?? 0;
   }
+
+  Future<String?> metadataValue(String key) async {
+    final row = await (select(appMetadata)
+          ..where((item) => item.key.equals(key)))
+        .getSingleOrNull();
+    return row?.value;
+  }
+
+  Future<void> setMetadataValue(String key, String value) =>
+      into(appMetadata).insertOnConflictUpdate(
+        AppMetadataCompanion.insert(key: key, value: value),
+      );
 }
 
 LazyDatabase _openConnection() {

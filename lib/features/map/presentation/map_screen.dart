@@ -10,9 +10,12 @@ import 'package:wanderlust_mobile/app/theme/app_theme.dart';
 import 'package:wanderlust_mobile/app/widgets/app_widgets.dart';
 import 'package:wanderlust_mobile/core/network/network_providers.dart';
 import 'package:wanderlust_mobile/features/auth/presentation/auth_controller.dart';
+import 'package:wanderlust_mobile/features/content/domain/app_content.dart';
+import 'package:wanderlust_mobile/features/content/presentation/content_controller.dart';
 import 'package:wanderlust_mobile/features/map/presentation/marker_icon_factory.dart';
 import 'package:wanderlust_mobile/features/map/presentation/native_apple_map.dart';
 import 'package:wanderlust_mobile/features/places/domain/place.dart';
+import 'package:wanderlust_mobile/features/places/presentation/place_category_ui.dart';
 import 'package:wanderlust_mobile/features/places/presentation/place_details_sheet.dart';
 import 'package:wanderlust_mobile/features/places/presentation/places_controller.dart';
 
@@ -36,7 +39,6 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   Timer? _searchDebounce;
   var _locating = false;
   Place? _selectedPlace;
-  Offset? _selectedPlaceOffset;
 
   @override
   void dispose() {
@@ -49,14 +51,18 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   Widget build(BuildContext context) {
     final places = ref.watch(filteredPlacesProvider);
     final filters = ref.watch(placeFiltersProvider);
+    final content = ref.watch(appContentProvider).valueOrFallback;
     final bottomSafeArea = MediaQuery.viewPaddingOf(context).bottom;
+    final mapBottomOffset =
+        (defaultTargetPlatform == TargetPlatform.iOS ? 128.0 : 112.0) +
+            bottomSafeArea;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       extendBody: true,
       body: Stack(
         children: [
-          Positioned.fill(child: _buildMap(places)),
+          Positioned.fill(child: _buildMap(places, content)),
           const Positioned.fill(child: _MapShade()),
           SafeArea(
             bottom: false,
@@ -73,17 +79,17 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                       children: [
                         TextField(
                           controller: _searchController,
-                          style: const TextStyle(
-                            color: AppColors.textPrimary,
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.onSurface,
                             fontSize: 14,
                           ),
                           decoration: InputDecoration(
-                            hintText: 'Yer ara... Örn: Eyfel Kulesi',
+                            hintText: content.text('map.searchHint'),
                             prefixIcon: const Icon(Icons.search_rounded),
                             suffixIcon: _searchController.text.isEmpty
                                 ? null
                                 : IconButton(
-                                    tooltip: 'Aramayı temizle',
+                                    tooltip: content.text('map.clearSearch'),
                                     onPressed: () {
                                       _searchController.clear();
                                       ref
@@ -118,7 +124,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                             children: [
                               _QuickChip(
                                 icon: '⚙️',
-                                label: 'Filtreler',
+                                label: content.text('map.filters'),
                                 selected: filters.categories.isNotEmpty ||
                                     filters.favoritesOnly ||
                                     filters.visitedOnly,
@@ -126,14 +132,14 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                               ),
                               _QuickChip(
                                 icon: '🌐',
-                                label: 'Tümü',
+                                label: content.text('map.all'),
                                 selected: !filters.favoritesOnly &&
                                     !filters.visitedOnly,
                                 onTap: () => _showAll(filters),
                               ),
                               _QuickChip(
                                 icon: '❤️',
-                                label: 'Favoriler',
+                                label: content.text('map.favorites'),
                                 selected: filters.favoritesOnly,
                                 onTap: () => ref
                                     .read(placeFiltersProvider.notifier)
@@ -141,7 +147,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                               ),
                               _QuickChip(
                                 icon: '✅',
-                                label: 'Gezdiklerim',
+                                label: content.text('map.visited'),
                                 selected: filters.visitedOnly,
                                 onTap: () => ref
                                     .read(placeFiltersProvider.notifier)
@@ -163,6 +169,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                         .map(
                           (category) => _CategoryChip(
                             category: category,
+                            label: category.label(content),
                             selected: filters.categories.contains(category),
                             onTap: () => ref
                                 .read(placeFiltersProvider.notifier)
@@ -175,39 +182,24 @@ class _MapScreenState extends ConsumerState<MapScreen> {
               ],
             ),
           ),
-          if (_selectedPlace != null && _selectedPlaceOffset != null)
-            Builder(
-              builder: (context) {
-                final place = _selectedPlace!;
-                final offset = _selectedPlaceOffset!;
-                final screenSize = MediaQuery.sizeOf(context);
-                final cardWidth =
-                    (screenSize.width - 28).clamp(0, 300).toDouble();
-                final left = (offset.dx - cardWidth / 2).clamp(
-                  14.0,
-                  screenSize.width - cardWidth - 14,
-                );
-                final maxTop = screenSize.height - bottomSafeArea - 188;
-                final top = (offset.dy - 112).clamp(180.0, maxTop);
-                return Positioned(
-                  left: left,
-                  top: top,
-                  width: cardWidth,
-                  child: _PlacePreviewCard(
-                    key: ValueKey(place.id),
-                    place: place,
-                    onTap: () => showPlaceDetailsSheet(context, place),
-                  ),
-                );
-              },
+          if (_selectedPlace case final place?)
+            Positioned(
+              left: 22,
+              right: 22,
+              bottom: mapBottomOffset,
+              child: _PlacePreviewCard(
+                key: ValueKey(place.id),
+                place: place,
+                onTap: () => showPlaceDetailsSheet(context, place),
+              ),
             ),
           Positioned(
             right: 14,
-            bottom: 100 + bottomSafeArea,
+            bottom: mapBottomOffset + (_selectedPlace == null ? 0 : 104),
             child: Column(
               children: [
                 _MapButton(
-                  tooltip: 'Konumumu bul',
+                  tooltip: content.text('map.findLocation'),
                   onTap: _locating ? null : _findMe,
                   child: _locating
                       ? const SizedBox.square(
@@ -218,71 +210,31 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                 ),
                 const SizedBox(height: 10),
                 _MapButton(
-                  tooltip: 'Haritayı sıfırla',
+                  tooltip: content.text('map.reset'),
                   onTap: _resetMap,
                   child: const Icon(Icons.public_rounded),
                 ),
               ],
             ),
           ),
-          if (_selectedPlace == null)
-            Positioned(
-              left: 14,
-              bottom: 106,
-              child: places.maybeWhen(
-                data: (items) => _GlassPanel(
-                  borderRadius: 24,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 13,
-                    vertical: 8,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 7,
-                        height: 7,
-                        decoration: const BoxDecoration(
-                          color: AppColors.green,
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(color: AppColors.green, blurRadius: 7),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 7),
-                      Text(
-                        '${items.length} yer görüntüleniyor',
-                        style: const TextStyle(
-                          color: AppColors.textPrimary,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                orElse: SizedBox.shrink,
-              ),
-            ),
         ],
       ),
     );
   }
 
-  Widget _buildMap(AsyncValue<List<Place>> places) {
+  Widget _buildMap(AsyncValue<List<Place>> places, AppContent content) {
     return places.when(
-      loading: () => const ColoredBox(
-        color: AppColors.background,
-        child: Center(child: CircularProgressIndicator()),
+      loading: () => ColoredBox(
+        color: Theme.of(context).scaffoldBackgroundColor,
+        child: const Center(child: CircularProgressIndicator()),
       ),
       error: (error, stack) => ColoredBox(
-        color: AppColors.background,
+        color: Theme.of(context).scaffoldBackgroundColor,
         child: Center(
           child: FilledButton.icon(
             onPressed: () => ref.invalidate(allPlacesProvider),
             icon: const Icon(Icons.refresh_rounded),
-            label: const Text('Yerleri tekrar yükle'),
+            label: Text(content.text('map.reload')),
           ),
         ),
       ),
@@ -293,14 +245,14 @@ class _MapScreenState extends ConsumerState<MapScreen> {
           return _buildGoogleMap(items);
         }
         if (defaultTargetPlatform == TargetPlatform.iOS) {
-          return _buildAppleMap(items);
+          return _buildAppleMap(items, content);
         }
-        return const ColoredBox(
-          color: AppColors.background,
+        return ColoredBox(
+          color: Theme.of(context).scaffoldBackgroundColor,
           child: Center(
             child: Text(
-              'Harita yalnızca Android ve iOS’ta kullanılabilir.',
-              style: TextStyle(color: AppColors.textPrimary),
+              content.text('map.unsupported'),
+              style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
             ),
           ),
         );
@@ -346,8 +298,10 @@ class _MapScreenState extends ConsumerState<MapScreen> {
             .toSet(),
       );
 
-  Widget _buildAppleMap(List<Place> places) => NativeAppleMap(
+  Widget _buildAppleMap(List<Place> places, AppContent content) =>
+      NativeAppleMap(
         onMapCreated: (controller) => _appleMapController = controller,
+        onMapTap: _clearSelection,
         onMarkerTap: (placeId) {
           for (final place in places) {
             if (place.id == placeId) {
@@ -363,7 +317,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                 latitude: place.latitude,
                 longitude: place.longitude,
                 title: place.name,
-                subtitle: place.category.label,
+                subtitle: place.category.label(content),
                 hue: _markerHue(place.category.colorValue),
                 iconName: _appleIconName(place.category),
                 favorite: place.isFavorite,
@@ -383,38 +337,15 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     if (_selectedPlace?.id == place.id) return;
     setState(() {
       _selectedPlace = place;
-      _selectedPlaceOffset = null;
     });
     _prepareMarkerIcons([place]);
-    _updateSelectedPlaceOffset(place);
   }
 
   void _clearSelection() {
     if (_selectedPlace == null) return;
     setState(() {
       _selectedPlace = null;
-      _selectedPlaceOffset = null;
     });
-  }
-
-  Future<void> _updateSelectedPlaceOffset(Place place) async {
-    Offset? offset;
-    if (defaultTargetPlatform == TargetPlatform.android) {
-      final coordinate = await _googleMapController?.getScreenCoordinate(
-        google.LatLng(place.latitude, place.longitude),
-      );
-      if (coordinate != null && mounted) {
-        final ratio = MediaQuery.devicePixelRatioOf(context);
-        offset = Offset(coordinate.x / ratio, coordinate.y / ratio);
-      }
-    } else if (defaultTargetPlatform == TargetPlatform.iOS) {
-      offset = await _appleMapController?.getScreenCoordinate(
-        place.latitude,
-        place.longitude,
-      );
-    }
-    if (!mounted || _selectedPlace?.id != place.id || offset == null) return;
-    setState(() => _selectedPlaceOffset = offset);
   }
 
   void _prepareMarkerIcons(List<Place> places) {
@@ -526,7 +457,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
         context: context,
         isScrollControlled: true,
         barrierColor: Colors.transparent,
-        backgroundColor: AppColors.card,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         clipBehavior: Clip.antiAlias,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
@@ -535,6 +466,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
           builder: (context, ref, __) {
             final filters = ref.watch(placeFiltersProvider);
             final notifier = ref.read(placeFiltersProvider.notifier);
+            final content = ref.watch(appContentProvider).valueOrFallback;
             return SafeArea(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
@@ -555,10 +487,10 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                     const SizedBox(height: 20),
                     Row(
                       children: [
-                        const Expanded(
+                        Expanded(
                           child: Text(
-                            'Filtreler',
-                            style: TextStyle(
+                            content.text('map.filters'),
+                            style: const TextStyle(
                               fontSize: 25,
                               fontWeight: FontWeight.w900,
                             ),
@@ -566,14 +498,14 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                         ),
                         TextButton(
                           onPressed: notifier.clear,
-                          child: const Text('Tümünü temizle'),
+                          child: Text(content.text('map.clearAll')),
                         ),
                       ],
                     ),
                     const SizedBox(height: 16),
-                    const Text(
-                      'Kategori',
-                      style: TextStyle(fontWeight: FontWeight.w800),
+                    Text(
+                      content.text('map.category'),
+                      style: const TextStyle(fontWeight: FontWeight.w800),
                     ),
                     const SizedBox(height: 10),
                     Wrap(
@@ -586,7 +518,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                               onSelected: (_) =>
                                   notifier.toggleCategory(category),
                               avatar: Text(category.emoji),
-                              label: Text(category.label),
+                              label: Text(category.label(content)),
                             ),
                           )
                           .toList(growable: false),
@@ -595,7 +527,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                     SwitchListTile.adaptive(
                       value: filters.favoritesOnly,
                       onChanged: (_) => notifier.toggleFavorites(),
-                      title: const Text('Sadece favoriler'),
+                      title: Text(content.text('map.favoritesOnly')),
                       secondary:
                           const Icon(Icons.favorite, color: AppColors.coral),
                       contentPadding: EdgeInsets.zero,
@@ -603,7 +535,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                     SwitchListTile.adaptive(
                       value: filters.visitedOnly,
                       onChanged: (_) => notifier.toggleVisited(),
-                      title: const Text('Ziyaret ettiklerim'),
+                      title: Text(content.text('map.visitedOnly')),
                       secondary: const Icon(
                         Icons.check_circle,
                         color: AppColors.green,
@@ -613,7 +545,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                     const SizedBox(height: 12),
                     FilledButton(
                       onPressed: () => Navigator.pop(context),
-                      child: const Text('Sonuçları Göster'),
+                      child: Text(content.text('map.showResults')),
                     ),
                   ],
                 ),
@@ -624,13 +556,14 @@ class _MapScreenState extends ConsumerState<MapScreen> {
       );
 
   Future<void> _findMe() async {
+    final content = ref.read(appContentProvider).valueOrFallback;
     setState(() => _locating = true);
     try {
       if (!await Geolocator.isLocationServiceEnabled()) {
         if (mounted) {
           _showLocationAction(
-            'Konum servisleri kapalı.',
-            label: 'Ayarları aç',
+            content.text('map.locationServicesDisabled'),
+            label: content.text('map.openSettings'),
             action: Geolocator.openLocationSettings,
           );
         }
@@ -643,24 +576,53 @@ class _MapScreenState extends ConsumerState<MapScreen> {
       if (permission == LocationPermission.deniedForever) {
         if (mounted) {
           _showLocationAction(
-            'Konum izni kalıcı olarak kapatılmış.',
-            label: 'Uygulama ayarları',
+            content.text('map.permissionPermanentlyDenied'),
+            label: content.text('map.openAppSettings'),
             action: Geolocator.openAppSettings,
           );
         }
         return;
       }
       if (permission == LocationPermission.denied) {
-        throw const _LocationMessage('Konum izni verilmedi.');
+        throw _LocationMessage(content.text('map.permissionDenied'));
       }
-      final position = await Geolocator.getCurrentPosition();
-      await _moveCamera(position.latitude, position.longitude, 13);
+      final position = await _currentOrLastKnownPosition();
+      if (position == null) {
+        throw _LocationMessage(content.text('map.locationUnavailable'));
+      }
+      await _moveCamera(position.latitude, position.longitude, 13).timeout(
+        const Duration(seconds: 4),
+      );
     } on _LocationMessage catch (error) {
       if (mounted) _showMessage(error.message);
     } catch (_) {
-      if (mounted) _showMessage('Konumuna şu anda ulaşılamadı.');
+      if (mounted) _showMessage(content.text('map.locationUnavailable'));
     } finally {
       if (mounted) setState(() => _locating = false);
+    }
+  }
+
+  Future<Position?> _currentOrLastKnownPosition() async {
+    final settings = defaultTargetPlatform == TargetPlatform.iOS
+        ? AppleSettings(
+            accuracy: LocationAccuracy.best,
+            activityType: ActivityType.other,
+            pauseLocationUpdatesAutomatically: true,
+            timeLimit: const Duration(seconds: 10),
+          )
+        : const LocationSettings(
+            accuracy: LocationAccuracy.high,
+            timeLimit: Duration(seconds: 10),
+          );
+    try {
+      return await Geolocator.getCurrentPosition(
+        locationSettings: settings,
+      ).timeout(const Duration(seconds: 12));
+    } on TimeoutException {
+      return Geolocator.getLastKnownPosition().timeout(
+        const Duration(seconds: 2),
+        onTimeout: () => null,
+      );
     }
   }
 
@@ -692,6 +654,7 @@ class _BrandHeader extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authControllerProvider).value;
     final avatarUrl = ref.watch(apiClientProvider).absoluteUrl(user?.avatarUrl);
+    final content = ref.watch(appContentProvider).valueOrFallback;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 6, 14, 2),
       child: Row(
@@ -702,10 +665,10 @@ class _BrandHeader extends ConsumerWidget {
           const WanderlustWordmark(height: 44),
           const Spacer(),
           Tooltip(
-            message: 'Hesabım',
+            message: content.text('map.myAccount'),
             child: Semantics(
               button: true,
-              label: 'Profil sayfasını aç',
+              label: content.text('map.openProfile'),
               child: InkWell(
                 onTap: onAvatarTap,
                 customBorder: const CircleBorder(),
@@ -739,6 +702,7 @@ class _PlacePreviewCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final content = ref.watch(appContentProvider).valueOrFallback;
     final accent = Color(place.category.colorValue);
     final images = ref.read(placeRepositoryProvider).getImages(place);
     return Material(
@@ -750,9 +714,11 @@ class _PlacePreviewCard extends ConsumerWidget {
           height: 88,
           padding: const EdgeInsets.all(9),
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppColors.border),
+            border: Border.all(
+              color: Theme.of(context).colorScheme.outlineVariant,
+            ),
           ),
           child: Row(
             children: [
@@ -802,8 +768,8 @@ class _PlacePreviewCard extends ConsumerWidget {
                       place.name,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.textPrimary,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurface,
                         fontSize: 15,
                         height: 1.1,
                         fontWeight: FontWeight.w800,
@@ -814,8 +780,8 @@ class _PlacePreviewCard extends ConsumerWidget {
                       '${place.city} · ${place.countryCode}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                         fontSize: 11,
                       ),
                     ),
@@ -830,7 +796,7 @@ class _PlacePreviewCard extends ConsumerWidget {
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
-                        '${place.category.emoji}  ${place.category.label}',
+                        '${place.category.emoji}  ${place.category.label(content)}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -844,9 +810,9 @@ class _PlacePreviewCard extends ConsumerWidget {
                 ),
               ),
               const SizedBox(width: 6),
-              const Icon(
+              Icon(
                 Icons.chevron_right_rounded,
-                color: AppColors.textPrimary,
+                color: Theme.of(context).colorScheme.onSurface,
                 size: 24,
               ),
             ],
@@ -908,16 +874,19 @@ class _GlassPanel extends StatelessWidget {
   final double borderRadius;
 
   @override
-  Widget build(BuildContext context) => Container(
-        padding: padding,
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(borderRadius),
-          border: Border.all(color: AppColors.border),
-        ),
-        child: child,
-      );
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: padding,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(borderRadius),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: child,
+    );
+  }
 }
 
 class _QuickChip extends StatelessWidget {
@@ -938,11 +907,13 @@ class _QuickChip extends StatelessWidget {
         padding: const EdgeInsets.only(right: 7),
         child: Material(
           color: selected
-              ? AppColors.primary.withValues(alpha: .2)
-              : AppColors.card,
+              ? Theme.of(context).colorScheme.primary.withValues(alpha: .16)
+              : Theme.of(context).colorScheme.surfaceContainerHighest,
           shape: StadiumBorder(
             side: BorderSide(
-              color: selected ? AppColors.primary : AppColors.border,
+              color: selected
+                  ? Theme.of(context).colorScheme.primary
+                  : Theme.of(context).colorScheme.outlineVariant,
             ),
           ),
           child: InkWell(
@@ -953,8 +924,9 @@ class _QuickChip extends StatelessWidget {
               child: Text(
                 '$icon $label',
                 style: TextStyle(
-                  color:
-                      selected ? AppColors.secondary : AppColors.textSecondary,
+                  color: selected
+                      ? Theme.of(context).colorScheme.primary
+                      : Theme.of(context).colorScheme.onSurfaceVariant,
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                 ),
@@ -968,11 +940,13 @@ class _QuickChip extends StatelessWidget {
 class _CategoryChip extends StatelessWidget {
   const _CategoryChip({
     required this.category,
+    required this.label,
     required this.selected,
     required this.onTap,
   });
 
   final PlaceCategory category;
+  final String label;
   final bool selected;
   final VoidCallback onTap;
 
@@ -984,7 +958,10 @@ class _CategoryChip extends StatelessWidget {
       child: Material(
         color: selected
             ? color.withValues(alpha: .9)
-            : AppColors.surface.withValues(alpha: .9),
+            : Theme.of(context)
+                .colorScheme
+                .surfaceContainerHighest
+                .withValues(alpha: .9),
         elevation: selected ? 5 : 1,
         shadowColor: color,
         shape: StadiumBorder(
@@ -1002,9 +979,9 @@ class _CategoryChip extends StatelessWidget {
                 Text(category.emoji),
                 const SizedBox(width: 5),
                 Text(
-                  category.label,
-                  style: const TextStyle(
-                    color: AppColors.textPrimary,
+                  label,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontSize: 10.5,
                     fontWeight: FontWeight.w700,
                   ),
@@ -1036,7 +1013,7 @@ class _MapButton extends StatelessWidget {
         child: IconButton(
           tooltip: tooltip,
           onPressed: onTap,
-          color: AppColors.textPrimary,
+          color: Theme.of(context).colorScheme.onSurface,
           icon: child,
         ),
       );
@@ -1053,10 +1030,14 @@ class _MapShade extends StatelessWidget {
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [
-                AppColors.background.withValues(alpha: .55),
+                Theme.of(context).brightness == Brightness.dark
+                    ? AppColors.background.withValues(alpha: .55)
+                    : Colors.white.withValues(alpha: .42),
                 Colors.transparent,
                 Colors.transparent,
-                AppColors.background.withValues(alpha: .28),
+                Theme.of(context).brightness == Brightness.dark
+                    ? AppColors.background.withValues(alpha: .28)
+                    : Colors.white.withValues(alpha: .18),
               ],
               stops: const [0, .22, .72, 1],
             ),

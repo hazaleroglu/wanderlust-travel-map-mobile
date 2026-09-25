@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wanderlust_mobile/app/home_shell.dart';
 import 'package:wanderlust_mobile/app/theme/app_theme.dart';
@@ -7,6 +8,7 @@ import 'package:wanderlust_mobile/features/auth/presentation/auth_controller.dar
 import 'package:wanderlust_mobile/features/auth/presentation/auth_screen.dart';
 import 'package:wanderlust_mobile/features/onboarding/presentation/onboarding_controller.dart';
 import 'package:wanderlust_mobile/features/onboarding/presentation/onboarding_screen.dart';
+import 'package:wanderlust_mobile/features/settings/presentation/app_settings_controller.dart';
 
 class WanderlustApp extends ConsumerStatefulWidget {
   const WanderlustApp({super.key});
@@ -22,12 +24,21 @@ class _WanderlustAppState extends ConsumerState<WanderlustApp> {
   Widget build(BuildContext context) {
     final auth = ref.watch(authControllerProvider);
     final onboarding = ref.watch(onboardingControllerProvider);
+    final settings =
+        ref.watch(appSettingsProvider).value ?? const AppSettings();
     return MaterialApp(
       title: 'Wanderlust: Travel Guide',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
-      themeMode: ThemeMode.dark,
+      themeMode: settings.themeMode,
+      locale: settings.locale,
+      supportedLocales: const [Locale('tr'), Locale('en')],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
       home: auth.when(
         loading: () => const _SplashScreen(),
         error: (_, __) => AuthScreen(initialRegister: _openRegister),

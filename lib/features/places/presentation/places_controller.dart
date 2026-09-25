@@ -1,23 +1,17 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:wanderlust_mobile/core/database/app_database.dart' hide Place;
+import 'package:wanderlust_mobile/core/database/database_provider.dart';
 import 'package:wanderlust_mobile/core/network/network_providers.dart';
 import 'package:wanderlust_mobile/core/search/turkish_search.dart';
 import 'package:wanderlust_mobile/features/places/data/api_place_repository.dart';
 import 'package:wanderlust_mobile/features/places/domain/place.dart';
 import 'package:wanderlust_mobile/features/places/domain/place_repository.dart';
-
-final databaseProvider = Provider<AppDatabase>((ref) {
-  final database = AppDatabase();
-  ref.onDispose(() {
-    database.close();
-  });
-  return database;
-});
+import 'package:wanderlust_mobile/features/settings/presentation/app_settings_controller.dart';
 
 final placeRepositoryProvider = Provider<PlaceRepository>(
   (ref) => ApiPlaceRepository(
     ref.watch(databaseProvider),
     ref.watch(apiClientProvider),
+    ref.watch(appSettingsProvider).value?.localeCode ?? 'tr-TR',
   ),
 );
 

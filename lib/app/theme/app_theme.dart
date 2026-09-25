@@ -21,10 +21,91 @@ abstract final class AppColors {
 abstract final class AppTheme {
   static const _seed = AppColors.primary;
 
-  static ThemeData get light => ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: _seed),
-        useMaterial3: true,
-      );
+  static ThemeData get light {
+    final scheme = ColorScheme.fromSeed(
+      seedColor: _seed,
+      brightness: Brightness.light,
+      surface: const Color(0xFFF7FAFC),
+    ).copyWith(
+      primary: const Color(0xFF007F91),
+      secondary: const Color(0xFF087F63),
+      surface: const Color(0xFFF7FAFC),
+      onSurface: const Color(0xFF102033),
+      outline: const Color(0xFFD2DEE8),
+      surfaceContainerHighest: const Color(0xFFE7F0F5),
+    );
+    return ThemeData(
+      colorScheme: scheme,
+      scaffoldBackgroundColor: const Color(0xFFF2F7FA),
+      useMaterial3: true,
+      fontFamily: 'Inter',
+      dividerColor: scheme.outline,
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: const Color(0xFFFDFEFF),
+        indicatorColor: AppColors.cyan.withValues(alpha: .16),
+        labelTextStyle: const WidgetStatePropertyAll(
+          TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+        ),
+      ),
+      popupMenuTheme: const PopupMenuThemeData(color: Color(0xFFFFFFFF)),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(foregroundColor: scheme.primary),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          foregroundColor: const Color(0xFF061525),
+          backgroundColor: AppColors.cyan,
+          minimumSize: const Size(0, 52),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          textStyle: const TextStyle(fontWeight: FontWeight.w800),
+        ),
+      ),
+      cardTheme: CardThemeData(
+        color: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: scheme.outline),
+        ),
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        modalBackgroundColor: Colors.white,
+        modalBarrierColor: Colors.black26,
+      ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: const Color(0xFF102B45),
+        contentTextStyle: const TextStyle(color: Colors.white),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: Colors.white,
+        hintStyle: const TextStyle(color: Color(0xFF64748B)),
+        labelStyle: const TextStyle(color: Color(0xFF475569)),
+        prefixIconColor: const Color(0xFF475569),
+        suffixIconColor: const Color(0xFF475569),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: scheme.outline),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: scheme.outline),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: scheme.primary, width: 1.5),
+        ),
+      ),
+    );
+  }
 
   static ThemeData get dark {
     final scheme = ColorScheme.fromSeed(
@@ -34,8 +115,18 @@ abstract final class AppTheme {
     ).copyWith(
       primary: AppColors.primary,
       secondary: AppColors.cyan,
+      primaryContainer: AppColors.card,
+      onPrimaryContainer: AppColors.textPrimary,
       surface: AppColors.surface,
       onSurface: AppColors.textPrimary,
+      onSurfaceVariant: AppColors.textSecondary,
+      surfaceContainerLowest: AppColors.background,
+      surfaceContainerLow: AppColors.surface,
+      surfaceContainer: AppColors.surface,
+      surfaceContainerHigh: AppColors.card,
+      surfaceContainerHighest: AppColors.card,
+      outline: AppColors.textMuted,
+      outlineVariant: AppColors.border,
     );
     return ThemeData(
       colorScheme: scheme,
@@ -47,7 +138,9 @@ abstract final class AppTheme {
             displayColor: AppColors.textPrimary,
           ),
       dividerColor: AppColors.border,
-      navigationBarTheme: const NavigationBarThemeData(
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: AppColors.surface.withValues(alpha: .94),
+        indicatorColor: AppColors.cyan.withValues(alpha: .18),
         labelTextStyle: WidgetStatePropertyAll(
           TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
         ),
@@ -56,6 +149,20 @@ abstract final class AppTheme {
       popupMenuTheme: const PopupMenuThemeData(
         color: AppColors.card,
         textStyle: TextStyle(color: AppColors.textPrimary),
+      ),
+      cardTheme: CardThemeData(
+        color: AppColors.card,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: AppColors.border),
+        ),
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: AppColors.surface,
+        surfaceTintColor: Colors.transparent,
+        modalBackgroundColor: AppColors.surface,
+        modalBarrierColor: Colors.black54,
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(foregroundColor: AppColors.secondary),

@@ -5,8 +5,16 @@ import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class ApiException implements Exception {
-  const ApiException(this.message);
+  const ApiException(
+    this.message, {
+    this.code = 'UNKNOWN',
+    this.statusCode,
+    this.requestId,
+  });
   final String message;
+  final String code;
+  final int? statusCode;
+  final String? requestId;
 
   @override
   String toString() => message;
@@ -16,7 +24,7 @@ class ApiClient {
   ApiClient(this._storage)
       : _dio = Dio(
           BaseOptions(
-            baseUrl: _apiBaseUrl(),
+            baseUrl: apiBaseUrl(),
             connectTimeout: const Duration(seconds: 10),
             receiveTimeout: const Duration(seconds: 20),
             headers: {'Accept': 'application/json'},
@@ -122,7 +130,7 @@ class ApiClient {
           await clearSession();
         }
       }
-      throw ApiException(_messageFor(error));
+      throw _exceptionFor(error);
     }
   }
 
@@ -148,21 +156,37 @@ class ApiClient {
     await saveSession(Map<String, dynamic>.from(response.data as Map));
   }
 
-  String _messageFor(DioException error) {
+  ApiException _exceptionFor(DioException error) {
     final data = error.response?.data;
-    if (data is Map && data['message'] != null) {
+    if (data is Map) {
       final message = data['message'];
-      return message is List ? message.join('\n') : message.toString();
+      return ApiException(
+        message is List
+            ? message.join('\n')
+            : message?.toString() ??
+                'İşlem tamamlanamadı. Lütfen tekrar deneyin.',
+        code: data['code']?.toString() ??
+            'HTTP_${error.response?.statusCode ?? 0}',
+        statusCode: error.response?.statusCode,
+        requestId: data['requestId']?.toString(),
+      );
     }
     if (error.type == DioExceptionType.connectionError ||
         error.type == DioExceptionType.connectionTimeout) {
-      return 'Sunucuya ulaşılamadı. Docker servislerinin çalıştığını kontrol edin.';
+      return const ApiException(
+        'Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edin.',
+        code: 'NETWORK_UNAVAILABLE',
+      );
     }
-    return 'İşlem tamamlanamadı. Lütfen tekrar deneyin.';
+    return ApiException(
+      'İşlem tamamlanamadı. Lütfen tekrar deneyin.',
+      code: 'HTTP_${error.response?.statusCode ?? 0}',
+      statusCode: error.response?.statusCode,
+    );
   }
 }
 
-String _apiBaseUrl() {
+String apiBaseUrl() {
   const configured = String.fromEnvironment('API_BASE_URL');
   if (configured.isNotEmpty) return configured;
   return Platform.isAndroid

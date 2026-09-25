@@ -8,26 +8,41 @@ import 'package:wanderlust_mobile/features/places/domain/place.dart' as domain;
 import 'package:wanderlust_mobile/features/places/domain/place_repository.dart';
 
 class ApiPlaceRepository implements PlaceRepository {
-  ApiPlaceRepository(this._database, this._api);
+  ApiPlaceRepository(this._database, this._api, this._locale);
 
   final AppDatabase _database;
   final ApiClient _api;
+  final String _locale;
   final Map<String, Future<List<domain.PlaceImage>>> _imageCache = {};
 
   @override
-  Future<List<domain.PlaceImage>> getImages(domain.Place place) =>
-      _imageCache.putIfAbsent(place.id, () async {
-        final response = await _api.get(
-          '/places/${Uri.encodeComponent(place.id)}/images',
-          authenticated: false,
-        );
-        return (response.data as List)
-            .map(
-              (item) =>
-                  domain.PlaceImage.fromJson(item as Map<dynamic, dynamic>),
-            )
-            .toList(growable: false);
-      });
+  Future<List<domain.PlaceImage>> getImages(domain.Place place) {
+    final cached = _imageCache[place.id];
+    if (cached != null) return cached;
+
+    final request = _downloadImages(place);
+    _imageCache[place.id] = request;
+    request.onError((_, __) {
+      // A transient network failure must not poison the in-memory cache.
+      if (identical(_imageCache[place.id], request)) {
+        _imageCache.remove(place.id);
+      }
+      return <domain.PlaceImage>[];
+    });
+    return request;
+  }
+
+  Future<List<domain.PlaceImage>> _downloadImages(domain.Place place) async {
+    final response = await _api.get(
+      '/places/${Uri.encodeComponent(place.id)}/images',
+      authenticated: false,
+    );
+    return (response.data as List)
+        .map(
+          (item) => domain.PlaceImage.fromJson(item as Map<dynamic, dynamic>),
+        )
+        .toList(growable: false);
+  }
 
   @override
   Future<void> synchronize() async {
@@ -42,10 +57,10 @@ class ApiPlaceRepository implements PlaceRepository {
   Future<void> _downloadPlaces() async {
     String? cursor;
     do {
-      final suffix =
-          cursor == null ? '' : '&cursor=${Uri.encodeQueryComponent(cursor)}';
-      final response =
-          await _api.get('/places?limit=250$suffix', authenticated: false);
+      final parameters = <String, String>{'limit': '250', 'locale': _locale};
+      if (cursor != null) parameters['cursor'] = cursor;
+      final uri = Uri(path: '/places', queryParameters: parameters);
+      final response = await _api.get(uri.toString(), authenticated: false);
       final items = (response.data as List).cast<Map<dynamic, dynamic>>();
       if (items.isEmpty) break;
       await _upsertPlaces(items);

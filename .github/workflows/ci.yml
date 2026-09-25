@@ -1,0 +1,64 @@
+name: Mobile CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: dart format --output=none --set-exit-if-changed lib test
+      - run: flutter analyze
+      - run: flutter test --coverage
+      - run: flutter build apk --debug
+      - name: Reject committed secrets
+        run: '! grep -RInE "AIza[0-9A-Za-z_-]{30,}|BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY" --exclude-dir=.git --exclude-dir=build --exclude-dir=.dart_tool .'
+
+  ios-build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter build ios --release --no-codesign --dart-define=API_BASE_URL=https://api.example.invalid/api/v1
+
+  android-release:
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      MAPS_API_KEY: ${{ secrets.MAPS_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Require release secrets
+        run: test -n "${ANDROID_KEYSTORE_PASSWORD}" && test -n "${ANDROID_KEY_ALIAS}" && test -n "${ANDROID_KEY_PASSWORD}" && test -n "${MAPS_API_KEY}" && test -n "${{ secrets.ANDROID_KEYSTORE_BASE64 }}"
+      - name: Prepare signing and Maps configuration
+        run: |
+          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > "$RUNNER_TEMP/wanderlust-upload.jks"
+          echo "MAPS_API_KEY=${MAPS_API_KEY}" >> android/local.properties
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/wanderlust-upload.jks" >> "$GITHUB_ENV"
+      - run: flutter pub get
+      - run: flutter build appbundle --release --dart-define=API_BASE_URL=${{ secrets.PRODUCTION_API_BASE_URL }} --dart-define=APP_VERSION=${{ github.sha }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-release-aab
+          path: build/app/outputs/bundle/release/app-release.aab

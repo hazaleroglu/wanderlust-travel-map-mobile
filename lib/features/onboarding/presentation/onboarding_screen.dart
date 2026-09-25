@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wanderlust_mobile/app/theme/app_theme.dart';
 import 'package:wanderlust_mobile/app/widgets/app_widgets.dart';
+import 'package:wanderlust_mobile/features/content/domain/app_content.dart';
+import 'package:wanderlust_mobile/features/content/presentation/content_controller.dart';
 
-class OnboardingScreen extends StatefulWidget {
+class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({
     required this.onCreateAccount,
     required this.onLogin,
@@ -13,33 +16,39 @@ class OnboardingScreen extends StatefulWidget {
   final VoidCallback onLogin;
 
   @override
-  State<OnboardingScreen> createState() => _OnboardingScreenState();
+  ConsumerState<OnboardingScreen> createState() => _OnboardingScreenState();
 }
 
-class _OnboardingScreenState extends State<OnboardingScreen> {
+class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   final _controller = PageController();
   var _page = 0;
 
-  static const _pages = [
-    _OnboardingPageData(
-      image: 'assets/onboarding/onboarding-coast-v1.jpg',
-      title: 'Dünyayı keşfet,\nanılarını biriktir',
-      subtitle: 'Yeni yerler, yeni hikâyeler, daha sen.',
-      alignment: Alignment.center,
-    ),
-    _OnboardingPageData(
-      image: 'assets/onboarding/auth-ephesus-v1.jpg',
-      title: 'Keşfetmeye değer\nyerleri bul',
-      subtitle: 'Binlerce noktayı tek haritada keşfet.',
-      alignment: Alignment.topCenter,
-    ),
-    _OnboardingPageData(
-      image: 'assets/onboarding/auth-cappadocia-v1.jpg',
-      title: 'Rotanı planla,\nhikâyeni oluştur',
-      subtitle: 'Favorilerini kaydet, gezdiklerini hatırla.',
-      alignment: Alignment.topCenter,
-    ),
+  static const _images = [
+    'assets/onboarding/onboarding-coast-v1.jpg',
+    'assets/onboarding/auth-ephesus-v1.jpg',
+    'assets/onboarding/auth-cappadocia-v1.jpg',
   ];
+
+  List<_OnboardingPageData> _pages(AppContent content) => [
+        _OnboardingPageData(
+          image: 'assets/onboarding/onboarding-coast-v1.jpg',
+          title: content.text('onboarding.page1.title'),
+          subtitle: content.text('onboarding.page1.subtitle'),
+          alignment: Alignment.center,
+        ),
+        _OnboardingPageData(
+          image: 'assets/onboarding/auth-ephesus-v1.jpg',
+          title: content.text('onboarding.page2.title'),
+          subtitle: content.text('onboarding.page2.subtitle'),
+          alignment: Alignment.topCenter,
+        ),
+        _OnboardingPageData(
+          image: 'assets/onboarding/auth-cappadocia-v1.jpg',
+          title: content.text('onboarding.page3.title'),
+          subtitle: content.text('onboarding.page3.subtitle'),
+          alignment: Alignment.topCenter,
+        ),
+      ];
 
   var _imagesPrepared = false;
 
@@ -48,8 +57,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     super.didChangeDependencies();
     if (_imagesPrepared) return;
     _imagesPrepared = true;
-    for (final page in _pages) {
-      precacheImage(AssetImage(page.image), context);
+    for (final image in _images) {
+      precacheImage(AssetImage(image), context);
     }
   }
 
@@ -60,115 +69,118 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        backgroundColor: AppColors.background,
-        body: Stack(
-          fit: StackFit.expand,
-          children: [
-            PageView.builder(
-              controller: _controller,
-              itemCount: _pages.length,
-              onPageChanged: (value) => setState(() => _page = value),
-              itemBuilder: (context, index) => _OnboardingPage(
-                data: _pages[index],
-              ),
+  Widget build(BuildContext context) {
+    final content = ref.watch(appContentProvider).valueOrFallback;
+    final pages = _pages(content);
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          PageView.builder(
+            controller: _controller,
+            itemCount: pages.length,
+            onPageChanged: (value) => setState(() => _page = value),
+            itemBuilder: (context, index) => _OnboardingPage(
+              data: pages[index],
             ),
-            SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(22, 18, 22, 22),
-                child: Column(
-                  children: [
-                    const Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        WanderlustMark(size: 58),
-                        SizedBox(width: 10),
-                        WanderlustWordmark(height: 42),
+          ),
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(22, 18, 22, 22),
+              child: Column(
+                children: [
+                  const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      WanderlustMark(size: 58),
+                      SizedBox(width: 10),
+                      WanderlustWordmark(height: 42),
+                    ],
+                  ),
+                  const Spacer(),
+                  Text(
+                    pages[_page].title,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 31,
+                      height: 1.08,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -.7,
+                      shadows: [
+                        Shadow(color: Colors.black54, blurRadius: 12),
                       ],
                     ),
-                    const Spacer(),
-                    Text(
-                      _pages[_page].title,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 31,
-                        height: 1.08,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: -.7,
-                        shadows: [
-                          Shadow(color: Colors.black54, blurRadius: 12),
-                        ],
-                      ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    pages[_page].subtitle,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: Color(0xFFE2E8F0),
+                      fontSize: 15,
+                      height: 1.35,
+                      shadows: [Shadow(color: Colors.black87, blurRadius: 8)],
                     ),
-                    const SizedBox(height: 10),
-                    Text(
-                      _pages[_page].subtitle,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Color(0xFFE2E8F0),
-                        fontSize: 15,
-                        height: 1.35,
-                        shadows: [Shadow(color: Colors.black87, blurRadius: 8)],
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: List.generate(
-                        _pages.length,
-                        (index) => AnimatedContainer(
-                          duration: const Duration(milliseconds: 220),
-                          width: index == _page ? 24 : 8,
-                          height: 8,
-                          margin: const EdgeInsets.symmetric(horizontal: 4),
-                          decoration: BoxDecoration(
-                            color: index == _page
-                                ? AppColors.cyan
-                                : Colors.white38,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
+                  ),
+                  const SizedBox(height: 18),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: List.generate(
+                      pages.length,
+                      (index) => AnimatedContainer(
+                        duration: const Duration(milliseconds: 220),
+                        width: index == _page ? 24 : 8,
+                        height: 8,
+                        margin: const EdgeInsets.symmetric(horizontal: 4),
+                        decoration: BoxDecoration(
+                          color:
+                              index == _page ? AppColors.cyan : Colors.white38,
+                          borderRadius: BorderRadius.circular(10),
                         ),
                       ),
                     ),
-                    const SizedBox(height: 22),
-                    FilledButton(
-                      onPressed: _next,
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size.fromHeight(56),
-                        shape: const StadiumBorder(),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            _page == _pages.length - 1
-                                ? 'Keşfetmeye başla'
-                                : 'Devam et',
-                          ),
-                          const SizedBox(width: 8),
-                          const Icon(Icons.arrow_forward_rounded),
-                        ],
-                      ),
+                  ),
+                  const SizedBox(height: 22),
+                  FilledButton(
+                    onPressed: _next,
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(56),
+                      shape: const StadiumBorder(),
                     ),
-                    const SizedBox(height: 8),
-                    TextButton(
-                      onPressed: widget.onLogin,
-                      child: const Text(
-                        'Zaten hesabım var',
-                        style: TextStyle(color: AppColors.secondary),
-                      ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          _page == pages.length - 1
+                              ? content.text('onboarding.start')
+                              : content.text('onboarding.continue'),
+                        ),
+                        const SizedBox(width: 8),
+                        const Icon(Icons.arrow_forward_rounded),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: widget.onLogin,
+                    child: Text(
+                      content.text('onboarding.login'),
+                      style: const TextStyle(color: AppColors.secondary),
+                    ),
+                  ),
+                ],
               ),
             ),
-          ],
-        ),
-      );
+          ),
+        ],
+      ),
+    );
+  }
 
   void _next() {
-    if (_page == _pages.length - 1) {
+    if (_page == _images.length - 1) {
       widget.onCreateAccount();
       return;
     }

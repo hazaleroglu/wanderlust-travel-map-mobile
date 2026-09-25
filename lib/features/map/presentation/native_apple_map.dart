@@ -1,6 +1,11 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+typedef NativeMapCoordinateTap = void Function(
+  double latitude,
+  double longitude,
+);
+
 class NativeAppleMapMarker {
   const NativeAppleMapMarker({
     required this.id,
@@ -48,17 +53,6 @@ class NativeAppleMapController {
         'longitude': longitude,
         'zoom': zoom,
       });
-
-  Future<Offset> getScreenCoordinate(double latitude, double longitude) async {
-    final value = await _channel.invokeMapMethod<String, dynamic>(
-      'getScreenCoordinate',
-      {'latitude': latitude, 'longitude': longitude},
-    );
-    return Offset(
-      (value?['x'] as num?)?.toDouble() ?? 0,
-      (value?['y'] as num?)?.toDouble() ?? 0,
-    );
-  }
 }
 
 class NativeAppleMap extends StatefulWidget {
@@ -66,12 +60,16 @@ class NativeAppleMap extends StatefulWidget {
     required this.markers,
     required this.onMapCreated,
     required this.onMarkerTap,
+    required this.onMapTap,
+    this.onCoordinateTap,
     super.key,
   });
 
   final List<NativeAppleMapMarker> markers;
   final ValueChanged<NativeAppleMapController> onMapCreated;
   final ValueChanged<String> onMarkerTap;
+  final VoidCallback onMapTap;
+  final NativeMapCoordinateTap? onCoordinateTap;
 
   @override
   State<NativeAppleMap> createState() => _NativeAppleMapState();
@@ -107,6 +105,13 @@ class _NativeAppleMapState extends State<NativeAppleMap> {
           channel.setMethodCallHandler((call) async {
             if (call.method == 'markerTapped') {
               widget.onMarkerTap(call.arguments as String);
+            } else if (call.method == 'mapTapped') {
+              widget.onMapTap();
+              final value = Map<dynamic, dynamic>.from(call.arguments as Map);
+              widget.onCoordinateTap?.call(
+                (value['latitude'] as num).toDouble(),
+                (value['longitude'] as num).toDouble(),
+              );
             }
           });
           widget.onMapCreated(NativeAppleMapController(channel));

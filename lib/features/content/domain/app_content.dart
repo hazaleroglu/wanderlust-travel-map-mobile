@@ -1,0 +1,326 @@
+import 'package:intl/intl.dart';
+
+class AppContent {
+  const AppContent({
+    required this.entries,
+    this.version = 'fallback',
+    this.locale = 'tr-TR',
+  });
+
+  final Map<String, String> entries;
+  final String version;
+  final String locale;
+
+  factory AppContent.fromRemote({
+    required Map<String, dynamic> entries,
+    required String version,
+    String locale = 'tr-TR',
+  }) {
+    final validated = <String, String>{};
+    for (final entry in entries.entries) {
+      final value = entry.value;
+      if (!RegExp(r'^[a-z][a-zA-Z0-9_.-]{1,119}$').hasMatch(entry.key) ||
+          value is! String ||
+          value.trim().isEmpty ||
+          value.length > 500) {
+        continue;
+      }
+      final braces =
+          RegExp('[{}]').allMatches(value).map((match) => match[0]).join();
+      if (braces.replaceAll('{}', '').isNotEmpty) continue;
+      validated[entry.key] = value.trim();
+    }
+    return AppContent(entries: validated, version: version, locale: locale);
+  }
+
+  String text(String key) => entries[key] ?? fallback.entries[key] ?? key;
+
+  String format(String key, Map<String, Object> values) {
+    var result = text(key);
+    for (final entry in values.entries) {
+      result = result.replaceAll('{${entry.key}}', entry.value.toString());
+    }
+    return result;
+  }
+
+  String plural(String key, num count) {
+    final selected = Intl.plural(
+      count,
+      one: text('$key.one'),
+      other: text('$key.other'),
+      locale: locale,
+    );
+    return selected.replaceAll('{count}', number(count));
+  }
+
+  String number(num value, {int decimalDigits = 0}) {
+    final formatter = NumberFormat.decimalPattern(locale)
+      ..minimumFractionDigits = decimalDigits
+      ..maximumFractionDigits = decimalDigits;
+    return formatter.format(value);
+  }
+
+  static const fallback = AppContent(
+    entries: {
+      'onboarding.page1.title': 'Dünyayı keşfet,\nanılarını biriktir',
+      'onboarding.page1.subtitle': 'Yeni yerler, yeni hikâyeler, daha sen.',
+      'onboarding.page2.title': 'Keşfetmeye değer\nyerleri bul',
+      'onboarding.page2.subtitle': 'Binlerce noktayı tek haritada keşfet.',
+      'onboarding.page3.title': 'Rotanı planla,\nhikâyeni oluştur',
+      'onboarding.page3.subtitle': 'Favorilerini kaydet, gezdiklerini hatırla.',
+      'onboarding.continue': 'Devam et',
+      'onboarding.start': 'Keşfetmeye başla',
+      'onboarding.login': 'Zaten hesabım var',
+      'auth.login.title': 'Tekrar hoş geldin',
+      'auth.login.subtitle': 'Keşfetmek her zaman güzel.',
+      'auth.register.title': 'Yolculuğun burada başlıyor',
+      'auth.register.subtitle': 'Keşfet, planla, anılarını biriktir.',
+      'auth.avatar.add': 'Profil fotoğrafı ekle (isteğe bağlı)',
+      'auth.avatar.change': 'Profil fotoğrafını değiştir',
+      'auth.name.label': 'Ad soyad',
+      'auth.email.label': 'E-posta adresi',
+      'auth.password.label': 'Şifre',
+      'auth.password.createLabel': 'Şifre oluştur',
+      'auth.forgotPassword': 'Şifremi unuttum?',
+      'auth.forgot.title': 'Şifreni yenile',
+      'auth.forgot.subtitle':
+          'E-posta adresine 6 haneli doğrulama kodu gönderelim.',
+      'auth.forgot.sendCode': 'Kodu gönder',
+      'auth.forgot.error':
+          'Kod gönderilemedi. Bağlantını kontrol edip tekrar dene.',
+      'auth.reset.title': 'Yeni şifre oluştur',
+      'auth.reset.subtitle': 'E-postana gönderilen kodu ve yeni şifreni gir.',
+      'auth.reset.code': 'Doğrulama kodu',
+      'auth.reset.newPassword': 'Yeni şifre',
+      'auth.reset.action': 'Şifreyi yenile',
+      'auth.reset.resend': 'Kodu tekrar gönder',
+      'auth.reset.success': 'Şifren yenilendi. Şimdi giriş yapabilirsin.',
+      'auth.reset.error': 'Kod geçersiz veya süresi dolmuş.',
+      'auth.reset.codeValidation': '6 haneli kodu girin.',
+      'auth.reset.passwordValidation':
+          'En az 8 karakter, büyük/küçük harf ve rakam kullanın.',
+      'auth.reset.devCode': 'Geliştirme kodu: {code}',
+      'auth.login.action': 'Giriş yap',
+      'auth.register.action': 'Hesap oluştur',
+      'auth.switchToLogin': 'Zaten hesabın var mı? Giriş yap',
+      'auth.marketingConsent':
+          'Seyahat ipuçları ve ilham veren hikâyeleri almak istiyorum.',
+      'routes.title': 'Akıllı Rotalar',
+      'routes.subtitle': 'Bulunduğun yere göre gününü planla.',
+      'routes.recommendations.title': 'Sana özel rota önerileri',
+      'routes.recommendations.subtitle':
+          'Yakınlık, tahmini ziyaret süresi ve tema uyumuna göre oluşturuldu.',
+      'routes.generatedSubtitle': '{start} çevresinde {description}',
+      'routes.start.label': 'BAŞLANGIÇ NOKTASI',
+      'routes.currentLocation': 'Konumum',
+      'routes.choosePlace': 'Yer Seç',
+      'routes.chooseMap': 'Haritadan Seç',
+      'navigation.explore': 'Keşfet',
+      'navigation.routes': 'Rotalar',
+      'navigation.collection': 'Koleksiyonum',
+      'navigation.profile': 'Profil',
+      'common.cancel': 'Vazgeç',
+      'error.generic': 'İşlem tamamlanamadı. Lütfen tekrar deneyin.',
+      'error.networkUnavailable':
+          'Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edin.',
+      'error.sessionExpired': 'Oturumun sona erdi. Lütfen tekrar giriş yap.',
+      'error.notFound': 'Aradığın içerik bulunamadı.',
+      'error.server':
+          'Sunucuda bir sorun oluştu. Lütfen daha sonra tekrar dene.',
+      'map.searchHint': 'Yer ara... Örn: Eyfel Kulesi',
+      'map.clearSearch': 'Aramayı temizle',
+      'map.filters': 'Filtreler',
+      'map.all': 'Tümü',
+      'map.favorites': 'Favoriler',
+      'map.visited': 'Gezdiklerim',
+      'map.findLocation': 'Konumumu bul',
+      'map.reset': 'Haritayı sıfırla',
+      'map.reload': 'Yerleri tekrar yükle',
+      'map.unsupported': 'Harita yalnızca Android ve iOS’ta kullanılabilir.',
+      'map.clearAll': 'Tümünü temizle',
+      'map.category': 'Kategori',
+      'map.favoritesOnly': 'Sadece favoriler',
+      'map.visitedOnly': 'Ziyaret ettiklerim',
+      'map.showResults': 'Sonuçları Göster',
+      'map.locationServicesDisabled': 'Konum servisleri kapalı.',
+      'map.openSettings': 'Ayarları aç',
+      'map.permissionPermanentlyDenied': 'Konum izni kalıcı olarak kapatılmış.',
+      'map.openAppSettings': 'Uygulama ayarları',
+      'map.permissionDenied': 'Konum izni verilmedi.',
+      'map.locationUnavailable': 'Konumuna şu anda ulaşılamadı.',
+      'map.myAccount': 'Hesabım',
+      'map.openProfile': 'Profil sayfasını aç',
+      'collection.title': 'Koleksiyonum',
+      'collection.subtitle': 'Keşfettiğin yerler, bir ömür seninle.',
+      'collection.favorites': 'Favoriler',
+      'collection.visited': 'Ziyaret Edilenler',
+      'collection.loadError': 'Koleksiyon yüklenemedi',
+      'collection.loadErrorMessage': 'Bağlantını kontrol edip tekrar dene.',
+      'collection.emptyVisited': 'Henüz ziyaret eklemedin',
+      'collection.emptyFavorites': 'Favorilerin burada birikecek',
+      'collection.emptyMessage':
+          'Haritadaki yerleri açarak durumunu tek dokunuşla güncelleyebilirsin.',
+      'profile.title': 'Profil',
+      'profile.subtitle': 'Hikayelerin burada birikir.',
+      'profile.passport': 'SEYAHAT PASAPORTUM',
+      'profile.defaultName': 'Gezgin',
+      'profile.level': 'Gezgin Kaşif · Seviye {level}',
+      'profile.country': 'Ülke',
+      'profile.city': 'Şehir',
+      'profile.place': 'Yer',
+      'profile.achievements': 'Başarılar',
+      'profile.achievement.firstRoute': 'İlk Rota',
+      'profile.achievement.historyExplorer': 'Tarih Kaşifi',
+      'profile.achievement.fiveCountries': '5 Ülke',
+      'profile.accountInfo': 'Hesap Bilgileri',
+      'profile.notifications': 'Bildirimler',
+      'profile.notificationsDescription':
+          'Rota ve gezi planı hatırlatıcılarını yönet.',
+      'profile.enabled': 'Açık',
+      'profile.disabled': 'Kapalı',
+      'profile.privacy': 'Gizlilik ve Güvenlik',
+      'profile.privacyDescription':
+          'Hesabın ve seyahat verilerin güvenli bağlantı üzerinden saklanır.',
+      'profile.deleteAccount': 'Hesabımı Sil',
+      'profile.deleteAccountTitle': 'Hesabın kalıcı olarak silinsin mi?',
+      'profile.deleteAccountMessage':
+          'Favorilerin, gezdiğin yerler, gezi planın ve profilin geri alınamaz biçimde silinecek.',
+      'profile.mapPreferences': 'Harita Tercihleri',
+      'profile.languageRegion': 'Dil ve Bölge',
+      'profile.languageValue': 'Türkçe',
+      'profile.languageDescription':
+          'Şu anda desteklenen uygulama dili Türkçe.',
+      'language.turkish': 'Türkçe',
+      'language.english': 'İngilizce',
+      'profile.theme': 'Tema',
+      'profile.themeValue': 'Koyu Tema',
+      'profile.theme.system': 'Sistem ayarı',
+      'profile.theme.light': 'Açık tema',
+      'profile.theme.dark': 'Koyu tema',
+      'profile.logout': 'Çıkış Yap',
+      'profile.comingSoon': 'Bu ayar yakında kullanılabilir olacak.',
+      'profile.photoPickerError':
+          'Fotoğraf seçici açılamadı. Uygulamayı tamamen kapatıp yeniden açın.',
+      'profile.photoTooLarge': 'Fotoğraf en fazla 5 MB olabilir.',
+      'profile.photoUpdated': 'Profil fotoğrafı güncellendi.',
+      'profile.photoUploadError': 'Fotoğraf yüklenemedi: {error}',
+      'profile.email': 'E-posta',
+      'profile.logoutTitle': 'Çıkış yapılsın mı?',
+      'profile.logoutMessage': 'Bu cihazdaki oturumun kapatılacak.',
+      'profile.changePhoto': 'Profil fotoğrafını değiştir',
+      'place.visited': 'Ziyaret edildi',
+      'place.favorite': 'Favori',
+      'place.experience': 'Özel deneyim',
+      'place.travelerTip': 'Gezgin ipucu',
+      'place.markVisited': 'Ziyaret Ettim',
+      'place.addToRoute': 'Rotaya Ekle',
+      'place.removeFromRoute': 'Rotadan Çıkar',
+      'place.removedFromRoute': '{name} gezi planından çıkarıldı.',
+      'place.routeReady':
+          '{name} rotaya eklenmeye hazır. Rotalar sekmesinden rotanı seçebilirsin.',
+      'place.share': '{name}, {city} — Wanderlust ile keşfet!',
+      'routes.loadError': 'Rotalar oluşturulamadı',
+      'routes.myPlan.title': 'Gezi Planım',
+      'routes.myPlan.subtitle':
+          'Günlerini oluştur, duraklarını sırala ve birlikte navigasyonda aç.',
+      'routes.myPlan.empty': 'Henüz planına eklenmiş bir yer yok.',
+      'routes.myPlan.emptyDay': 'Bu güne henüz bir durak eklenmedi.',
+      'routes.myPlan.remove': 'Plandan çıkar',
+      'routes.myPlan.addDay': 'Yeni gün ekle',
+      'routes.myPlan.dayName': '{day}. Gün',
+      'routes.myPlan.addPlace': 'Bu güne yer ekle',
+      'routes.myPlan.deleteDay': 'Günü sil',
+      'routes.myPlan.moveToDay': 'Başka güne taşı',
+      'routes.myPlan.navigateDay': 'Günün rotasını aç',
+      'routes.tab.routes': 'Rota Önerileri',
+      'routes.tab.plan': 'Gezi Planım',
+      'routes.emptyTitle': 'Bu bölgede rota bulunamadı',
+      'routes.emptyMessage': 'Başka bir başlangıç noktası seçmeyi deneyin.',
+      'routes.noStartTitle': 'Başlangıç noktası seçilmedi',
+      'routes.noStartMessage':
+          'Konumunu kullanabilir, bir yer seçebilir veya haritadan işaretleyebilirsin.',
+      'routes.locationServicesDisabled': 'Konum servisleri kapalı.',
+      'routes.permissionDenied': 'Konum izni verilmedi.',
+      'routes.currentLocationName': 'Bulunduğum Konum',
+      'routes.mapPicker.noSelection':
+          'Başlangıç için haritada bir noktaya dokun.',
+      'routes.smartInfo':
+          'Akıllı öneri motoru en yakın durakları, gezi sürelerini ve yol mesafesini dengeleyerek günübirlik rotalar hazırlar.',
+      'routes.stopCount': '{count} durak',
+      'routes.stopCount.one': '{count} durak',
+      'routes.stopCount.other': '{count} durak',
+      'routes.hours': '{hours} saat',
+      'routes.visitHours': '{hours} saat gezi',
+      'routes.distanceKm': '{distance} km',
+      'routes.approxDistanceKm': '~{distance} km',
+      'routes.flow': 'Rota akışı',
+      'routes.startSubtitle': 'Rotanın başlangıç noktası',
+      'routes.openMap': 'Rotayı Haritada Aç',
+      'routes.addAllToPlan': 'Tüm Durakları Planıma Ekle',
+      'routes.addedAllToPlan': '{count} durak gezi planına eklendi.',
+      'routes.addedAllToPlan.one': '{count} durak gezi planına eklendi.',
+      'routes.addedAllToPlan.other': '{count} durak gezi planına eklendi.',
+      'routes.mapOpenError': 'Harita uygulaması açılamadı.',
+      'routes.picker.title': 'Başlangıç yeri seç',
+      'routes.picker.searchHint': 'Yer veya şehir ara',
+      'routes.mapPicker.title': 'Başlangıç Noktasını Seç',
+      'routes.mapPicker.instruction':
+          'Başlangıç yapmak istediğin noktaya dokun.',
+      'routes.mapPicker.selectedName': 'Haritada Seçilen Nokta',
+      'routes.mapPicker.usePoint': 'Bu Noktayı Kullan',
+      'routes.mapPicker.markerTitle': 'Başlangıç Noktası',
+      'routes.mapPicker.markerSubtitle': 'Akıllı rotalar buradan başlayacak',
+      'routes.mapPicker.unsupported': 'Harita bu platformda kullanılamıyor.',
+      'routes.defaultStartName': 'Fethiye Merkez',
+      'routes.template.nearby.title': 'Yakın Çevre Öne Çıkanlar',
+      'routes.template.nearby.description':
+          'En yakın ve farklı türdeki popüler keşif noktaları',
+      'routes.template.history.title': 'Tarih & Antik Kent Rotası',
+      'routes.template.history.description':
+          'Yakındaki tarihi uygarlıklar, müzeler ve kalıntılar',
+      'routes.template.sea.title': 'Deniz & Plaj Kaçamağı',
+      'routes.template.sea.description':
+          'Yakındaki koylar, plajlar ve mavi yolculuk durakları',
+      'routes.template.nature.title': 'Doğa & Şelale Rotası',
+      'routes.template.nature.description':
+          'Dağlar, göller, yürüyüşler ve doğa manzaraları',
+      'routes.template.culture.title': 'Kale & Kültür Gezisi',
+      'routes.template.culture.description':
+          'Kaleler, saraylar, ibadet yapıları ve şehir kültürü',
+      'routes.template.adventure.title': 'Macera Rotası',
+      'routes.template.adventure.description':
+          'Adrenalin, spor ve sıra dışı deneyim durakları',
+      'auth.validation.name': 'En az 2 karakter girin.',
+      'auth.validation.email': 'Geçerli bir e-posta girin.',
+      'auth.validation.passwordRequired': 'Şifrenizi girin.',
+      'auth.validation.passwordLength': 'Şifre en az 8 karakter olmalı.',
+      'auth.validation.passwordUppercase': 'En az bir büyük harf kullanın.',
+      'auth.validation.passwordLowercase': 'En az bir küçük harf kullanın.',
+      'auth.validation.passwordNumber': 'En az bir rakam kullanın.',
+      'auth.passwordResetSoon':
+          'Şifre yenileme bağlantısı yakında e-postana gönderilebilecek.',
+      'auth.photoPickerError':
+          'Fotoğraf seçici açılamadı. Uygulamayı tamamen kapatıp yeniden açın.',
+      'auth.photoTooLarge': 'Profil fotoğrafı en fazla 5 MB olabilir.',
+      'auth.passwordStrong': 'Güçlü şifre',
+      'auth.passwordHint': 'En az 8 karakter, büyük-küçük harf ve rakam',
+      'category.ancient': 'Tarihi',
+      'category.beach': 'Deniz & Plaj',
+      'category.nature': 'Doğal',
+      'category.mosque': 'Dini',
+      'category.castle': 'Kale & Saray',
+      'category.waterfall': 'Su & Göl',
+      'category.museum': 'Müze',
+      'category.city': 'Tarihi Şehir',
+      'category.surf': 'Sörf & Kitesurf',
+      'category.paragliding': 'Yamaç Paraşütü',
+      'category.balloon': 'Balon Seyri',
+      'category.safari': 'Jeep & ATV Safari',
+      'category.rafting': 'Rafting & Kano',
+      'category.diving': 'Dalış & Su Altı',
+      'category.boat': 'Tekne & Mavi Tur',
+      'category.trekking': 'Trekking & Yürüyüş',
+      'category.adventure': 'Diğer Macera',
+    },
+  );
+}
