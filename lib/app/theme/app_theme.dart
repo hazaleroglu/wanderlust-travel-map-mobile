@@ -18,6 +18,98 @@ abstract final class AppColors {
   static const border = Color(0x1A94A3B8);
 }
 
+/// The product-wide type scale. UI text must use one of these semantic roles
+/// instead of introducing screen-specific font sizes or weights.
+abstract final class AppTypography {
+  static const hero = TextStyle(
+    fontSize: 32,
+    height: 1.08,
+    fontWeight: FontWeight.w900,
+    letterSpacing: -.6,
+  );
+  static const display = TextStyle(
+    fontSize: 28,
+    height: 1.1,
+    fontWeight: FontWeight.w900,
+    letterSpacing: -.45,
+  );
+  static const screenTitle = TextStyle(
+    fontSize: 24,
+    height: 1.15,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -.3,
+  );
+  static const sectionTitle = TextStyle(
+    fontSize: 20,
+    height: 1.2,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -.2,
+  );
+  static const cardTitle = TextStyle(
+    fontSize: 16,
+    height: 1.25,
+    fontWeight: FontWeight.w800,
+  );
+  static const bodyLarge = TextStyle(
+    fontSize: 16,
+    height: 1.45,
+    fontWeight: FontWeight.w400,
+  );
+  static const body = TextStyle(
+    fontSize: 14,
+    height: 1.4,
+    fontWeight: FontWeight.w400,
+  );
+  static const bodyStrong = TextStyle(
+    fontSize: 14,
+    height: 1.4,
+    fontWeight: FontWeight.w700,
+  );
+  static const supporting = TextStyle(
+    fontSize: 12,
+    height: 1.35,
+    fontWeight: FontWeight.w400,
+  );
+  static const label = TextStyle(
+    fontSize: 12,
+    height: 1.2,
+    fontWeight: FontWeight.w700,
+  );
+  static const labelStrong = TextStyle(
+    fontSize: 12,
+    height: 1.2,
+    fontWeight: FontWeight.w800,
+  );
+  static const caption = TextStyle(
+    fontSize: 10,
+    height: 1.2,
+    fontWeight: FontWeight.w700,
+  );
+  static const button = TextStyle(
+    fontSize: 14,
+    height: 1.2,
+    fontWeight: FontWeight.w800,
+  );
+  static const emojiMedium = TextStyle(fontSize: 24);
+  static const emojiLarge = TextStyle(fontSize: 40);
+  static const emojiHero = TextStyle(fontSize: 80);
+
+  static TextTheme textTheme(Color primary, Color secondary) => TextTheme(
+        displayLarge: hero.copyWith(color: primary),
+        displayMedium: display.copyWith(color: primary),
+        headlineLarge: screenTitle.copyWith(color: primary),
+        headlineMedium: sectionTitle.copyWith(color: primary),
+        titleLarge: sectionTitle.copyWith(color: primary),
+        titleMedium: cardTitle.copyWith(color: primary),
+        bodyLarge: bodyLarge.copyWith(color: primary),
+        bodyMedium: body.copyWith(color: primary),
+        bodySmall: supporting.copyWith(color: secondary),
+        labelLarge: button.copyWith(color: primary),
+        labelMedium: label.copyWith(color: secondary),
+        labelSmall: caption.copyWith(color: secondary),
+      );
+}
+
 abstract final class AppTheme {
   static const _seed = AppColors.primary;
 
@@ -39,6 +131,10 @@ abstract final class AppTheme {
       scaffoldBackgroundColor: const Color(0xFFF2F7FA),
       useMaterial3: true,
       fontFamily: 'Inter',
+      textTheme: AppTypography.textTheme(
+        const Color(0xFF102033),
+        const Color(0xFF526579),
+      ),
       dividerColor: scheme.outline,
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: const Color(0xFFFDFEFF),
@@ -59,7 +155,7 @@ abstract final class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
-          textStyle: const TextStyle(fontWeight: FontWeight.w800),
+          textStyle: AppTypography.button,
         ),
       ),
       cardTheme: CardThemeData(
@@ -133,10 +229,10 @@ abstract final class AppTheme {
       scaffoldBackgroundColor: AppColors.background,
       useMaterial3: true,
       fontFamily: 'Inter',
-      textTheme: ThemeData.dark().textTheme.apply(
-            bodyColor: AppColors.textPrimary,
-            displayColor: AppColors.textPrimary,
-          ),
+      textTheme: AppTypography.textTheme(
+        AppColors.textPrimary,
+        AppColors.textSecondary,
+      ),
       dividerColor: AppColors.border,
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: AppColors.surface.withValues(alpha: .94),
@@ -175,7 +271,7 @@ abstract final class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
-          textStyle: const TextStyle(fontWeight: FontWeight.w800),
+          textStyle: AppTypography.button,
         ),
       ),
       snackBarTheme: const SnackBarThemeData(

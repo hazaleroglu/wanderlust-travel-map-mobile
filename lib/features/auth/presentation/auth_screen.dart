@@ -178,12 +178,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                 _register
                                     ? content.text('auth.register.title')
                                     : content.text('auth.login.title'),
-                                style: const TextStyle(
+                                style: AppTypography.display.copyWith(
                                   color: AppColors.textPrimary,
-                                  fontSize: 29,
-                                  height: 1.05,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: -.6,
                                 ),
                               ),
                               const SizedBox(height: 7),
@@ -191,9 +187,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                 _register
                                     ? content.text('auth.register.subtitle')
                                     : content.text('auth.login.subtitle'),
-                                style: const TextStyle(
+                                style: AppTypography.bodyLarge.copyWith(
                                   color: AppColors.textSecondary,
-                                  fontSize: 15,
                                 ),
                               ),
                               const SizedBox(height: 23),
@@ -360,10 +355,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                   activeColor: AppColors.cyan,
                                   title: Text(
                                     content.text('auth.marketingConsent'),
-                                    style: const TextStyle(
+                                    style: AppTypography.caption.copyWith(
                                       color: AppColors.textSecondary,
-                                      fontSize: 11,
-                                      height: 1.3,
                                     ),
                                   ),
                                 ),
@@ -562,10 +555,9 @@ class _AuthFieldLabel extends StatelessWidget {
         ),
         child: Text(
           text,
-          style: TextStyle(
+          style: (floated ? AppTypography.cardTitle : AppTypography.bodyLarge)
+              .copyWith(
             color: floated ? Colors.white : AppColors.textMuted,
-            fontSize: 16,
-            fontWeight: floated ? FontWeight.w800 : FontWeight.w500,
           ),
         ),
       );
@@ -611,10 +603,8 @@ class _PasswordStrength extends StatelessWidget {
         const SizedBox(height: 8),
         Text(
           strength == 3 ? strongLabel : hintLabel,
-          style: TextStyle(
+          style: AppTypography.caption.copyWith(
             color: strength == 3 ? AppColors.green : AppColors.textMuted,
-            fontSize: 10,
-            fontWeight: FontWeight.w700,
           ),
         ),
       ],

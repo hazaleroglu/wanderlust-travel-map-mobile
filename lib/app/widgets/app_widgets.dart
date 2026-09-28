@@ -125,19 +125,13 @@ class AppPageHeader extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
-                    fontSize: 34,
-                    height: 1,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: -1.2,
-                  ),
+                  style: AppTypography.hero,
                 ),
                 const SizedBox(height: 7),
                 Text(
                   subtitle,
-                  style: TextStyle(
+                  style: AppTypography.bodyLarge.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    fontSize: 16,
                   ),
                 ),
               ],
@@ -216,16 +210,14 @@ class EmptyState extends StatelessWidget {
               Text(
                 title,
                 textAlign: TextAlign.center,
-                style:
-                    const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+                style: AppTypography.sectionTitle,
               ),
               const SizedBox(height: 8),
               Text(
                 message,
                 textAlign: TextAlign.center,
-                style: TextStyle(
+                style: AppTypography.body.copyWith(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  height: 1.45,
                 ),
               ),
             ],

@@ -79,9 +79,8 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                       children: [
                         TextField(
                           controller: _searchController,
-                          style: TextStyle(
+                          style: AppTypography.body.copyWith(
                             color: Theme.of(context).colorScheme.onSurface,
-                            fontSize: 14,
                           ),
                           decoration: InputDecoration(
                             hintText: content.text('map.searchHint'),
@@ -490,10 +489,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                         Expanded(
                           child: Text(
                             content.text('map.filters'),
-                            style: const TextStyle(
-                              fontSize: 25,
-                              fontWeight: FontWeight.w900,
-                            ),
+                            style: AppTypography.screenTitle,
                           ),
                         ),
                         TextButton(
@@ -505,7 +501,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                     const SizedBox(height: 16),
                     Text(
                       content.text('map.category'),
-                      style: const TextStyle(fontWeight: FontWeight.w800),
+                      style: AppTypography.cardTitle,
                     ),
                     const SizedBox(height: 10),
                     Wrap(
@@ -672,11 +668,8 @@ class _WelcomeHeader extends ConsumerWidget {
               child: Text(
                 content.format('map.welcome', {'name': name}),
                 maxLines: 1,
-                style: TextStyle(
+                style: AppTypography.sectionTitle.copyWith(
                   color: isDark ? Colors.white : AppColors.cyan,
-                  fontSize: 19,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -.25,
                   shadows: isDark
                       ? const [
                           Shadow(
@@ -795,11 +788,8 @@ class _PlacePreviewCard extends ConsumerWidget {
                       place.name,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
+                      style: AppTypography.cardTitle.copyWith(
                         color: Theme.of(context).colorScheme.onSurface,
-                        fontSize: 15,
-                        height: 1.1,
-                        fontWeight: FontWeight.w800,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -807,9 +797,8 @@ class _PlacePreviewCard extends ConsumerWidget {
                       '${place.city} · ${place.countryCode}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
+                      style: AppTypography.supporting.copyWith(
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        fontSize: 11,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -826,10 +815,8 @@ class _PlacePreviewCard extends ConsumerWidget {
                         '${place.category.emoji}  ${place.category.label(content)}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
+                        style: AppTypography.caption.copyWith(
                           color: accent,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w800,
                         ),
                       ),
                     ),
@@ -883,7 +870,7 @@ class _PreviewFallback extends StatelessWidget {
         child: Center(
           child: Text(
             place.category.emoji,
-            style: const TextStyle(fontSize: 36),
+            style: AppTypography.emojiLarge,
           ),
         ),
       );
@@ -950,12 +937,10 @@ class _QuickChip extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
               child: Text(
                 '$icon $label',
-                style: TextStyle(
+                style: AppTypography.label.copyWith(
                   color: selected
                       ? Theme.of(context).colorScheme.primary
                       : Theme.of(context).colorScheme.onSurfaceVariant,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),
@@ -1007,10 +992,8 @@ class _CategoryChip extends StatelessWidget {
                 const SizedBox(width: 5),
                 Text(
                   label,
-                  style: TextStyle(
+                  style: AppTypography.caption.copyWith(
                     color: Theme.of(context).colorScheme.onSurface,
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ],

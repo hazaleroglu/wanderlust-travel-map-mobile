@@ -140,7 +140,7 @@ class _PlaceCard extends ConsumerWidget {
                       child: Center(
                         child: Text(
                           place.category.emoji,
-                          style: const TextStyle(fontSize: 42),
+                          style: AppTypography.emojiLarge,
                         ),
                       ),
                     )
@@ -153,7 +153,7 @@ class _PlaceCard extends ConsumerWidget {
                       errorWidget: (_, __, ___) => Center(
                         child: Text(
                           place.category.emoji,
-                          style: const TextStyle(fontSize: 40),
+                          style: AppTypography.emojiLarge,
                         ),
                       ),
                     ),
@@ -167,25 +167,22 @@ class _PlaceCard extends ConsumerWidget {
                     place.name,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w800),
+                    style: AppTypography.cardTitle,
                   ),
                   const SizedBox(height: 5),
                   Text(
                     place.city,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: AppTypography.supporting.copyWith(
                       color: AppColors.textSecondary,
-                      fontSize: 12,
                     ),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     '${place.category.emoji}  ${place.category.label(content)}',
-                    style: TextStyle(
+                    style: AppTypography.label.copyWith(
                       color: Color(place.category.colorValue),
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ],

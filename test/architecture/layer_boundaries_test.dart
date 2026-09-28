@@ -28,4 +28,31 @@ void main() {
       reason: 'Domain/application katmanları dış katmanlara bağımlı olmamalı.',
     );
   });
+
+  test('screens use the shared typography scale', () {
+    final violations = <String>[];
+    final features = Directory('lib/features');
+
+    for (final entity in features.listSync(recursive: true)) {
+      if (entity is! File || !entity.path.endsWith('.dart')) continue;
+      if (!entity.path.contains('/presentation/')) continue;
+      // Marker labels are drawn into bitmap canvases and intentionally use
+      // pixel dimensions rather than the responsive UI type scale.
+      if (entity.path.endsWith('marker_icon_factory.dart')) continue;
+
+      final lines = entity.readAsLinesSync();
+      for (var index = 0; index < lines.length; index++) {
+        if (lines[index].contains('fontSize:') ||
+            lines[index].contains('fontWeight:')) {
+          violations.add('${entity.path}:${index + 1}');
+        }
+      }
+    }
+
+    expect(
+      violations,
+      isEmpty,
+      reason: 'Ekran tipografisi AppTypography rolleri üzerinden gelmeli.',
+    );
+  });
 }

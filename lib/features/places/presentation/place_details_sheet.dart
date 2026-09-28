@@ -134,12 +134,7 @@ class _PlaceDetailsSheet extends ConsumerWidget {
                 children: [
                   Text(
                     place.name,
-                    style: const TextStyle(
-                      fontSize: 29,
-                      height: 1.08,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: -.8,
-                    ),
+                    style: AppTypography.display,
                   ),
                   const SizedBox(height: 8),
                   Row(
@@ -152,7 +147,7 @@ class _PlaceDetailsSheet extends ConsumerWidget {
                       const SizedBox(width: 5),
                       Text(
                         '${place.city} · ${place.countryCode}',
-                        style: TextStyle(
+                        style: AppTypography.body.copyWith(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
@@ -194,10 +189,8 @@ class _PlaceDetailsSheet extends ConsumerWidget {
                   const SizedBox(height: 20),
                   Text(
                     place.description,
-                    style: TextStyle(
+                    style: AppTypography.bodyLarge.copyWith(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      fontSize: 15,
-                      height: 1.6,
                     ),
                   ),
                   if (place.tip?.isNotEmpty ?? false) ...[
@@ -303,7 +296,7 @@ class _HeroFallback extends StatelessWidget {
         child: Center(
           child: Text(
             place.category.emoji,
-            style: const TextStyle(fontSize: 80),
+            style: AppTypography.emojiHero,
           ),
         ),
       );
@@ -379,7 +372,7 @@ class _PlaceGalleryState extends State<_PlaceGallery> {
                     icon: const Icon(Icons.open_in_new_rounded, size: 13),
                     label: Text(
                       _credit(active),
-                      style: const TextStyle(fontSize: 10),
+                      style: AppTypography.caption,
                     ),
                   ),
                 ),
@@ -398,10 +391,8 @@ class _PlaceGalleryState extends State<_PlaceGallery> {
                       ),
                       child: Text(
                         '${_index + 1}/${images.length}',
-                        style: const TextStyle(
+                        style: AppTypography.label.copyWith(
                           color: Colors.white,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
@@ -463,10 +454,8 @@ class _Tag extends StatelessWidget {
         ),
         child: Text(
           '$icon  $label',
-          style: TextStyle(
+          style: AppTypography.labelStrong.copyWith(
             color: color,
-            fontSize: 12,
-            fontWeight: FontWeight.w800,
           ),
         ),
       );
@@ -503,14 +492,13 @@ class _InfoCard extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: TextStyle(color: color, fontWeight: FontWeight.w800),
+                    style: AppTypography.cardTitle.copyWith(color: color),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     body,
-                    style: TextStyle(
+                    style: AppTypography.body.copyWith(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      height: 1.4,
                     ),
                   ),
                 ],

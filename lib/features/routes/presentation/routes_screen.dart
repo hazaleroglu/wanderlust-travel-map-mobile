@@ -153,19 +153,15 @@ class _RoutesScreenState extends ConsumerState<RoutesScreen> {
                           const SizedBox(height: 24),
                           Text(
                             content.text('routes.recommendations.title'),
-                            style: const TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w900,
-                            ),
+                            style: AppTypography.sectionTitle,
                           ),
                           const SizedBox(height: 6),
                           Text(
                             content.text('routes.recommendations.subtitle'),
-                            style: TextStyle(
+                            style: AppTypography.body.copyWith(
                               color: Theme.of(context)
                                   .colorScheme
                                   .onSurfaceVariant,
-                              fontSize: 13,
                             ),
                           ),
                           const SizedBox(height: 14),
@@ -356,18 +352,14 @@ class _TripPlanTab extends ConsumerWidget {
                       children: [
                         Text(
                           content.text('routes.myPlan.title'),
-                          style: const TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w900,
-                          ),
+                          style: AppTypography.screenTitle,
                         ),
                         const SizedBox(height: 4),
                         Text(
                           content.text('routes.myPlan.subtitle'),
-                          style: TextStyle(
+                          style: AppTypography.body.copyWith(
                             color:
                                 Theme.of(context).colorScheme.onSurfaceVariant,
-                            fontSize: 13,
                           ),
                         ),
                       ],
@@ -548,10 +540,7 @@ class _PackingEntryCard extends ConsumerWidget {
               children: [
                 Text(
                   content.text('packing.title'),
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w900,
-                  ),
+                  style: AppTypography.cardTitle,
                 ),
                 const SizedBox(height: 4),
                 Text(
@@ -561,8 +550,7 @@ class _PackingEntryCard extends ConsumerWidget {
                           'packing.cardProgress',
                           {'done': completed, 'total': items.length},
                         ),
-                  style: TextStyle(
-                    fontSize: 12,
+                  style: AppTypography.supporting.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
@@ -611,10 +599,8 @@ class _StartLocationCard extends StatelessWidget {
           children: [
             Text(
               label,
-              style: const TextStyle(
+              style: AppTypography.label.copyWith(
                 color: AppColors.green,
-                fontSize: 11,
-                fontWeight: FontWeight.w900,
                 letterSpacing: 1.1,
               ),
             ),
@@ -650,19 +636,15 @@ class _StartLocationCard extends StatelessWidget {
                                 : start!.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w900,
-                        ),
+                        style: AppTypography.cardTitle,
                       ),
                       const SizedBox(height: 3),
                       Text(
                         start == null
                             ? noLocationMessage
                             : '${start!.latitude.toStringAsFixed(4)}, ${start!.longitude.toStringAsFixed(4)}',
-                        style: TextStyle(
+                        style: AppTypography.supporting.copyWith(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
-                          fontSize: 11,
                         ),
                       ),
                     ],
@@ -764,13 +746,12 @@ class _TripPlanTile extends StatelessWidget {
                       place.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w800),
+                      style: AppTypography.cardTitle,
                     ),
                     Text(
                       place.city,
-                      style: TextStyle(
+                      style: AppTypography.supporting.copyWith(
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        fontSize: 12,
                       ),
                     ),
                   ],
@@ -832,10 +813,8 @@ class _SmartInfoBanner extends StatelessWidget {
             Expanded(
               child: Text(
                 message,
-                style: TextStyle(
+                style: AppTypography.supporting.copyWith(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  fontSize: 12,
-                  height: 1.45,
                 ),
               ),
             ),
@@ -873,8 +852,7 @@ class _SmartRouteCard extends StatelessWidget {
                     color: Color(route.colorValue).withValues(alpha: .17),
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child:
-                      Text(route.emoji, style: const TextStyle(fontSize: 23)),
+                  child: Text(route.emoji, style: AppTypography.emojiMedium),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -883,20 +861,15 @@ class _SmartRouteCard extends StatelessWidget {
                     children: [
                       Text(
                         route.title,
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w900,
-                        ),
+                        style: AppTypography.cardTitle,
                       ),
                       const SizedBox(height: 5),
                       Text(
                         route.subtitle,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
+                        style: AppTypography.supporting.copyWith(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
-                          fontSize: 12,
-                          height: 1.35,
                         ),
                       ),
                     ],
@@ -960,7 +933,7 @@ class _MetaChip extends StatelessWidget {
           children: [
             Icon(icon, size: 14, color: AppColors.cyan),
             const SizedBox(width: 5),
-            Text(label, style: const TextStyle(fontSize: 11)),
+            Text(label, style: AppTypography.label),
           ],
         ),
       );
@@ -996,14 +969,11 @@ class SmartRouteDetailScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(route.emoji, style: const TextStyle(fontSize: 38)),
+                Text(route.emoji, style: AppTypography.emojiLarge),
                 const SizedBox(height: 18),
                 Text(
                   route.title,
-                  style: const TextStyle(
-                    fontSize: 25,
-                    fontWeight: FontWeight.w900,
-                  ),
+                  style: AppTypography.screenTitle,
                 ),
                 const SizedBox(height: 7),
                 Text(
@@ -1054,7 +1024,7 @@ class SmartRouteDetailScreen extends ConsumerWidget {
           const SizedBox(height: 24),
           Text(
             content.text('routes.flow'),
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
+            style: AppTypography.sectionTitle,
           ),
           const SizedBox(height: 14),
           _TimelineItem(
@@ -1151,10 +1121,8 @@ class _TimelineItem extends StatelessWidget {
                     backgroundColor: color,
                     child: Text(
                       '${index + 1}',
-                      style: const TextStyle(
+                      style: AppTypography.label.copyWith(
                         color: Colors.white,
-                        fontWeight: FontWeight.w900,
-                        fontSize: 12,
                       ),
                     ),
                   ),
@@ -1179,14 +1147,13 @@ class _TimelineItem extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        style: const TextStyle(fontWeight: FontWeight.w900),
+                        style: AppTypography.cardTitle,
                       ),
                       const SizedBox(height: 5),
                       Text(
                         subtitle,
-                        style: TextStyle(
+                        style: AppTypography.supporting.copyWith(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
-                          fontSize: 12,
                         ),
                       ),
                     ],
@@ -1242,10 +1209,7 @@ class _PlacePickerSheetState extends ConsumerState<_PlacePickerSheet> {
                 alignment: Alignment.centerLeft,
                 child: Text(
                   content.text('routes.picker.title'),
-                  style: const TextStyle(
-                    fontSize: 23,
-                    fontWeight: FontWeight.w900,
-                  ),
+                  style: AppTypography.screenTitle,
                 ),
               ),
             ),

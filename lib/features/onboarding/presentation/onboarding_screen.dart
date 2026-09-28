@@ -102,12 +102,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   Text(
                     pages[_page].title,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: AppTypography.hero.copyWith(
                       color: Colors.white,
-                      fontSize: 31,
-                      height: 1.08,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: -.7,
                       shadows: [
                         Shadow(color: Colors.black54, blurRadius: 12),
                       ],
@@ -117,10 +113,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   Text(
                     pages[_page].subtitle,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: AppTypography.bodyLarge.copyWith(
                       color: Color(0xFFE2E8F0),
-                      fontSize: 15,
-                      height: 1.35,
                       shadows: [Shadow(color: Colors.black87, blurRadius: 8)],
                     ),
                   ),

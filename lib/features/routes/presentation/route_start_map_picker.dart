@@ -56,9 +56,7 @@ class _RouteStartMapPickerState extends ConsumerState<RouteStartMapPicker> {
                       Expanded(
                         child: Text(
                           content.text('routes.mapPicker.instruction'),
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w800,
-                          ),
+                          style: AppTypography.cardTitle,
                         ),
                       ),
                     ],
@@ -70,9 +68,8 @@ class _RouteStartMapPickerState extends ConsumerState<RouteStartMapPicker> {
                       _latitude == null
                           ? content.text('routes.mapPicker.noSelection')
                           : '${_latitude!.toStringAsFixed(5)}, ${_longitude!.toStringAsFixed(5)}',
-                      style: const TextStyle(
+                      style: AppTypography.supporting.copyWith(
                         color: AppColors.textSecondary,
-                        fontSize: 12,
                       ),
                     ),
                   ),

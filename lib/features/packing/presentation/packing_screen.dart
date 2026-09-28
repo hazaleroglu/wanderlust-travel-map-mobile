@@ -35,7 +35,7 @@ class PackingChecklistScreen extends ConsumerWidget {
             children: [
               Text(
                 content.text('packing.subtitle'),
-                style: TextStyle(
+                style: AppTypography.body.copyWith(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
@@ -47,7 +47,7 @@ class PackingChecklistScreen extends ConsumerWidget {
                   children: [
                     Text(
                       content.text('packing.routeCategories'),
-                      style: const TextStyle(fontWeight: FontWeight.w800),
+                      style: AppTypography.cardTitle,
                     ),
                     const SizedBox(height: 10),
                     Wrap(
@@ -72,7 +72,7 @@ class PackingChecklistScreen extends ConsumerWidget {
                   Expanded(
                     child: Text(
                       content.text('packing.progress'),
-                      style: const TextStyle(fontWeight: FontWeight.w800),
+                      style: AppTypography.cardTitle,
                     ),
                   ),
                   Text(
@@ -122,8 +122,7 @@ class PackingChecklistScreen extends ConsumerWidget {
                             children: [
                               Text(
                                 _itemName(item, content),
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w700,
+                                style: AppTypography.bodyStrong.copyWith(
                                   decoration: item.completed
                                       ? TextDecoration.lineThrough
                                       : null,
@@ -132,8 +131,7 @@ class PackingChecklistScreen extends ConsumerWidget {
                               const SizedBox(height: 3),
                               Text(
                                 _itemTag(item, content),
-                                style: TextStyle(
-                                  fontSize: 11,
+                                style: AppTypography.label.copyWith(
                                   color: Theme.of(context)
                                       .colorScheme
                                       .onSurfaceVariant,

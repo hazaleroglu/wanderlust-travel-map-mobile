@@ -59,10 +59,8 @@ class ProfileScreen extends ConsumerWidget {
                       const SizedBox(width: 8),
                       Text(
                         content.text('profile.passport'),
-                        style: const TextStyle(
+                        style: AppTypography.label.copyWith(
                           color: AppColors.gold,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w900,
                           letterSpacing: 1.2,
                         ),
                       ),
@@ -86,10 +84,7 @@ class ProfileScreen extends ConsumerWidget {
                             Text(
                               user?.displayName ??
                                   content.text('profile.defaultName'),
-                              style: const TextStyle(
-                                fontSize: 22,
-                                fontWeight: FontWeight.w900,
-                              ),
+                              style: AppTypography.screenTitle,
                             ),
                             const SizedBox(height: 3),
                             Text(
@@ -151,10 +146,7 @@ class ProfileScreen extends ConsumerWidget {
                   const SizedBox(height: 20),
                   Text(
                     content.text('profile.achievements'),
-                    style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800,
-                    ),
+                    style: AppTypography.cardTitle,
                   ),
                   const SizedBox(height: 12),
                   Row(
@@ -329,8 +321,7 @@ class ProfileScreen extends ConsumerWidget {
             children: [
               Text(
                 content.text('profile.privacy'),
-                style:
-                    const TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
+                style: AppTypography.screenTitle,
               ),
               const SizedBox(height: 10),
               Text(
@@ -526,10 +517,7 @@ class ProfileScreen extends ConsumerWidget {
                   children: [
                     Text(
                       content.text('profile.accountInfo'),
-                      style: const TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w900,
-                      ),
+                      style: AppTypography.screenTitle,
                     ),
                     const SizedBox(height: 18),
                     Container(
@@ -557,19 +545,16 @@ class ProfileScreen extends ConsumerWidget {
                               const SizedBox(width: 8),
                               Text(
                                 content.text('profile.travelerIdentity'),
-                                style: const TextStyle(
+                                style: AppTypography.label.copyWith(
                                   color: AppColors.cyan,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w900,
                                   letterSpacing: 1.5,
                                 ),
                               ),
                               const Spacer(),
                               Text(
                                 'W·${level.toString().padLeft(2, '0')}',
-                                style: const TextStyle(
+                                style: AppTypography.label.copyWith(
                                   color: Colors.white54,
-                                  fontWeight: FontWeight.w800,
                                 ),
                               ),
                             ],
@@ -599,18 +584,16 @@ class ProfileScreen extends ConsumerWidget {
                                           : nameController.text.trim(),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
+                                      style:
+                                          AppTypography.sectionTitle.copyWith(
                                         color: Colors.white,
-                                        fontSize: 20,
-                                        fontWeight: FontWeight.w900,
                                       ),
                                     ),
                                     const SizedBox(height: 3),
                                     Text(
                                       content.text('profile.identityReady'),
-                                      style: const TextStyle(
+                                      style: AppTypography.supporting.copyWith(
                                         color: Color(0xFFB8CAD8),
-                                        fontSize: 12,
                                       ),
                                     ),
                                   ],
@@ -845,10 +828,8 @@ class _IdentityStat extends StatelessWidget {
           children: [
             Text(
               value,
-              style: const TextStyle(
+              style: AppTypography.cardTitle.copyWith(
                 color: Colors.white,
-                fontSize: 17,
-                fontWeight: FontWeight.w900,
               ),
             ),
             const SizedBox(height: 2),
@@ -856,10 +837,8 @@ class _IdentityStat extends StatelessWidget {
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: AppTypography.caption.copyWith(
                 color: Color(0xFF94A3B8),
-                fontSize: 10,
-                fontWeight: FontWeight.w700,
               ),
             ),
           ],
@@ -891,12 +870,13 @@ class _Stat extends StatelessWidget {
             const SizedBox(height: 5),
             Text(
               value,
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
+              style: AppTypography.sectionTitle,
             ),
             Text(
               label,
-              style:
-                  const TextStyle(color: AppColors.textSecondary, fontSize: 11),
+              style: AppTypography.label.copyWith(
+                color: AppColors.textSecondary,
+              ),
             ),
           ],
         ),
@@ -927,8 +907,7 @@ class _Badge extends StatelessWidget {
               Text(
                 label,
                 textAlign: TextAlign.center,
-                style:
-                    const TextStyle(fontSize: 10, fontWeight: FontWeight.w700),
+                style: AppTypography.caption,
               ),
             ],
           ),
@@ -960,15 +939,14 @@ class _ProfileTile extends StatelessWidget {
               Expanded(
                 child: Text(
                   title,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
+                  style: AppTypography.bodyStrong,
                 ),
               ),
               if (value != null)
                 Text(
                   value!,
-                  style: TextStyle(
+                  style: AppTypography.supporting.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    fontSize: 12,
                   ),
                 ),
               const SizedBox(width: 4),
