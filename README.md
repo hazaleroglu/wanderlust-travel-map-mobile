@@ -2,15 +2,14 @@
 
 ## Backend bağlantısı
 
-Önce `wanderlust_backend` klasöründe servisleri başlatın:
+Uygulama debug ve release modlarında varsayılan olarak production API'yi kullanır:
 
 ```sh
-docker compose up -d
+https://api.wanderlusttravelguide.com/api/v1
 ```
 
-iOS Simulator varsayılan olarak `http://127.0.0.1:3000/api/v1`, Android Emulator
-ise `http://10.0.2.2:3000/api/v1` adresini kullanır. Normal Run yeterlidir. Adresi
-elle değiştirmek gerekirse:
+Yerel backend ile geliştirme yapmak için backend servislerini başlatın ve adresi
+özellikle belirtin:
 
 ```sh
 flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3000/api/v1

@@ -25,14 +25,14 @@ void main() {
       );
     });
 
-    test('keeps emulator localhost fallback for debug builds', () {
+    test('uses production API by default for debug builds', () {
       expect(
         resolveApiBaseUrl(
           configured: '',
           isRelease: false,
           isAndroid: true,
         ),
-        'http://10.0.2.2:3000/api/v1',
+        'https://api.wanderlusttravelguide.com/api/v1',
       );
     });
 

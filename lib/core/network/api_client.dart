@@ -212,10 +212,7 @@ String resolveApiBaseUrl({
 }) {
   final value = configured.trim();
   if (value.isEmpty) {
-    if (isRelease) return 'https://api.wanderlusttravelguide.com/api/v1';
-    return isAndroid
-        ? 'http://10.0.2.2:3000/api/v1'
-        : 'http://127.0.0.1:3000/api/v1';
+    return 'https://api.wanderlusttravelguide.com/api/v1';
   }
   final uri = Uri.tryParse(value);
   if (uri == null || !uri.hasAuthority || uri.host.isEmpty) {
