@@ -659,6 +659,7 @@ class _WelcomeHeader extends ConsumerWidget {
     final name = displayName == null || displayName.isEmpty
         ? content.text('profile.defaultName')
         : displayName;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 6, 14, 2),
       child: Row(
@@ -670,17 +671,19 @@ class _WelcomeHeader extends ConsumerWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                color: Theme.of(context).colorScheme.primary,
+                color: isDark ? Colors.white : AppColors.cyan,
                 fontSize: 22,
                 fontWeight: FontWeight.w900,
                 letterSpacing: -.4,
-                shadows: const [
-                  Shadow(
-                    color: Color(0x99061525),
-                    blurRadius: 10,
-                    offset: Offset(0, 2),
-                  ),
-                ],
+                shadows: isDark
+                    ? const [
+                        Shadow(
+                          color: Color(0xB3061525),
+                          blurRadius: 10,
+                          offset: Offset(0, 2),
+                        ),
+                      ]
+                    : null,
               ),
             ),
           ),
@@ -1044,27 +1047,29 @@ class _MapShade extends StatelessWidget {
   const _MapShade();
 
   @override
-  Widget build(BuildContext context) => IgnorePointer(
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                Theme.of(context).brightness == Brightness.dark
-                    ? AppColors.background.withValues(alpha: .55)
-                    : Colors.white.withValues(alpha: .42),
-                Colors.transparent,
-                Colors.transparent,
-                Theme.of(context).brightness == Brightness.dark
-                    ? AppColors.background.withValues(alpha: .28)
-                    : Colors.white.withValues(alpha: .18),
-              ],
-              stops: const [0, .22, .72, 1],
-            ),
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final topColor = isDark ? AppColors.background : Colors.white;
+    final bottomColor = isDark ? AppColors.background : Colors.white;
+    return IgnorePointer(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              topColor.withValues(alpha: .96),
+              topColor.withValues(alpha: .72),
+              Colors.transparent,
+              Colors.transparent,
+              bottomColor.withValues(alpha: isDark ? .28 : .18),
+            ],
+            stops: const [0, .1, .28, .72, 1],
           ),
         ),
-      );
+      ),
+    );
+  }
 }
 
 class _LocationMessage implements Exception {
