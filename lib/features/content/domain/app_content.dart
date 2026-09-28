@@ -128,6 +128,7 @@ class AppContent {
       'error.server':
           'Sunucuda bir sorun oluştu. Lütfen daha sonra tekrar dene.',
       'map.searchHint': 'Yer ara... Örn: Eyfel Kulesi',
+      'map.welcome': 'Hoş geldin, {name}',
       'map.clearSearch': 'Aramayı temizle',
       'map.filters': 'Filtreler',
       'map.all': 'Tümü',

@@ -69,7 +69,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _BrandHeader(onAvatarTap: widget.onOpenProfile),
+                _WelcomeHeader(onAvatarTap: widget.onOpenProfile),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
                   child: _GlassPanel(
@@ -645,8 +645,8 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   }
 }
 
-class _BrandHeader extends ConsumerWidget {
-  const _BrandHeader({this.onAvatarTap});
+class _WelcomeHeader extends ConsumerWidget {
+  const _WelcomeHeader({this.onAvatarTap});
 
   final VoidCallback? onAvatarTap;
 
@@ -655,15 +655,36 @@ class _BrandHeader extends ConsumerWidget {
     final user = ref.watch(authControllerProvider).value;
     final avatarUrl = ref.watch(apiClientProvider).absoluteUrl(user?.avatarUrl);
     final content = ref.watch(appContentProvider).valueOrFallback;
+    final displayName = user?.displayName.trim();
+    final name = displayName == null || displayName.isEmpty
+        ? content.text('profile.defaultName')
+        : displayName;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 6, 14, 2),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          const WanderlustMark(size: 42),
-          const SizedBox(width: 10),
-          const WanderlustWordmark(height: 44),
-          const Spacer(),
+          Expanded(
+            child: Text(
+              content.format('map.welcome', {'name': name}),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.primary,
+                fontSize: 22,
+                fontWeight: FontWeight.w900,
+                letterSpacing: -.4,
+                shadows: const [
+                  Shadow(
+                    color: Color(0x99061525),
+                    blurRadius: 10,
+                    offset: Offset(0, 2),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
           Tooltip(
             message: content.text('map.myAccount'),
             child: Semantics(

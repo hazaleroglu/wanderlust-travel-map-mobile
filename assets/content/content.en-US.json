@@ -58,6 +58,7 @@
   "error.notFound": "The requested content couldn't be found.",
   "error.server": "The server encountered a problem. Please try again later.",
   "map.searchHint": "Search places... e.g. Eiffel Tower",
+  "map.welcome": "Welcome, {name}",
   "map.clearSearch": "Clear search",
   "map.filters": "Filters",
   "map.all": "All",
