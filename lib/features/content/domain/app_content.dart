@@ -71,7 +71,7 @@ class AppContent {
       'onboarding.continue': 'Devam et',
       'onboarding.start': 'Keşfetmeye başla',
       'onboarding.login': 'Zaten hesabım var',
-      'auth.login.title': 'Tekrar hoş geldin',
+      'auth.login.title': 'Tekrar hoşgeldin',
       'auth.login.subtitle': 'Keşfetmek her zaman güzel.',
       'auth.register.title': 'Yolculuğun burada başlıyor',
       'auth.register.subtitle': 'Keşfet, planla, anılarını biriktir.',
@@ -128,7 +128,7 @@ class AppContent {
       'error.server':
           'Sunucuda bir sorun oluştu. Lütfen daha sonra tekrar dene.',
       'map.searchHint': 'Yer ara... Örn: Eyfel Kulesi',
-      'map.welcome': 'Hoş geldin, {name}',
+      'map.welcome': 'Hoşgeldin, {name}',
       'map.clearSearch': 'Aramayı temizle',
       'map.filters': 'Filtreler',
       'map.all': 'Tümü',
