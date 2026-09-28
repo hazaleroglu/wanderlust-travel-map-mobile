@@ -38,6 +38,8 @@ class _PlaceDetailsSheet extends ConsumerWidget {
     final tripPlan = ref.watch(tripPlanProvider).value ?? const <TripPlanDay>[];
     final plannedDay = tripPlan.where((day) => day.placeIds.contains(place.id));
     final isPlanned = plannedDay.isNotEmpty;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final sheetColor = isDark ? AppColors.background : Colors.white;
     return DraggableScrollableSheet(
       expand: false,
       initialChildSize: .78,
@@ -46,7 +48,7 @@ class _PlaceDetailsSheet extends ConsumerWidget {
       builder: (context, controller) => Container(
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
-          color: Theme.of(context).scaffoldBackgroundColor,
+          color: sheetColor,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
         ),
         child: ListView(
@@ -62,7 +64,7 @@ class _PlaceDetailsSheet extends ConsumerWidget {
                     place: place,
                     images: repository.getImages(place),
                   ),
-                  const IgnorePointer(
+                  IgnorePointer(
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
@@ -71,7 +73,7 @@ class _PlaceDetailsSheet extends ConsumerWidget {
                           colors: [
                             Colors.black26,
                             Colors.transparent,
-                            AppColors.background,
+                            sheetColor,
                           ],
                           stops: [0, .48, 1],
                         ),
