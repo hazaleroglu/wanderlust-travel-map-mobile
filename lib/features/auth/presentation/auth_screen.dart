@@ -9,6 +9,13 @@ import 'package:wanderlust_mobile/features/auth/presentation/auth_controller.dar
 import 'package:wanderlust_mobile/features/auth/presentation/forgot_password_sheet.dart';
 import 'package:wanderlust_mobile/features/content/presentation/content_controller.dart';
 
+const _authFloatingLabelStyle = TextStyle(
+  color: AppColors.cyan,
+  backgroundColor: AppColors.background,
+  fontSize: 13,
+  fontWeight: FontWeight.w800,
+);
+
 class AuthScreen extends ConsumerStatefulWidget {
   const AuthScreen({this.initialRegister = false, super.key});
 
@@ -236,17 +243,12 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                   ),
                                 ),
                                 const SizedBox(height: 8),
-                                _AuthFieldLabel(
-                                  text: content.text('auth.name.label'),
-                                ),
-                                const SizedBox(height: 7),
                                 TextFormField(
                                   controller: _name,
                                   textInputAction: TextInputAction.next,
                                   decoration: InputDecoration(
-                                    hintText: content.text('auth.name.label'),
-                                    floatingLabelBehavior:
-                                        FloatingLabelBehavior.never,
+                                    labelText: content.text('auth.name.label'),
+                                    floatingLabelStyle: _authFloatingLabelStyle,
                                     prefixIcon: const Icon(
                                       Icons.person_outline_rounded,
                                     ),
@@ -260,19 +262,14 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                 ),
                                 const SizedBox(height: 13),
                               ],
-                              _AuthFieldLabel(
-                                text: content.text('auth.email.label'),
-                              ),
-                              const SizedBox(height: 7),
                               TextFormField(
                                 controller: _email,
                                 keyboardType: TextInputType.emailAddress,
                                 textInputAction: TextInputAction.next,
                                 autocorrect: false,
                                 decoration: InputDecoration(
-                                  hintText: content.text('auth.email.label'),
-                                  floatingLabelBehavior:
-                                      FloatingLabelBehavior.never,
+                                  labelText: content.text('auth.email.label'),
+                                  floatingLabelStyle: _authFloatingLabelStyle,
                                   prefixIcon: const Icon(
                                     Icons.mail_outline_rounded,
                                   ),
@@ -285,14 +282,6 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                         : null,
                               ),
                               const SizedBox(height: 13),
-                              _AuthFieldLabel(
-                                text: _register
-                                    ? content.text(
-                                        'auth.password.createLabel',
-                                      )
-                                    : content.text('auth.password.label'),
-                              ),
-                              const SizedBox(height: 7),
                               TextFormField(
                                 controller: _password,
                                 obscureText: _obscurePassword,
@@ -300,13 +289,12 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                 onChanged: (_) => setState(() {}),
                                 onFieldSubmitted: (_) => _submit(),
                                 decoration: InputDecoration(
-                                  hintText: _register
+                                  labelText: _register
                                       ? content.text(
                                           'auth.password.createLabel',
                                         )
                                       : content.text('auth.password.label'),
-                                  floatingLabelBehavior:
-                                      FloatingLabelBehavior.never,
+                                  floatingLabelStyle: _authFloatingLabelStyle,
                                   prefixIcon:
                                       const Icon(Icons.lock_outline_rounded),
                                   suffixIcon: IconButton(
@@ -520,25 +508,6 @@ class _CircleButton extends StatelessWidget {
           shape: BoxShape.circle,
         ),
         child: IconButton(onPressed: onPressed, icon: Icon(icon)),
-      );
-}
-
-class _AuthFieldLabel extends StatelessWidget {
-  const _AuthFieldLabel({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(left: 4),
-        child: Text(
-          text,
-          style: const TextStyle(
-            color: AppColors.textSecondary,
-            fontSize: 13,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
       );
 }
 
