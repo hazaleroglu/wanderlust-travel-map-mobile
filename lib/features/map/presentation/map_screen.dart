@@ -666,24 +666,27 @@ class _WelcomeHeader extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Expanded(
-            child: Text(
-              content.format('map.welcome', {'name': name}),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: isDark ? Colors.white : AppColors.cyan,
-                fontSize: 22,
-                fontWeight: FontWeight.w900,
-                letterSpacing: -.4,
-                shadows: isDark
-                    ? const [
-                        Shadow(
-                          color: Color(0xB3061525),
-                          blurRadius: 10,
-                          offset: Offset(0, 2),
-                        ),
-                      ]
-                    : null,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                content.format('map.welcome', {'name': name}),
+                maxLines: 1,
+                style: TextStyle(
+                  color: isDark ? Colors.white : AppColors.cyan,
+                  fontSize: 19,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -.25,
+                  shadows: isDark
+                      ? const [
+                          Shadow(
+                            color: Color(0xB3061525),
+                            blurRadius: 10,
+                            offset: Offset(0, 2),
+                          ),
+                        ]
+                      : null,
+                ),
               ),
             ),
           ),

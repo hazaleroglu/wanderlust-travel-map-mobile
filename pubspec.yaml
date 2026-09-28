@@ -46,6 +46,10 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Variable.ttf
   assets:
     - assets/data/places.v1.json
     - assets/content/
