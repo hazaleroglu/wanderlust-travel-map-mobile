@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wanderlust_mobile/core/network/network_providers.dart';
 
@@ -14,10 +15,27 @@ class OnboardingController extends AsyncNotifier<bool> {
       await ref.read(secureStorageProvider).read(key: _storageKey) == 'true';
 
   Future<void> complete() async {
-    await ref.read(secureStorageProvider).write(
-          key: _storageKey,
-          value: 'true',
-        );
+    if (state.value == true) return;
+
+    // Do not block the auth transition on a Keychain/Keystore write. Some
+    // devices can delay or reject the first secure-storage operation.
     state = const AsyncData(true);
+    try {
+      await ref.read(secureStorageProvider).write(
+            key: _storageKey,
+            value: 'true',
+          );
+    } on Object catch (error, stackTrace) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stackTrace,
+          library: 'onboarding',
+          context: ErrorDescription(
+            'while persisting the onboarding completion state',
+          ),
+        ),
+      );
+    }
   }
 }
