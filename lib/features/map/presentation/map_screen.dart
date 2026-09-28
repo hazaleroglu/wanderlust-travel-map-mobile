@@ -786,7 +786,7 @@ class _PlacePreviewCard extends ConsumerWidget {
                   children: [
                     Text(
                       place.name,
-                      maxLines: 2,
+                      maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.cardTitle.copyWith(
                         color: Theme.of(context).colorScheme.onSurface,
