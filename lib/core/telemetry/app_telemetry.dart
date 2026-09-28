@@ -15,9 +15,9 @@ class HttpAppTelemetry implements AppTelemetry {
 
   @override
   Future<void> capture(Object error, StackTrace stackTrace) async {
-    if (kDebugMode) debugPrint('Uncaught error: $error\n$stackTrace');
-    final message = error.toString();
-    final stack = stackTrace.toString();
+    final message = sanitizeTelemetryText(error.toString());
+    final stack = sanitizeTelemetryText(stackTrace.toString());
+    if (kDebugMode) debugPrint('Uncaught error: $message\n$stack');
     try {
       await _dio.post<void>(
         '/telemetry/client-errors',
@@ -42,4 +42,29 @@ class HttpAppTelemetry implements AppTelemetry {
       // Telemetry must never cause a second application failure.
     }
   }
+}
+
+@visibleForTesting
+String sanitizeTelemetryText(String value) {
+  var sanitized = value;
+  sanitized = sanitized.replaceAll(
+    RegExp(r'Bearer\s+[A-Za-z0-9._~+\-/=]+', caseSensitive: false),
+    'Bearer [REDACTED]',
+  );
+  sanitized = sanitized.replaceAll(
+    RegExp(r'eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+'),
+    '[REDACTED_JWT]',
+  );
+  sanitized = sanitized.replaceAllMapped(
+    RegExp(
+      r'(password|accessToken|refreshToken|token)\s*["\x27]?\s*[:=]\s*["\x27]?[^,\s}\]]+',
+      caseSensitive: false,
+    ),
+    (match) => '${match.group(1)}=[REDACTED]',
+  );
+  sanitized = sanitized.replaceAll(
+    RegExp(r'\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b', caseSensitive: false),
+    '[REDACTED_EMAIL]',
+  );
+  return sanitized;
 }

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class ApiException implements Exception {
@@ -27,6 +28,8 @@ class ApiClient {
             baseUrl: apiBaseUrl(),
             connectTimeout: const Duration(seconds: 10),
             receiveTimeout: const Duration(seconds: 20),
+            followRedirects: false,
+            maxRedirects: 0,
             headers: {'Accept': 'application/json'},
           ),
         );
@@ -61,12 +64,18 @@ class ApiClient {
 
   String? absoluteUrl(String? path) {
     if (path == null || path.isEmpty) return null;
-    final uri = Uri.tryParse(path);
-    if (uri?.hasScheme ?? false) return path;
     final base = Uri.parse(_dio.options.baseUrl);
-    return base
-        .replace(path: path.startsWith('/') ? path : '/$path')
-        .toString();
+    final parsed = Uri.tryParse(path);
+    if (parsed == null) return null;
+    final resolved = parsed.hasScheme
+        ? parsed
+        : base.replace(path: path.startsWith('/') ? path : '/$path');
+    final isLocalDevelopment = !kReleaseMode &&
+        resolved.scheme == 'http' &&
+        const {'localhost', '127.0.0.1', '10.0.2.2'}.contains(resolved.host);
+    if (resolved.scheme != 'https' && !isLocalDevelopment) return null;
+    if (resolved.host != base.host) return null;
+    return resolved.toString();
   }
 
   Future<void> saveSession(Map<String, dynamic> json) async {
@@ -188,8 +197,35 @@ class ApiClient {
 
 String apiBaseUrl() {
   const configured = String.fromEnvironment('API_BASE_URL');
-  if (configured.isNotEmpty) return configured;
-  return Platform.isAndroid
-      ? 'http://10.0.2.2:3000/api/v1'
-      : 'http://127.0.0.1:3000/api/v1';
+  return resolveApiBaseUrl(
+    configured: configured,
+    isRelease: kReleaseMode,
+    isAndroid: Platform.isAndroid,
+  );
+}
+
+@visibleForTesting
+String resolveApiBaseUrl({
+  required String configured,
+  required bool isRelease,
+  required bool isAndroid,
+}) {
+  final value = configured.trim();
+  if (value.isEmpty) {
+    if (isRelease) return 'https://api.wanderlusttravelguide.com/api/v1';
+    return isAndroid
+        ? 'http://10.0.2.2:3000/api/v1'
+        : 'http://127.0.0.1:3000/api/v1';
+  }
+  final uri = Uri.tryParse(value);
+  if (uri == null || !uri.hasAuthority || uri.host.isEmpty) {
+    throw StateError('API_BASE_URL must be an absolute URL.');
+  }
+  if (isRelease && uri.scheme != 'https') {
+    throw StateError('Release builds require an HTTPS API_BASE_URL.');
+  }
+  if (uri.scheme != 'https' && uri.scheme != 'http') {
+    throw StateError('API_BASE_URL must use HTTP or HTTPS.');
+  }
+  return uri.toString().replaceFirst(RegExp(r'/+$'), '');
 }
