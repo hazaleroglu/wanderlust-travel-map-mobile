@@ -9,13 +9,6 @@ import 'package:wanderlust_mobile/features/auth/presentation/auth_controller.dar
 import 'package:wanderlust_mobile/features/auth/presentation/forgot_password_sheet.dart';
 import 'package:wanderlust_mobile/features/content/presentation/content_controller.dart';
 
-const _authFloatingLabelStyle = TextStyle(
-  color: AppColors.cyan,
-  backgroundColor: AppColors.background,
-  fontSize: 13,
-  fontWeight: FontWeight.w800,
-);
-
 class AuthScreen extends ConsumerStatefulWidget {
   const AuthScreen({this.initialRegister = false, super.key});
 
@@ -30,6 +23,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   final _name = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
+  final _nameFocus = FocusNode();
+  final _emailFocus = FocusNode();
+  final _passwordFocus = FocusNode();
   late bool _register = widget.initialRegister;
   var _obscurePassword = true;
   var _marketingConsent = true;
@@ -37,7 +33,22 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   String? _avatarFilename;
 
   @override
+  void initState() {
+    super.initState();
+    _nameFocus.addListener(_refreshFieldLabels);
+    _emailFocus.addListener(_refreshFieldLabels);
+    _passwordFocus.addListener(_refreshFieldLabels);
+  }
+
+  void _refreshFieldLabels() {
+    if (mounted) setState(() {});
+  }
+
+  @override
   void dispose() {
+    _nameFocus.dispose();
+    _emailFocus.dispose();
+    _passwordFocus.dispose();
     _name.dispose();
     _email.dispose();
     _password.dispose();
@@ -245,10 +256,15 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                 const SizedBox(height: 8),
                                 TextFormField(
                                   controller: _name,
+                                  focusNode: _nameFocus,
                                   textInputAction: TextInputAction.next,
+                                  onChanged: (_) => setState(() {}),
                                   decoration: InputDecoration(
-                                    labelText: content.text('auth.name.label'),
-                                    floatingLabelStyle: _authFloatingLabelStyle,
+                                    label: _AuthFieldLabel(
+                                      text: content.text('auth.name.label'),
+                                      floated: _nameFocus.hasFocus ||
+                                          _name.text.isNotEmpty,
+                                    ),
                                     prefixIcon: const Icon(
                                       Icons.person_outline_rounded,
                                     ),
@@ -264,12 +280,17 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                               ],
                               TextFormField(
                                 controller: _email,
+                                focusNode: _emailFocus,
                                 keyboardType: TextInputType.emailAddress,
                                 textInputAction: TextInputAction.next,
                                 autocorrect: false,
+                                onChanged: (_) => setState(() {}),
                                 decoration: InputDecoration(
-                                  labelText: content.text('auth.email.label'),
-                                  floatingLabelStyle: _authFloatingLabelStyle,
+                                  label: _AuthFieldLabel(
+                                    text: content.text('auth.email.label'),
+                                    floated: _emailFocus.hasFocus ||
+                                        _email.text.isNotEmpty,
+                                  ),
                                   prefixIcon: const Icon(
                                     Icons.mail_outline_rounded,
                                   ),
@@ -284,17 +305,21 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                               const SizedBox(height: 13),
                               TextFormField(
                                 controller: _password,
+                                focusNode: _passwordFocus,
                                 obscureText: _obscurePassword,
                                 textInputAction: TextInputAction.done,
                                 onChanged: (_) => setState(() {}),
                                 onFieldSubmitted: (_) => _submit(),
                                 decoration: InputDecoration(
-                                  labelText: _register
-                                      ? content.text(
-                                          'auth.password.createLabel',
-                                        )
-                                      : content.text('auth.password.label'),
-                                  floatingLabelStyle: _authFloatingLabelStyle,
+                                  label: _AuthFieldLabel(
+                                    text: _register
+                                        ? content.text(
+                                            'auth.password.createLabel',
+                                          )
+                                        : content.text('auth.password.label'),
+                                    floated: _passwordFocus.hasFocus ||
+                                        _password.text.isNotEmpty,
+                                  ),
                                   prefixIcon:
                                       const Icon(Icons.lock_outline_rounded),
                                   suffixIcon: IconButton(
@@ -508,6 +533,34 @@ class _CircleButton extends StatelessWidget {
           shape: BoxShape.circle,
         ),
         child: IconButton(onPressed: onPressed, icon: Icon(icon)),
+      );
+}
+
+class _AuthFieldLabel extends StatelessWidget {
+  const _AuthFieldLabel({required this.text, required this.floated});
+
+  final String text;
+  final bool floated;
+
+  @override
+  Widget build(BuildContext context) => AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOut,
+        padding: floated
+            ? const EdgeInsets.symmetric(horizontal: 10, vertical: 4)
+            : EdgeInsets.zero,
+        decoration: BoxDecoration(
+          color: floated ? AppColors.background : Colors.transparent,
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Text(
+          text,
+          style: TextStyle(
+            color: floated ? Colors.white : AppColors.textMuted,
+            fontSize: 16,
+            fontWeight: floated ? FontWeight.w800 : FontWeight.w500,
+          ),
+        ),
       );
 }
 
