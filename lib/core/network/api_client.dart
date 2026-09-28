@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:wanderlust_mobile/core/storage/app_secure_storage.dart';
 
 class ApiException implements Exception {
   const ApiException(
@@ -38,7 +38,7 @@ class ApiClient {
   static const _refreshKey = 'wanderlust_refresh_token';
 
   final Dio _dio;
-  final FlutterSecureStorage _storage;
+  final AppSecureStorage _storage;
   Future<void>? _refreshInProgress;
 
   Future<bool> get hasSession async =>

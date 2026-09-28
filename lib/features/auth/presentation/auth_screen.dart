@@ -29,6 +29,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   late bool _register = widget.initialRegister;
   var _obscurePassword = true;
   var _marketingConsent = true;
+  var _submitting = false;
   Uint8List? _avatarBytes;
   String? _avatarFilename;
 
@@ -58,6 +59,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   @override
   Widget build(BuildContext context) {
     final auth = ref.watch(authControllerProvider);
+    final busy = _submitting || auth.isLoading;
     final content = ref.watch(appContentProvider).valueOrFallback;
     ref.listen(authControllerProvider, (_, next) {
       next.whenOrNull(
@@ -380,12 +382,12 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                 ),
                               const SizedBox(height: 14),
                               FilledButton(
-                                onPressed: auth.isLoading ? null : _submit,
+                                onPressed: busy ? null : _submit,
                                 style: FilledButton.styleFrom(
                                   minimumSize: const Size.fromHeight(54),
                                   shape: const StadiumBorder(),
                                 ),
-                                child: auth.isLoading
+                                child: busy
                                     ? const SizedBox.square(
                                         dimension: 22,
                                         child: CircularProgressIndicator(
@@ -402,7 +404,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                               ),
                               const SizedBox(height: 12),
                               OutlinedButton(
-                                onPressed: auth.isLoading
+                                onPressed: busy
                                     ? null
                                     : () => setState(
                                           () => _register = !_register,
@@ -459,17 +461,22 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
 
   Future<void> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
+    setState(() => _submitting = true);
     final controller = ref.read(authControllerProvider.notifier);
-    if (_register) {
-      await controller.register(
-        email: _email.text,
-        password: _password.text,
-        displayName: _name.text,
-        avatarBytes: _avatarBytes,
-        avatarFilename: _avatarFilename,
-      );
-    } else {
-      await controller.login(email: _email.text, password: _password.text);
+    try {
+      if (_register) {
+        await controller.register(
+          email: _email.text,
+          password: _password.text,
+          displayName: _name.text,
+          avatarBytes: _avatarBytes,
+          avatarFilename: _avatarFilename,
+        );
+      } else {
+        await controller.login(email: _email.text, password: _password.text);
+      }
+    } finally {
+      if (mounted) setState(() => _submitting = false);
     }
   }
 

@@ -62,7 +62,6 @@ class AuthController extends AsyncNotifier<AuthUser?> {
     Uint8List? avatarBytes,
     String? avatarFilename,
   }) async {
-    state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
       final response = await _api.post(
         '/auth/register',
@@ -153,7 +152,6 @@ class AuthController extends AsyncNotifier<AuthUser?> {
   }
 
   Future<void> _authenticate(String path, Map<String, dynamic> body) async {
-    state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
       final response = await _api.post(path, data: body, authenticated: false);
       final json = Map<String, dynamic>.from(response.data as Map);
