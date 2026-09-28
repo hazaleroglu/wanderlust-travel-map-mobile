@@ -12,13 +12,23 @@ val localProperties = Properties().apply {
         localPropertiesFile.inputStream().use(::load)
     }
 }
+val signingProperties = Properties().apply {
+    val signingPropertiesFile = rootProject.file("key.properties")
+    if (signingPropertiesFile.exists()) {
+        signingPropertiesFile.inputStream().use(::load)
+    }
+}
 val releaseRequested = gradle.startParameter.taskNames.any {
     it.contains("release", ignoreCase = true)
 }
 val keystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
+    ?: signingProperties.getProperty("ANDROID_KEYSTORE_PATH")
 val keystorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+    ?: signingProperties.getProperty("ANDROID_KEYSTORE_PASSWORD")
 val keyAliasValue = System.getenv("ANDROID_KEY_ALIAS")
+    ?: signingProperties.getProperty("ANDROID_KEY_ALIAS")
 val keyPasswordValue = System.getenv("ANDROID_KEY_PASSWORD")
+    ?: signingProperties.getProperty("ANDROID_KEY_PASSWORD")
 
 android {
     namespace = "com.wanderlust.wanderlust_mobile"
@@ -35,7 +45,7 @@ android {
             keyAliasValue != null && keyPasswordValue != null
         ) {
             create("release") {
-                storeFile = file(keystorePath)
+                storeFile = rootProject.file(keystorePath)
                 storePassword = keystorePassword
                 keyAlias = keyAliasValue
                 keyPassword = keyPasswordValue
