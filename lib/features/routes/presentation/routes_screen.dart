@@ -8,6 +8,8 @@ import 'package:wanderlust_mobile/core/network/api_error_localizer.dart';
 import 'package:wanderlust_mobile/core/search/turkish_search.dart';
 import 'package:wanderlust_mobile/features/content/domain/app_content.dart';
 import 'package:wanderlust_mobile/features/content/presentation/content_controller.dart';
+import 'package:wanderlust_mobile/features/packing/presentation/packing_controller.dart';
+import 'package:wanderlust_mobile/features/packing/presentation/packing_screen.dart';
 import 'package:wanderlust_mobile/features/places/domain/place.dart';
 import 'package:wanderlust_mobile/features/places/presentation/place_category_ui.dart';
 import 'package:wanderlust_mobile/features/places/presentation/place_details_sheet.dart';
@@ -344,6 +346,8 @@ class _TripPlanTab extends ConsumerWidget {
           return ListView(
             padding: const EdgeInsets.fromLTRB(18, 10, 18, 110),
             children: [
+              _PackingEntryCard(content: content),
+              const SizedBox(height: 18),
               Row(
                 children: [
                   Expanded(
@@ -513,6 +517,62 @@ class _TripPlanTab extends ConsumerWidget {
         SnackBar(content: Text(content.text('routes.mapOpenError'))),
       );
     }
+  }
+}
+
+class _PackingEntryCard extends ConsumerWidget {
+  const _PackingEntryCard({required this.content});
+  final AppContent content;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final items =
+        ref.watch(packingChecklistProvider).value ?? const <PackingItem>[];
+    final completed = items.where((item) => item.completed).length;
+    return AppCard(
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const PackingChecklistScreen()),
+      ),
+      color: AppColors.cyan.withValues(alpha: .09),
+      child: Row(
+        children: [
+          const CircleAvatar(
+            radius: 25,
+            backgroundColor: AppColors.cyan,
+            child: Icon(Icons.luggage_rounded, color: AppColors.background),
+          ),
+          const SizedBox(width: 13),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  content.text('packing.title'),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  items.isEmpty
+                      ? content.text('packing.cardSubtitle')
+                      : content.format(
+                          'packing.cardProgress',
+                          {'done': completed, 'total': items.length},
+                        ),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Icon(Icons.chevron_right_rounded),
+        ],
+      ),
+    );
   }
 }
 
