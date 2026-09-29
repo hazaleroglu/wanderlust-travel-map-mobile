@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "places": [
     {
       "id": "plc_68380783b81c53ac",
@@ -60,7 +60,7 @@
     {
       "id": "plc_f22126de17556b46",
       "name": "Babadağ Yamaç Paraşütü",
-      "category": "adventure",
+      "category": "paragliding",
       "latitude": 36.5275,
       "longitude": 29.183,
       "city": "Fethiye, Muğla",
@@ -69,7 +69,7 @@
       "tip": "Tandem uçuş için önceden rezervasyon yapın, uçuş ~25-40 dk.",
       "experience": "🪂 Ölüdeniz'e Tandem Yamaç Paraşütü",
       "thumbnailUrl": null,
-      "searchText": "babadag yamac parasutu fethiye mugla adventure"
+      "searchText": "babadag yamac parasutu fethiye mugla adventure paragliding"
     },
     {
       "id": "plc_0fc2cb32cb0b9c91",
@@ -116,7 +116,7 @@
     {
       "id": "plc_ecdb80a0e121581a",
       "name": "Faralya",
-      "category": "nature",
+      "category": "trekking",
       "latitude": 36.4983,
       "longitude": 29.1383,
       "city": "Fethiye, Muğla",
@@ -125,12 +125,12 @@
       "tip": "Likya Yolu yürüyüşçüleri için ideal mola noktası.",
       "experience": "🥾 Faralya Orman Patikalarında Kelebekler Vadisi Manzaralı Yürüyüş",
       "thumbnailUrl": null,
-      "searchText": "faralya fethiye mugla nature"
+      "searchText": "faralya fethiye mugla nature trekking"
     },
     {
       "id": "plc_aad180f344381255",
       "name": "Gemiler Adası",
-      "category": "ancient",
+      "category": "boat",
       "latitude": 36.5539,
       "longitude": 29.0683,
       "city": "Fethiye, Muğla",
@@ -139,7 +139,7 @@
       "tip": "Ölüdeniz veya Kayaköy'den tekne ile ulaşılır.",
       "experience": "⛵ Gemiler Adası Bizans Harabeleri ve Mavi Tur",
       "thumbnailUrl": null,
-      "searchText": "gemiler adasi fethiye mugla ancient"
+      "searchText": "gemiler adasi fethiye mugla ancient boat"
     },
     {
       "id": "plc_c7d323676c85d89f",
@@ -214,7 +214,7 @@
     {
       "id": "plc_4ffd7c965647597e",
       "name": "12 Adalar Tekne Turu",
-      "category": "adventure",
+      "category": "boat",
       "latitude": 36.671,
       "longitude": 29.043,
       "city": "Fethiye, Muğla",
@@ -223,7 +223,7 @@
       "tip": "Sabah 10-11 arası kalkar, akşam 18-19'da döner.",
       "experience": "⛵ Ege Adalarında Günübirlik 12 Adalar Tekne Turu",
       "thumbnailUrl": null,
-      "searchText": "12 adalar tekne turu fethiye mugla adventure"
+      "searchText": "12 adalar tekne turu fethiye mugla adventure boat"
     },
     {
       "id": "plc_f62ba97a1a948b21",
@@ -242,7 +242,7 @@
     {
       "id": "plc_33a67a55269edcd2",
       "name": "Saklıkent Kanyonu",
-      "category": "nature",
+      "category": "rafting",
       "latitude": 36.474,
       "longitude": 29.403,
       "city": "Fethiye, Muğla",
@@ -251,7 +251,7 @@
       "tip": "Su ayakkabısı ve şort şart! Girişte çamur banyosu ve rafting var.",
       "experience": "🚜 Heyecan Dolu Saklıkent Jeep Safari ve Kanyon Yürüyüşü",
       "thumbnailUrl": null,
-      "searchText": "saklikent kanyonu fethiye mugla nature"
+      "searchText": "saklikent kanyonu fethiye mugla nature rafting"
     },
     {
       "id": "plc_1658c347b6e8d3e7",
@@ -382,7 +382,7 @@
     {
       "id": "plc_3c775baee2dd3f77",
       "name": "Dalyan & Kral Mezarları",
-      "category": "ancient",
+      "category": "boat",
       "latitude": 36.835,
       "longitude": 28.64,
       "city": "Ortaca, Muğla",
@@ -391,7 +391,7 @@
       "tip": "Nehir boyunca tekne \"turu\": çamur banyosu + İztuzu Plajı dahil.",
       "experience": "⛵ Dalyan Çayı'nda Tekne Turu ve Kral Mezarları",
       "thumbnailUrl": null,
-      "searchText": "dalyan kral mezarlari ortaca mugla ancient"
+      "searchText": "dalyan kral mezarlari ortaca mugla ancient boat"
     },
     {
       "id": "plc_94604a95b8a478b6",
@@ -634,7 +634,7 @@
     {
       "id": "plc_28656279e317c6c4",
       "name": "Bitez Plajı",
-      "category": "beach",
+      "category": "surf",
       "latitude": 37.0042,
       "longitude": 27.385,
       "city": "Bodrum, Muğla",
@@ -643,12 +643,12 @@
       "tip": "Rüzgâr sörfü dersi alabilirsiniz.",
       "experience": "🏄 Bitez Plajında Windsurf ve Mandalina Bahçesi Gezisi",
       "thumbnailUrl": null,
-      "searchText": "bitez plaji bodrum mugla beach"
+      "searchText": "bitez plaji bodrum mugla beach surf"
     },
     {
       "id": "plc_e19f362b57ff18e0",
       "name": "Akyaka",
-      "category": "city",
+      "category": "surf",
       "latitude": 37.0536,
       "longitude": 28.3261,
       "city": "Ula, Muğla",
@@ -657,7 +657,7 @@
       "tip": "Azmak Nehri'nde kano turu yapın, su altı ormanını görün.",
       "experience": "🏄 Akyaka Plajı'nda Heyecan Dolu Kitesurf ve Rüzgâr Sörfü",
       "thumbnailUrl": null,
-      "searchText": "akyaka ula mugla city"
+      "searchText": "akyaka ula mugla city surf"
     },
     {
       "id": "plc_1092abde9bc056ca",
@@ -718,7 +718,7 @@
     {
       "id": "plc_ded630b6343cbdba",
       "name": "Bafa Gölü (Herakleia)",
-      "category": "waterfall",
+      "category": "boat",
       "latitude": 37.5053,
       "longitude": 27.5153,
       "city": "Söke, Aydın",
@@ -727,7 +727,7 @@
       "tip": "Tekne turu ile göldeki adalara ve manastır kalıntılarına gidin.",
       "experience": "⛵ Bafa Gölü Beşparmak Dağları Eteğinde Tekne Turu",
       "thumbnailUrl": null,
-      "searchText": "bafa golu herakleia soke aydin waterfall"
+      "searchText": "bafa golu herakleia soke aydin waterfall boat"
     },
     {
       "id": "plc_0fd9efb5bfc82dc2",
@@ -746,7 +746,7 @@
     {
       "id": "plc_c4788bc737e71948",
       "name": "Kaş",
-      "category": "city",
+      "category": "diving",
       "latitude": 36.1994,
       "longitude": 29.6394,
       "city": "Antalya",
@@ -755,12 +755,12 @@
       "tip": "Cuma pazarını kaçırmayın, taze bal ve zeytinyağı alın.",
       "experience": "🤿 Kaş Limanı ve Kanyon Koyunda Tüplü Dalış",
       "thumbnailUrl": null,
-      "searchText": "kas antalya city"
+      "searchText": "kas antalya city diving"
     },
     {
       "id": "plc_cf76d225139a264d",
       "name": "Kekova Batık Şehir",
-      "category": "ancient",
+      "category": "boat",
       "latitude": 36.1856,
       "longitude": 29.8567,
       "city": "Demre, Antalya",
@@ -769,7 +769,7 @@
       "tip": "Simena Kalesi'ne çıkıp batık şehri yukarıdan seyredin.",
       "experience": "⛵ Kekova Batık Şehir ve Simena Kalesi Tekne Turu",
       "thumbnailUrl": null,
-      "searchText": "kekova batik sehir demre antalya ancient"
+      "searchText": "kekova batik sehir demre antalya ancient boat"
     },
     {
       "id": "plc_518ce6fcf9a596de",
@@ -886,7 +886,7 @@
     {
       "id": "plc_9aec1cbbf37f8647",
       "name": "Köprülü Kanyon",
-      "category": "adventure",
+      "category": "rafting",
       "latitude": 37.1961,
       "longitude": 31.1831,
       "city": "Manavgat, Antalya",
@@ -895,7 +895,7 @@
       "tip": "Rafting sonrası Oluk Köprü'de alabalık yiyin.",
       "experience": "🛶 Köprüçay Irmağının Buz Gibi Sularında Rafting",
       "thumbnailUrl": null,
-      "searchText": "koprulu kanyon manavgat antalya adventure"
+      "searchText": "koprulu kanyon manavgat antalya adventure rafting"
     },
     {
       "id": "plc_0ea28430684c1239",
@@ -1110,7 +1110,7 @@
     {
       "id": "plc_2f01fb4397f7bf9a",
       "name": "Kapadokya (Göreme)",
-      "category": "nature",
+      "category": "balloon",
       "latitude": 38.6431,
       "longitude": 34.8289,
       "city": "Göreme, Nevşehir",
@@ -1119,7 +1119,7 @@
       "tip": "Balon turu için en az 2 gün önceden rezervasyon yapın.",
       "experience": "🎈 Balonlarla Kapadokya Seyri",
       "thumbnailUrl": null,
-      "searchText": "kapadokya goreme goreme nevsehir nature"
+      "searchText": "kapadokya goreme goreme nevsehir nature balloon"
     },
     {
       "id": "plc_470734cbb6442dfa",
@@ -1306,7 +1306,7 @@
     {
       "id": "plc_e0804954c7c1ec0a",
       "name": "Halfeti",
-      "category": "city",
+      "category": "boat",
       "latitude": 37.2472,
       "longitude": 37.8653,
       "city": "Şanlıurfa",
@@ -1315,7 +1315,7 @@
       "tip": "Tekne turu ile batık köy ve Rumkale'yi görün.",
       "experience": "⛵ Batık Minare ve Fırat Nehri Tekne Turu",
       "thumbnailUrl": null,
-      "searchText": "halfeti sanliurfa city"
+      "searchText": "halfeti sanliurfa city boat"
     },
     {
       "id": "plc_b308b1adfb616d4d",
@@ -1376,7 +1376,7 @@
     {
       "id": "plc_0419b8e2bc95d91c",
       "name": "Fırtına Deresi Rafting",
-      "category": "adventure",
+      "category": "rafting",
       "latitude": 41.0333,
       "longitude": 41.0833,
       "city": "Çamlıhemşin, Rize",
@@ -1385,7 +1385,7 @@
       "tip": "Sezon Mayıs-Ekim arası, zorluk seviyesi orta-yüksek.",
       "experience": "🌊 Karadeniz'in Coşkun Sularında Rafting",
       "thumbnailUrl": null,
-      "searchText": "firtina deresi rafting camlihemsin rize adventure"
+      "searchText": "firtina deresi rafting camlihemsin rize adventure rafting"
     },
     {
       "id": "plc_1859068b9cb1ed44",
@@ -1460,7 +1460,7 @@
     {
       "id": "plc_d54e6d3c3337d96b",
       "name": "Van Gölü & Akdamar",
-      "category": "waterfall",
+      "category": "boat",
       "latitude": 38.3496,
       "longitude": 43.0375,
       "city": "Van",
@@ -1469,7 +1469,7 @@
       "tip": "Van kahvaltısını mutlaka deneyin, tekne ile Akdamar'a gidin.",
       "experience": "⛵ Van Gölünde Tekne Turu ile Akdamar Adası Ziyareti",
       "thumbnailUrl": null,
-      "searchText": "van golu akdamar van waterfall"
+      "searchText": "van golu akdamar van waterfall boat"
     },
     {
       "id": "plc_a2dc5ac8a7438b91",
@@ -1614,7 +1614,7 @@
     {
       "id": "plc_873684fdc06f54f6",
       "name": "Dalaman Çayı Rafting",
-      "category": "adventure",
+      "category": "rafting",
       "latitude": 36.8667,
       "longitude": 28.8,
       "city": "Dalaman, Muğla",
@@ -1623,7 +1623,7 @@
       "tip": "Sezon Nisan-Ekim, başlangıç seviyesi için de uygun.",
       "experience": null,
       "thumbnailUrl": null,
-      "searchText": "dalaman cayi rafting dalaman mugla adventure"
+      "searchText": "dalaman cayi rafting dalaman mugla adventure rafting"
     },
     {
       "id": "plc_72065a927fb6a1e5",
@@ -1670,7 +1670,7 @@
     {
       "id": "plc_d175a738b274c672",
       "name": "Göynük Kanyonu",
-      "category": "nature",
+      "category": "rafting",
       "latitude": 36.6872,
       "longitude": 30.5312,
       "city": "Kemer, Antalya",
@@ -1679,7 +1679,7 @@
       "tip": "Kanyonda zipline yapabilir veya kanyon yürüyüşü ekipmanı kiralayabilirsiniz.",
       "experience": "🛶 Göynük Kanyonunda Rafting ve Zipline Heyecanı",
       "thumbnailUrl": null,
-      "searchText": "goynuk kanyonu kemer antalya nature"
+      "searchText": "goynuk kanyonu kemer antalya nature rafting"
     },
     {
       "id": "plc_65fd917a47a5fc8f",
@@ -2650,7 +2650,7 @@
     {
       "id": "plc_c84e7c3a3928ada4",
       "name": "Waikiki Beach",
-      "category": "beach",
+      "category": "surf",
       "latitude": 21.2766,
       "longitude": -157.8276,
       "city": "Honolulu, Hawaii, ABD",
@@ -2659,7 +2659,7 @@
       "tip": "Akşam Hula dansı gösterilerini izleyin.",
       "experience": "🏄 Waikiki'de Sörf Yapmak",
       "thumbnailUrl": null,
-      "searchText": "waikiki beach honolulu hawaii abd beach"
+      "searchText": "waikiki beach honolulu hawaii abd beach surf"
     },
     {
       "id": "plc_fca42f296a68a001",
@@ -4596,7 +4596,7 @@
     {
       "id": "plc_92c6141e8cbc9b67",
       "name": "Tarifa Kumsalı & Okyanus",
-      "category": "beach",
+      "category": "surf",
       "latitude": 36.0142,
       "longitude": -5.6044,
       "city": "Tarifa, İspanya",
@@ -4605,7 +4605,7 @@
       "tip": "Fas kıyıları karşıda net olarak görülür.",
       "experience": "🏖️ Akdeniz ve Okyanusun Buluştuğu Kumsalda Rüzgar Sörfü",
       "thumbnailUrl": null,
-      "searchText": "tarifa kumsali okyanus tarifa ispanya beach"
+      "searchText": "tarifa kumsali okyanus tarifa ispanya beach surf"
     },
     {
       "id": "plc_96839fb50b3f7185",
@@ -4946,7 +4946,7 @@
     {
       "id": "plc_ec40c1565b2c5b4f",
       "name": "Hakone (Ashi Gölü Tekne Turu)",
-      "category": "nature",
+      "category": "boat",
       "latitude": 35.2044,
       "longitude": 139.0022,
       "city": "Hakone, Japonya",
@@ -4955,7 +4955,7 @@
       "tip": "Fuji dağını net görmek için sabahın erken saatlerini tercih edin.",
       "experience": "🚢 Ashi Gölü Korsan Gemisinde Fuji Manzarası",
       "thumbnailUrl": null,
-      "searchText": "hakone ashi golu tekne turu hakone japonya nature"
+      "searchText": "hakone ashi golu tekne turu hakone japonya nature boat"
     },
     {
       "id": "plc_51e9e239f878d3ca",
@@ -5100,7 +5100,7 @@
     {
       "id": "plc_5baab51472b234ec",
       "name": "Matsushima Körfezi Adaları",
-      "category": "nature",
+      "category": "boat",
       "latitude": 38.3689,
       "longitude": 141.0608,
       "city": "Miyagi, Japonya",
@@ -5109,7 +5109,7 @@
       "tip": "Körfezi en iyi gören tepelerdeki gözlem noktalarına çıkın.",
       "experience": "🚢 Matsushima Körfezi Adacıkları Arasında Tekne Turu",
       "thumbnailUrl": null,
-      "searchText": "matsushima korfezi adalari miyagi japonya nature"
+      "searchText": "matsushima korfezi adalari miyagi japonya nature boat"
     },
     {
       "id": "plc_47f040cd548e45da",
@@ -5450,7 +5450,7 @@
     {
       "id": "plc_1dc04e0aa839d494",
       "name": "Cambridge Üniversitesi",
-      "category": "castle",
+      "category": "boat",
       "latitude": 52.2042,
       "longitude": 0.1167,
       "city": "Cambridge, İngiltere",
@@ -5459,7 +5459,7 @@
       "tip": "Cam Nehri üzerinde geleneksel punting (sırıkla tekne sürüşü) yapın.",
       "experience": "🛶 Cam Nehri Üzerinde Geleneksel Punting Tekne Turu",
       "thumbnailUrl": null,
-      "searchText": "cambridge universitesi cambridge ingiltere castle"
+      "searchText": "cambridge universitesi cambridge ingiltere castle boat"
     },
     {
       "id": "plc_5c20ce4bf28bb1a2",
@@ -5492,7 +5492,7 @@
     {
       "id": "plc_68c6ff67dfe872c5",
       "name": "Lake District (Windermere)",
-      "category": "nature",
+      "category": "boat",
       "latitude": 54.3642,
       "longitude": -2.9242,
       "city": "Cumbria, İngiltere",
@@ -5501,7 +5501,7 @@
       "tip": "Göl üzerinde buharlı tarihi teknelerle tura çıkın.",
       "experience": "🚢 Windermere Gölünde Dağ Manzaralı Tekne Turu",
       "thumbnailUrl": null,
-      "searchText": "lake district windermere cumbria ingiltere nature"
+      "searchText": "lake district windermere cumbria ingiltere nature boat"
     },
     {
       "id": "plc_51a2a4ab3430df35",
@@ -5534,7 +5534,7 @@
     {
       "id": "plc_42985626990cefb2",
       "name": "Loch Ness (Ness Gölü)",
-      "category": "nature",
+      "category": "boat",
       "latitude": 57.3228,
       "longitude": -4.4242,
       "city": "Highlands, İskoçya",
@@ -5543,7 +5543,7 @@
       "tip": "Urquhart Kalesi'nin göle uzanan kalıntılarını fotoğraflayın.",
       "experience": "🚢 Canavar Efsaneli Loch Ness Gölünde Tekne Turu",
       "thumbnailUrl": null,
-      "searchText": "loch ness ness golu highlands iskocya nature"
+      "searchText": "loch ness ness golu highlands iskocya nature boat"
     },
     {
       "id": "plc_55c1f0ea77223694",
@@ -6626,7 +6626,7 @@
     {
       "id": "plc_96e223b67972a9a0",
       "name": "Santorini Caldera (Volkanik Krater)",
-      "category": "nature",
+      "category": "boat",
       "latitude": 36.4,
       "longitude": 25.4,
       "city": "Santorini, Yunanistan",
@@ -6635,7 +6635,7 @@
       "tip": "Fira'dan Oia'ya giden 10 km'lik uçurum patikası yürüyüşünü yapın.",
       "experience": "🚢 Caldera Körfezinde Tekne Turu ve Sıcak Su Kaynakları",
       "thumbnailUrl": null,
-      "searchText": "santorini caldera volkanik krater santorini yunanistan nature"
+      "searchText": "santorini caldera volkanik krater santorini yunanistan nature boat"
     },
     {
       "id": "plc_bc3e08a1c0ebf5bf",
@@ -6724,7 +6724,7 @@
     {
       "id": "plc_ac93d91cf5f6b648",
       "name": "Zakynthos Mavi Mağaraları",
-      "category": "nature",
+      "category": "diving",
       "latitude": 37.9228,
       "longitude": 20.7022,
       "city": "Zakynthos, Yunanistan",
@@ -6733,7 +6733,7 @@
       "tip": "Şnorkelle yüzerek mağara içindeki mavi ışıltıyı yakından görün.",
       "experience": "🛶 Mavi Mağaralar Kemerleri Altından Tekneyle Geçmek",
       "thumbnailUrl": null,
-      "searchText": "zakynthos mavi magaralari zakynthos yunanistan nature"
+      "searchText": "zakynthos mavi magaralari zakynthos yunanistan nature diving"
     },
     {
       "id": "plc_c4b074e974e1eb91",
@@ -7368,7 +7368,7 @@
     {
       "id": "plc_27eb61a038638b74",
       "name": "Hangzhou West Lake (Batı Gölü)",
-      "category": "nature",
+      "category": "boat",
       "latitude": 30.2522,
       "longitude": 120.15,
       "city": "Hangzhou, Çin",
@@ -7377,7 +7377,7 @@
       "tip": "Göl kıyısı boyunca kiraz ağaçları altında akşamüstü yürüyüşü yapın.",
       "experience": "🛶 Batı Gölü Üzerinde Geleneksel Çin Tekne Turu",
       "thumbnailUrl": null,
-      "searchText": "hangzhou west lake bati golu hangzhou cin nature"
+      "searchText": "hangzhou west lake bati golu hangzhou cin nature boat"
     },
     {
       "id": "plc_b2f13f11216e58db",
@@ -7942,7 +7942,7 @@
     {
       "id": "plc_dcca25dcb782ea1b",
       "name": "Ras Mohammed Milli Parkı",
-      "category": "nature",
+      "category": "diving",
       "latitude": 27.7508,
       "longitude": 34.25,
       "city": "Şarm El-Şeyh, Mısır",
@@ -7951,7 +7951,7 @@
       "tip": "Tekne turlarıyla mercan resiflerinde şnorkelle yüzün.",
       "experience": "🐠 Kızıldeniz Mercan Resifleri Arasında Renkli Balıklar",
       "thumbnailUrl": null,
-      "searchText": "ras mohammed milli parki sarm el seyh misir nature"
+      "searchText": "ras mohammed milli parki sarm el seyh misir nature diving"
     },
     {
       "id": "plc_ca78481dcd6660e5",
@@ -8348,7 +8348,7 @@
     {
       "id": "plc_53b36e94453472f4",
       "name": "Udaipur Lake Palace (Göl Sarayı)",
-      "category": "castle",
+      "category": "boat",
       "latitude": 24.575,
       "longitude": 73.68,
       "city": "Udaipur, Hindistan",
@@ -8357,7 +8357,7 @@
       "tip": "Göl üzerinde yapılan tekne turuyla sarayın su üzerindeki yansımasını izleyin.",
       "experience": "🚢 Pichola Gölünde Tekne Turu ve Beyaz Mermer Saray",
       "thumbnailUrl": null,
-      "searchText": "udaipur lake palace gol sarayi udaipur hindistan castle"
+      "searchText": "udaipur lake palace gol sarayi udaipur hindistan castle boat"
     },
     {
       "id": "plc_389e19464d164672",
@@ -8488,7 +8488,7 @@
     {
       "id": "plc_4300c08da7537e3a",
       "name": "Kerala Backwaters (Alleppey)",
-      "category": "nature",
+      "category": "boat",
       "latitude": 9.4925,
       "longitude": 76.3325,
       "city": "Kerala, Hindistan",
@@ -8497,7 +8497,7 @@
       "tip": "Geleneksel hasır sazdan yapılmış yüzen evlerde (houseboat) 1 gece konaklayın.",
       "experience": "⛵ Palmiyeli Nehir Kanallarında Yüzen Ev (Houseboat) Keyfi",
       "thumbnailUrl": null,
-      "searchText": "kerala backwaters alleppey kerala hindistan nature"
+      "searchText": "kerala backwaters alleppey kerala hindistan nature boat"
     },
     {
       "id": "plc_3b6e1a5daab8f69f",
@@ -8614,7 +8614,7 @@
     {
       "id": "plc_80224435aceb7374",
       "name": "Jim Corbett Kaplan Parkı",
-      "category": "nature",
+      "category": "safari",
       "latitude": 29.53,
       "longitude": 78.775,
       "city": "Uttarakhand, Hindistan",
@@ -8623,12 +8623,12 @@
       "tip": "Açık arazi cipleriyle yapılan sabah safarisine katılarak kaplan arayın.",
       "experience": "🐯 Vahşi Yaşam Safarisi ile Bengal Kaplanı Arayışı",
       "thumbnailUrl": null,
-      "searchText": "jim corbett kaplan parki uttarakhand hindistan nature"
+      "searchText": "jim corbett kaplan parki uttarakhand hindistan nature safari"
     },
     {
       "id": "plc_d332f514a417c8a6",
       "name": "Ranthambore Kaplan Kalesi",
-      "category": "adventure",
+      "category": "safari",
       "latitude": 25.9967,
       "longitude": 76.4022,
       "city": "Rajasthan, Hindistan",
@@ -8637,12 +8637,12 @@
       "tip": "Kale surlarının içindeki eski tapınakları ziyaret edin.",
       "experience": "🐯 Tarihi Kale Harabeleri Çevresinde Kaplan Safarisi",
       "thumbnailUrl": null,
-      "searchText": "ranthambore kaplan kalesi rajasthan hindistan adventure"
+      "searchText": "ranthambore kaplan kalesi rajasthan hindistan adventure safari"
     },
     {
       "id": "plc_d0355487dea33efb",
       "name": "Kaziranga Tek Boynuzlu Gergedan",
-      "category": "nature",
+      "category": "safari",
       "latitude": 26.58,
       "longitude": 93.1667,
       "city": "Asam, Hindistan",
@@ -8651,12 +8651,12 @@
       "tip": "Filler üzerinde veya ciplerle yapılan safarilerle gergedanları yakından görün.",
       "experience": "🦏 Tek Boynuzlu Nadir Hint Gergedanlarını Doğal Ortamda Görmek",
       "thumbnailUrl": null,
-      "searchText": "kaziranga tek boynuzlu gergedan asam hindistan nature"
+      "searchText": "kaziranga tek boynuzlu gergedan asam hindistan nature safari"
     },
     {
       "id": "plc_5caacc2d3ff7748e",
       "name": "Sunderbans Bengal Ormanı",
-      "category": "nature",
+      "category": "safari",
       "latitude": 21.9444,
       "longitude": 88.895,
       "city": "Batı Bengal, Hindistan",
@@ -8665,7 +8665,7 @@
       "tip": "Tekne turlarıyla mangrove kanallarında gezin.",
       "experience": "🐊 Mangrove Orman Kanallarında Yüzücü Kaplan Gözlemi",
       "thumbnailUrl": null,
-      "searchText": "sunderbans bengal ormani bati bengal hindistan nature"
+      "searchText": "sunderbans bengal ormani bati bengal hindistan nature safari"
     },
     {
       "id": "plc_c5d3f6cd48620a89",
@@ -9090,7 +9090,7 @@
     {
       "id": "plc_197e6889f174d00e",
       "name": "Amsterdam Kanalları",
-      "category": "city",
+      "category": "boat",
       "latitude": 52.3676,
       "longitude": 4.9041,
       "city": "Amsterdam, Hollanda",
@@ -9099,7 +9099,7 @@
       "tip": "Akşam saatlerinde ışıklandırılan köprüleri görmek için tekne turu yapın.",
       "experience": "🚢 Kanallarda Klasik Cam Tavanlı Tekne Turu",
       "thumbnailUrl": null,
-      "searchText": "amsterdam kanallari amsterdam hollanda city"
+      "searchText": "amsterdam kanallari amsterdam hollanda city boat"
     },
     {
       "id": "plc_fb9df43390dcd86a",
@@ -10238,7 +10238,7 @@
     {
       "id": "plc_cbb449fe5d2ae149",
       "name": "Sidney Opera Binası",
-      "category": "museum",
+      "category": "boat",
       "latitude": -33.8568,
       "longitude": 151.2153,
       "city": "Sidney, Avustralya",
@@ -10247,7 +10247,7 @@
       "tip": "Sahil barında (Opera Bar) köprü manzaralı bir içecek molası verin.",
       "experience": "🎭 İkonik Yelken Çatılı Opera Binası Önünde Yürüyüş",
       "thumbnailUrl": null,
-      "searchText": "sidney opera binasi sidney avustralya museum"
+      "searchText": "sidney opera binasi sidney avustralya museum boat"
     },
     {
       "id": "plc_469a876d7ebff0ad",
@@ -10280,7 +10280,7 @@
     {
       "id": "plc_ffb65a43048080b3",
       "name": "Bondi Plajı",
-      "category": "beach",
+      "category": "surf",
       "latitude": -33.8908,
       "longitude": 151.2742,
       "city": "Sidney, Avustralya",
@@ -10289,7 +10289,7 @@
       "tip": "Bondi-Bronte sahil patika yolunda yürüyerek falez manzaralarını fotoğraflayın.",
       "experience": "🏄 Bondi Sörf Dalgalarında Sörf Dersi Almak",
       "thumbnailUrl": null,
-      "searchText": "bondi plaji sidney avustralya beach"
+      "searchText": "bondi plaji sidney avustralya beach surf"
     },
     {
       "id": "plc_45e61450874d9ec8",
@@ -10476,7 +10476,7 @@
     {
       "id": "plc_0109192f7bf01332",
       "name": "Kruger Ulusal Parkı Safari Alanı",
-      "category": "adventure",
+      "category": "safari",
       "latitude": -23.9881,
       "longitude": 31.5547,
       "city": "Kruger, Güney Afrika",
@@ -10485,7 +10485,7 @@
       "tip": "Üstü açık safari araçlarıyla sabah gün doğumu safarilerine katılın.",
       "experience": "🦁 Üstü Açık Safari Aracıyla Büyük Beşli Safari Gezisi",
       "thumbnailUrl": null,
-      "searchText": "kruger ulusal parki safari alani kruger guney afrika adventure"
+      "searchText": "kruger ulusal parki safari alani kruger guney afrika adventure safari"
     },
     {
       "id": "plc_df7ecd6056bf6afc",
@@ -11120,7 +11120,7 @@
     {
       "id": "plc_1dc2cfe8f37b4119",
       "name": "Milas Ören Plajı & Yamaç Paraşütü",
-      "category": "beach",
+      "category": "paragliding",
       "latitude": 37.0319,
       "longitude": 27.9667,
       "city": "Milas, Muğla",
@@ -11129,7 +11129,7 @@
       "tip": "Alatepe'den atlayan yamaç paraşütçülerinin buraya inişini izleyin.",
       "experience": "🪂 Alatepe Zirvesinden Gökova Körfezine Yamaç Paraşütü",
       "thumbnailUrl": null,
-      "searchText": "milas oren plaji yamac parasutu milas mugla beach"
+      "searchText": "milas oren plaji yamac parasutu milas mugla beach paragliding"
     },
     {
       "id": "plc_ef3dacf3ecc8f17a",
@@ -11652,7 +11652,7 @@
     {
       "id": "plc_4a141bd03351c0e7",
       "name": "Rumkale & Fırat Nehri",
-      "category": "castle",
+      "category": "boat",
       "latitude": 37.2694,
       "longitude": 37.8389,
       "city": "Yavuzeli, Gaziantep",
@@ -11661,7 +11661,7 @@
       "tip": "Halfeti'den kalkan tekne turları ile kalenin hemen yanından geçebilirsiniz.",
       "experience": "🛥️ Fırat Nehrinde Tekne Turu ile Rumkale Surlarını İzlemek",
       "thumbnailUrl": null,
-      "searchText": "rumkale firat nehri yavuzeli gaziantep castle"
+      "searchText": "rumkale firat nehri yavuzeli gaziantep castle boat"
     },
     {
       "id": "plc_9958ff0513892f89",
@@ -12632,7 +12632,7 @@
     {
       "id": "plc_934d1f25a6aca156",
       "name": "Akbük Koyu Gökova",
-      "category": "beach",
+      "category": "diving",
       "latitude": 37.026,
       "longitude": 28.102,
       "city": "Menteşe, Muğla",
@@ -12641,12 +12641,12 @@
       "tip": "Suyu son derece berraktır, deniz gözlüğünüzle yüzerken su altı canlılarını rahatlıkla görebilirsiniz.",
       "experience": "🏖️ Gökova Körfezinin Cam Gibi Akbük Koyunda Yüzmek",
       "thumbnailUrl": null,
-      "searchText": "akbuk koyu gokova mentese mugla beach"
+      "searchText": "akbuk koyu gokova mentese mugla beach diving"
     },
     {
       "id": "plc_df90c1f1f276d25f",
       "name": "Azmak Boyu Yürüyüş Yolu",
-      "category": "nature",
+      "category": "trekking",
       "latitude": 37.052,
       "longitude": 28.328,
       "city": "Ula, Muğla",
@@ -12655,7 +12655,7 @@
       "tip": "Dere kenarındaki küçük ahşap iskelelerde oturup akan soğuk suyu ayaklarınızla hissedin.",
       "experience": "🚶 Kadın Azmağı Deresi Boyunca Çiçekli Patika Yürüyüşü",
       "thumbnailUrl": null,
-      "searchText": "azmak boyu yuruyus yolu ula mugla nature"
+      "searchText": "azmak boyu yuruyus yolu ula mugla nature trekking"
     },
     {
       "id": "plc_48ee70bb7e9f912f",
@@ -12674,7 +12674,7 @@
     {
       "id": "plc_6e939a1b8e42811b",
       "name": "Adrasan Suluada Tekne Turu",
-      "category": "beach",
+      "category": "boat",
       "latitude": 36.23,
       "longitude": 30.42,
       "city": "Kumluca, Antalya",
@@ -12683,12 +12683,12 @@
       "tip": "Adrasan limanından kalkan günübirlik teknelerle adanın şifalı kaynak sularının döküldüğü koylara gidin.",
       "experience": "⛵ Suluada Türkiye'nin Maldivlerinde Beyaz Kum Keyfi",
       "thumbnailUrl": null,
-      "searchText": "adrasan suluada tekne turu kumluca antalya beach"
+      "searchText": "adrasan suluada tekne turu kumluca antalya beach boat"
     },
     {
       "id": "plc_f881dd45d0c6f6cc",
       "name": "Antalya Kurşunlu Şelalesi Doğa Parkı",
-      "category": "waterfall",
+      "category": "trekking",
       "latitude": 36.931,
       "longitude": 30.821,
       "city": "Aksu, Antalya",
@@ -12697,7 +12697,7 @@
       "tip": "Parkın içindeki tarihi su değirmenini görün ve bambu ormanı patikasında yürüyüş yapın.",
       "experience": "💧 Kurşunlu Şelalesi Sazlık Patikasında Doğa Yürüyüşü",
       "thumbnailUrl": null,
-      "searchText": "antalya kursunlu selalesi doga parki aksu antalya waterfall"
+      "searchText": "antalya kursunlu selalesi doga parki aksu antalya waterfall trekking"
     },
     {
       "id": "plc_54771d441242062f",
@@ -12772,7 +12772,7 @@
     {
       "id": "plc_4f2737f39d451b45",
       "name": "Honaz Dağı Milli Parkı",
-      "category": "nature",
+      "category": "trekking",
       "latitude": 37.667,
       "longitude": 29.283,
       "city": "Honaz, Denizli",
@@ -12781,7 +12781,7 @@
       "tip": "Yaz aylarında serinlemek ve çam kokuları eşliğinde trekking yapmak için harika bir alternatiftir.",
       "experience": "🥾 Honaz Dağı Zirve Patikalarında Yaban Hayatı Gözlemi",
       "thumbnailUrl": null,
-      "searchText": "honaz dagi milli parki honaz denizli nature"
+      "searchText": "honaz dagi milli parki honaz denizli nature trekking"
     },
     {
       "id": "plc_36eaebb575b514d6",
@@ -12856,7 +12856,7 @@
     {
       "id": "plc_645897df776b8061",
       "name": "Gelidonya Feneri Patikası",
-      "category": "nature",
+      "category": "trekking",
       "latitude": 36.228,
       "longitude": 30.41,
       "city": "Kumluca, Antalya",
@@ -12865,7 +12865,7 @@
       "tip": "Karaöz köyünden başlayan 8 km'lik toprak yolu ve 2 km'lik dik patikayı yürümek gerekir.",
       "experience": "🥾 Beş Adalar Manzaralı Gelidonya Fenerine Doğa Yürüyüşü",
       "thumbnailUrl": null,
-      "searchText": "gelidonya feneri patikasi kumluca antalya nature"
+      "searchText": "gelidonya feneri patikasi kumluca antalya nature trekking"
     },
     {
       "id": "plc_b2f1f04f97aaca84",
@@ -12968,7 +12968,7 @@
     {
       "id": "plc_af3c597fbff646e5",
       "name": "Bozburun Dirsekbükü Koyu",
-      "category": "beach",
+      "category": "boat",
       "latitude": 36.653,
       "longitude": 27.985,
       "city": "Marmaris, Muğla",
@@ -12977,7 +12977,7 @@
       "tip": "Sadece tekne veya mavi tur yatlarıyla ulaşım sağlanmaktadır, kıyıda tek bir balıkçı lokantası vardır.",
       "experience": "⛵ Dirsekbükü Koyunda Eşsiz Mavi Tur Mola Keyfi",
       "thumbnailUrl": null,
-      "searchText": "bozburun dirsekbuku koyu marmaris mugla beach"
+      "searchText": "bozburun dirsekbuku koyu marmaris mugla beach boat"
     },
     {
       "id": "plc_e14a95133c0a3dbd",
@@ -13052,7 +13052,7 @@
     {
       "id": "plc_bdd95a6dc78c7dd0",
       "name": "Fethiye Darboğaz Koyu",
-      "category": "beach",
+      "category": "trekking",
       "latitude": 36.561,
       "longitude": 29.068,
       "city": "Fethiye, Muğla",
@@ -13061,7 +13061,7 @@
       "tip": "Karayolu ulaşımı yoktur, en yakın park yerinden patikayı yürümek gerekir.",
       "experience": "🥾 Orman Patikasından Geçerek Darboğaz Koyunu Keşif",
       "thumbnailUrl": null,
-      "searchText": "fethiye darbogaz koyu fethiye mugla beach"
+      "searchText": "fethiye darbogaz koyu fethiye mugla beach trekking"
     },
     {
       "id": "plc_5d37f1f010219e89",
@@ -13164,7 +13164,7 @@
     {
       "id": "plc_7bee97bf271678a8",
       "name": "Göcek Hamam Koyu (Batık Hamam)",
-      "category": "beach",
+      "category": "diving",
       "latitude": 36.638,
       "longitude": 28.889,
       "city": "Göcek, Muğla",
@@ -13173,7 +13173,7 @@
       "tip": "Mavi tur teknelerinin en popüler durağıdır, tarihi su altı duvarlarının hemen yanında şnorkelle yüzün.",
       "experience": "⛵ Göcek Batık Hamam Koyunda Tarihi Kalıntılar Arasında Yüzmek",
       "thumbnailUrl": null,
-      "searchText": "gocek hamam koyu batik hamam gocek mugla beach"
+      "searchText": "gocek hamam koyu batik hamam gocek mugla beach diving"
     },
     {
       "id": "plc_6f33421cda57adbe",
@@ -13206,7 +13206,7 @@
     {
       "id": "plc_628783a37b765be8",
       "name": "Bodrum Pedasa Antik Kenti Harabeleri",
-      "category": "ancient",
+      "category": "trekking",
       "latitude": 37.067,
       "longitude": 27.421,
       "city": "Bodrum, Muğla",
@@ -13215,7 +13215,7 @@
       "tip": "Bodrum Konacık üzerinden başlayan orman içi 4 km'lik trekking yoluyla antik kente ulaşılır.",
       "experience": "🥾 Orman İçindeki Tarihi Leleg Kenti Pedasa'ya Trekking",
       "thumbnailUrl": null,
-      "searchText": "bodrum pedasa antik kenti harabeleri bodrum mugla ancient"
+      "searchText": "bodrum pedasa antik kenti harabeleri bodrum mugla ancient trekking"
     },
     {
       "id": "plc_b459f967316f8d10",
@@ -13472,7 +13472,7 @@
     {
       "id": "plc_01f69951622c0604",
       "name": "Göcek Göbün Koyu",
-      "category": "beach",
+      "category": "diving",
       "latitude": 36.645,
       "longitude": 28.903,
       "city": "Göcek, Muğla",
@@ -13481,7 +13481,7 @@
       "tip": "Koyun kıyısındaki antik Bizans kaya mezarlarını ve patikasını yürüyerek tepeye çıkın.",
       "experience": "⛵ Göcek Göbün Koyunun Göl Durgunluğundaki Sularında Yüzmek",
       "thumbnailUrl": null,
-      "searchText": "gocek gobun koyu gocek mugla beach"
+      "searchText": "gocek gobun koyu gocek mugla beach diving"
     },
     {
       "id": "plc_99bc138b7bb60eb9",
@@ -13514,7 +13514,7 @@
     {
       "id": "plc_bf53630581de4fa5",
       "name": "Kaş Kekova Batık Şehir Harabeleri",
-      "category": "ancient",
+      "category": "diving",
       "latitude": 36.182,
       "longitude": 29.851,
       "city": "Demre, Antalya",
@@ -13523,7 +13523,7 @@
       "tip": "Batık kalıntıların üzerinde yüzmek yasaktır, cam tabanlı teknelerden veya kanolardan su altını seyredin.",
       "experience": "⛵ Tekneyle Kekova Batık Şehir Duvarları Yanından Geçmek",
       "thumbnailUrl": null,
-      "searchText": "kas kekova batik sehir harabeleri demre antalya ancient"
+      "searchText": "kas kekova batik sehir harabeleri demre antalya ancient diving"
     },
     {
       "id": "plc_eefd5e27ac360958",
@@ -13570,7 +13570,7 @@
     {
       "id": "plc_eb1b59e092ae84c7",
       "name": "Likya Yolu Faralya Etabı",
-      "category": "nature",
+      "category": "trekking",
       "latitude": 36.512,
       "longitude": 29.138,
       "city": "Fethiye, Muğla",
@@ -13579,7 +13579,7 @@
       "tip": "Dik yamaçlar ve kayalıklar barındırdığından, ağır sırt çantaları yerine hafif ekipmanlarla yürüyüş yapın.",
       "experience": "🥾 Faralya Orman Patikalarında Kelebekler Vadisi Manzaralı Yürüyüş",
       "thumbnailUrl": null,
-      "searchText": "likya yolu faralya etabi fethiye mugla nature"
+      "searchText": "likya yolu faralya etabi fethiye mugla nature trekking"
     },
     {
       "id": "plc_ca4fb14bd8cd6c85",
@@ -13934,7 +13934,7 @@
     {
       "id": "plc_1ed29391f93a7e58",
       "name": "Tekirdağ Uçmakdere Yamaç Paraşütü",
-      "category": "nature",
+      "category": "paragliding",
       "latitude": 40.8028,
       "longitude": 27.3689,
       "city": "Şarköy, Tekirdağ",
@@ -13943,7 +13943,7 @@
       "tip": "Uçmakdere köyündeki asırlık çınar ağaçları altında meşhur Tekirdağ bağ sirkelerinden ve üzümlerinden tadın.",
       "experience": "🪂 Uçmakdere Zirvesinden Marmara Denizine Yamaç Paraşütü",
       "thumbnailUrl": null,
-      "searchText": "tekirdag ucmakdere yamac parasutu sarkoy tekirdag nature"
+      "searchText": "tekirdag ucmakdere yamac parasutu sarkoy tekirdag nature paragliding"
     },
     {
       "id": "plc_c0da76c46598da64",
@@ -14396,7 +14396,7 @@
     {
       "id": "plc_a1b49395bcdd99b6",
       "name": "Como Gölü & Bellagio Kasabası",
-      "category": "nature",
+      "category": "boat",
       "latitude": 45.987,
       "longitude": 9.262,
       "city": "Como, İtalya",
@@ -14405,7 +14405,7 @@
       "tip": "Varenna'dan Bellagio'ya kalkan teknelere binerek göl üzerindeki rüzgar eşliğinde villaları izleyin.",
       "experience": "⛵ Como Gölünde Tekne Turu Yaparak Tarihi Villaları İzlemek",
       "thumbnailUrl": null,
-      "searchText": "como golu bellagio kasabasi como italya nature"
+      "searchText": "como golu bellagio kasabasi como italya nature boat"
     },
     {
       "id": "plc_07294199d802e0b0",
@@ -14886,7 +14886,7 @@
     {
       "id": "plc_57cb5c3f886d8fb2",
       "name": "Kyoto Arashiyama Bambu Ormanı",
-      "category": "nature",
+      "category": "trekking",
       "latitude": 35.017,
       "longitude": 135.6713,
       "city": "Kyoto, Japonya",
@@ -14895,7 +14895,7 @@
       "tip": "Sabah 07:30'dan önce giderek yalnız başına bambular arasından süzülen güneş ışığını yakalayın.",
       "experience": "🎋 Arashiyama Dev Bambu Ormanı Patikasında Rüzgar Hışırtısıyla Yürüyüş",
       "thumbnailUrl": null,
-      "searchText": "kyoto arashiyama bambu ormani kyoto japonya nature"
+      "searchText": "kyoto arashiyama bambu ormani kyoto japonya nature trekking"
     },
     {
       "id": "plc_c32ff2b1434422cc",
@@ -15208,7 +15208,7 @@
     {
       "id": "plc_bd5aabe4a7b41152",
       "name": "Tanzanya Serengeti Ulusal Parkı (Büyük Göç)",
-      "category": "nature",
+      "category": "balloon",
       "latitude": -2.3333,
       "longitude": 34.8333,
       "city": "Serengeti, Tanzanya",
@@ -15217,7 +15217,7 @@
       "tip": "Gündoğumunda sıcak hava balonu safarisine katılarak savannah ovalarındaki zürafa ve aslanları üstten izleyin.",
       "experience": "🦁 Serengeti Savanasında Sıcak Hava Balonundan Vahşi Hayvan Göçünü İzlemek",
       "thumbnailUrl": null,
-      "searchText": "tanzanya serengeti ulusal parki buyuk goc serengeti tanzanya nature"
+      "searchText": "tanzanya serengeti ulusal parki buyuk goc serengeti tanzanya nature balloon"
     },
     {
       "id": "plc_1d5a2373b7f9d126",
