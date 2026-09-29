@@ -400,7 +400,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
         PlaceCategory.safari => Icons.directions_car_rounded,
         PlaceCategory.diving => Icons.scuba_diving_rounded,
         PlaceCategory.boat => Icons.sailing_rounded,
-        PlaceCategory.adventure => Icons.explore_rounded,
+        PlaceCategory.adventure => Icons.bolt_rounded,
       };
 
   String _appleIconName(PlaceCategory category) => switch (category) {
@@ -418,7 +418,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
         PlaceCategory.safari => 'car.fill',
         PlaceCategory.diving => 'figure.pool.swim',
         PlaceCategory.boat => 'sailboat.fill',
-        PlaceCategory.adventure => 'safari.fill',
+        PlaceCategory.adventure => 'bolt.fill',
       };
 
   Future<void> _resetMap() => _moveCamera(36.6217, 29.1164, 5);

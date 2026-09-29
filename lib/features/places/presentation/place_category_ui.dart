@@ -22,7 +22,7 @@ extension PlaceCategoryUi on PlaceCategory {
         PlaceCategory.diving => '🤿',
         PlaceCategory.boat => '⛵',
         PlaceCategory.trekking => '🥾',
-        PlaceCategory.adventure => '🧭',
+        PlaceCategory.adventure => '⚡',
       };
 
   int get colorValue => switch (this) {
@@ -42,6 +42,6 @@ extension PlaceCategoryUi on PlaceCategory {
         PlaceCategory.diving => 0xFF16A085,
         PlaceCategory.boat => 0xFF34495E,
         PlaceCategory.trekking => 0xFF27AE60,
-        PlaceCategory.adventure => 0xFF7F8C8D,
+        PlaceCategory.adventure => 0xFFFF6B57,
       };
 }
