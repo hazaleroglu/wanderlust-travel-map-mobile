@@ -384,7 +384,8 @@ class _MapScreenState extends ConsumerState<MapScreen> {
 
   IconData _categoryIcon(PlaceCategory category) => switch (category) {
         PlaceCategory.ancient => Icons.account_balance_rounded,
-        PlaceCategory.beach || PlaceCategory.surf => Icons.waves_rounded,
+        PlaceCategory.beach => Icons.waves_rounded,
+        PlaceCategory.surf => Icons.surfing_rounded,
         PlaceCategory.nature ||
         PlaceCategory.trekking =>
           Icons.landscape_rounded,
@@ -407,7 +408,8 @@ class _MapScreenState extends ConsumerState<MapScreen> {
         PlaceCategory.ancient ||
         PlaceCategory.museum =>
           'building.columns.fill',
-        PlaceCategory.beach || PlaceCategory.surf => 'water.waves',
+        PlaceCategory.beach => 'water.waves',
+        PlaceCategory.surf => 'figure.surfing',
         PlaceCategory.nature || PlaceCategory.trekking => 'mountain.2.fill',
         PlaceCategory.mosque => 'moon.stars.fill',
         PlaceCategory.castle => 'building.2.fill',
@@ -416,7 +418,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
         PlaceCategory.paragliding => 'wind',
         PlaceCategory.balloon => 'balloon.fill',
         PlaceCategory.safari => 'car.fill',
-        PlaceCategory.diving => 'figure.pool.swim',
+        PlaceCategory.diving => 'scuba.mask.fill',
         PlaceCategory.boat => 'sailboat.fill',
         PlaceCategory.adventure => 'bolt.fill',
       };

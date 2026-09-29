@@ -203,6 +203,17 @@ final class NativeAppleMapView: NSObject, FlutterPlatformView, MKMapViewDelegate
 
       if let symbol = UIImage(systemName: annotation.iconName)?.withTintColor(.white, renderingMode: .alwaysOriginal) {
         symbol.draw(in: CGRect(x: 20, y: 17, width: 20, height: 20))
+      } else if annotation.iconName == "scuba.mask.fill" {
+        // `scuba.mask.fill` is unavailable on older supported iOS versions.
+        // Keep the category recognizable instead of rendering an empty marker.
+        let mask = "🤿" as NSString
+        mask.draw(
+          in: CGRect(x: 17, y: 13, width: 26, height: 28),
+          withAttributes: [.font: UIFont.systemFont(ofSize: 21)]
+        )
+      } else if annotation.iconName == "figure.surfing",
+                let fallback = UIImage(systemName: "water.waves")?.withTintColor(.white, renderingMode: .alwaysOriginal) {
+        fallback.draw(in: CGRect(x: 20, y: 17, width: 20, height: 20))
       }
 
       if annotation.favorite || annotation.visited {
