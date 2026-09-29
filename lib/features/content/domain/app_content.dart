@@ -128,6 +128,13 @@ class AppContent {
       'error.server':
           'Sunucuda bir sorun oluştu. Lütfen daha sonra tekrar dene.',
       'map.searchHint': 'Yer ara... Örn: Eyfel Kulesi',
+      'search.title': 'Yer Ara',
+      'search.hint': 'Yer, şehir veya kategori ara',
+      'search.back': 'Haritaya dön',
+      'search.loadError': 'Yerler yüklenemedi',
+      'search.emptyTitle': 'Eşleşen yer bulunamadı',
+      'search.emptyMessage':
+          'Farklı bir isim, şehir veya kategoriyle tekrar deneyebilirsin.',
       'map.welcome': 'Hoşgeldin, {name}',
       'map.clearSearch': 'Aramayı temizle',
       'map.filters': 'Filtreler',

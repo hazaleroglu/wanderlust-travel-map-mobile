@@ -17,6 +17,7 @@ import 'package:wanderlust_mobile/features/map/presentation/native_apple_map.dar
 import 'package:wanderlust_mobile/features/places/domain/place.dart';
 import 'package:wanderlust_mobile/features/places/presentation/place_category_ui.dart';
 import 'package:wanderlust_mobile/features/places/presentation/place_details_sheet.dart';
+import 'package:wanderlust_mobile/features/places/presentation/place_search_screen.dart';
 import 'package:wanderlust_mobile/features/places/presentation/places_controller.dart';
 
 class MapScreen extends ConsumerStatefulWidget {
@@ -36,13 +37,11 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   final Set<String> _loadingMarkerIcons = {};
   final Set<String> _warmedCoverUrls = {};
   final _searchController = TextEditingController();
-  Timer? _searchDebounce;
   var _locating = false;
   Place? _selectedPlace;
 
   @override
   void dispose() {
-    _searchDebounce?.cancel();
     _searchController.dispose();
     super.dispose();
   }
@@ -79,6 +78,8 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                       children: [
                         TextField(
                           controller: _searchController,
+                          readOnly: true,
+                          onTap: _openSearch,
                           style: AppTypography.body.copyWith(
                             color: Theme.of(context).colorScheme.onSurface,
                           ),
@@ -93,8 +94,8 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                                       _searchController.clear();
                                       ref
                                           .read(placeFiltersProvider.notifier)
-                                          .setQuery('');
-                                      setState(() {});
+                                          .clear();
+                                      setState(() => _selectedPlace = null);
                                     },
                                     icon: const Icon(Icons.close_rounded),
                                   ),
@@ -104,16 +105,6 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                               vertical: 13,
                             ),
                           ),
-                          onChanged: (value) {
-                            setState(() {});
-                            _searchDebounce?.cancel();
-                            _searchDebounce = Timer(
-                              const Duration(milliseconds: 300),
-                              () => ref
-                                  .read(placeFiltersProvider.notifier)
-                                  .setQuery(value),
-                            );
-                          },
                         ),
                         const SizedBox(height: 9),
                         SizedBox(
@@ -431,6 +422,19 @@ class _MapScreenState extends ConsumerState<MapScreen> {
       };
 
   Future<void> _resetMap() => _moveCamera(36.6217, 29.1164, 5);
+
+  Future<void> _openSearch() async {
+    final place = await Navigator.of(context).push<Place>(
+      MaterialPageRoute(builder: (_) => const PlaceSearchScreen()),
+    );
+    if (!mounted || place == null) return;
+    final filters = ref.read(placeFiltersProvider.notifier);
+    filters.clear();
+    filters.setQuery(place.name);
+    _searchController.text = place.name;
+    _selectPlace(place);
+    await _moveCamera(place.latitude, place.longitude, 14);
+  }
 
   Future<void> _moveCamera(double latitude, double longitude, double zoom) {
     if (defaultTargetPlatform == TargetPlatform.android) {
