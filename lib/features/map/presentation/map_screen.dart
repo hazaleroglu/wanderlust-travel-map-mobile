@@ -266,9 +266,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
         clusterManagers: {
           google.ClusterManager(
             clusterManagerId: _clusterManagerId,
-            onClusterTap: (cluster) => _googleMapController?.animateCamera(
-              google.CameraUpdate.newLatLngZoom(cluster.position, 10),
-            ),
+            onClusterTap: _expandGoogleCluster,
           ),
         },
         markers: places
@@ -287,6 +285,32 @@ class _MapScreenState extends ConsumerState<MapScreen> {
             )
             .toSet(),
       );
+
+  Future<void> _expandGoogleCluster(google.Cluster cluster) async {
+    final controller = _googleMapController;
+    if (controller == null) return;
+
+    final bounds = cluster.bounds;
+    final latitudeSpan =
+        (bounds.northeast.latitude - bounds.southwest.latitude).abs();
+    final longitudeSpan =
+        (bounds.northeast.longitude - bounds.southwest.longitude).abs();
+
+    if (latitudeSpan < .00001 && longitudeSpan < .00001) {
+      final currentZoom = await controller.getZoomLevel();
+      await controller.animateCamera(
+        google.CameraUpdate.newLatLngZoom(
+          cluster.position,
+          (currentZoom + 3).clamp(2, 20).toDouble(),
+        ),
+      );
+      return;
+    }
+
+    await controller.animateCamera(
+      google.CameraUpdate.newLatLngBounds(bounds, 72),
+    );
+  }
 
   Widget _buildAppleMap(List<Place> places, AppContent content) =>
       NativeAppleMap(

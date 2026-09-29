@@ -234,8 +234,38 @@ final class NativeAppleMapView: NSObject, FlutterPlatformView, MKMapViewDelegate
   }
 
   func mapView(_ mapView: MKMapView, didSelect view: MKAnnotationView) {
+    if let cluster = view.annotation as? MKClusterAnnotation {
+      mapView.deselectAnnotation(cluster, animated: false)
+      expandCluster(cluster)
+      return
+    }
     guard let annotation = view.annotation as? WanderlustAnnotation else { return }
     channel.invokeMethod("markerTapped", arguments: annotation.placeId)
+  }
+
+  private func expandCluster(_ cluster: MKClusterAnnotation) {
+    let coordinates = cluster.memberAnnotations.map(\.coordinate)
+    guard let first = coordinates.first else { return }
+
+    let minimumLatitude = coordinates.map(\.latitude).min() ?? first.latitude
+    let maximumLatitude = coordinates.map(\.latitude).max() ?? first.latitude
+    let minimumLongitude = coordinates.map(\.longitude).min() ?? first.longitude
+    let maximumLongitude = coordinates.map(\.longitude).max() ?? first.longitude
+    let latitudeDelta = maximumLatitude - minimumLatitude
+    let longitudeDelta = maximumLongitude - minimumLongitude
+
+    if latitudeDelta < 0.00001 && longitudeDelta < 0.00001 {
+      mapView.setRegion(
+        MKCoordinateRegion(
+          center: first,
+          span: MKCoordinateSpan(latitudeDelta: 0.002, longitudeDelta: 0.002)
+        ),
+        animated: true
+      )
+      return
+    }
+
+    mapView.showAnnotations(cluster.memberAnnotations, animated: true)
   }
 
   @objc private func handleMapTap(_ recognizer: UITapGestureRecognizer) {
