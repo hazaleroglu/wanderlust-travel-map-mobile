@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "places": [
     {
       "id": "plc_68380783b81c53ac",
@@ -1657,8 +1657,8 @@
       "id": "plc_8e58123e5c0ddf06",
       "name": "Kıdrak Koyu (Kıdrak Plajı)",
       "category": "beach",
-      "latitude": 36.5414,
-      "longitude": 29.1394,
+      "latitude": 36.530172,
+      "longitude": 29.127647,
       "city": "Fethiye, Muğla",
       "countryCode": "TR",
       "description": "Çam ormanlarının bittiği yerde başlayan, Ölüdeniz yakınlarındaki berrak ve derin tabiat parkı plajı.",
