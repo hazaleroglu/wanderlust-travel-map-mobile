@@ -9,6 +9,7 @@ import 'package:wanderlust_mobile/features/auth/presentation/auth_controller.dar
 import 'package:wanderlust_mobile/features/content/domain/app_content.dart';
 import 'package:wanderlust_mobile/features/content/presentation/content_controller.dart';
 import 'package:wanderlust_mobile/features/places/presentation/places_controller.dart';
+import 'package:wanderlust_mobile/features/profile/presentation/travel_passport_screen.dart';
 import 'package:wanderlust_mobile/features/settings/presentation/app_settings_controller.dart';
 
 class ProfileScreen extends ConsumerWidget {
@@ -46,6 +47,11 @@ class ProfileScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 22),
             AppCard(
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const TravelPassportScreen(),
+                ),
+              ),
               padding: const EdgeInsets.all(20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
