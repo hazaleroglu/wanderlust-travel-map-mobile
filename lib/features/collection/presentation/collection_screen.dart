@@ -133,30 +133,7 @@ class _PlaceCard extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
-              child: place.thumbnailUrl == null
-                  ? Container(
-                      color: Color(place.category.colorValue)
-                          .withValues(alpha: .22),
-                      child: Center(
-                        child: Text(
-                          place.category.emoji,
-                          style: AppTypography.emojiLarge,
-                        ),
-                      ),
-                    )
-                  : CachedNetworkImage(
-                      imageUrl: place.thumbnailUrl!,
-                      fit: BoxFit.cover,
-                      memCacheWidth: 600,
-                      maxWidthDiskCache: 720,
-                      fadeInDuration: const Duration(milliseconds: 160),
-                      errorWidget: (_, __, ___) => Center(
-                        child: Text(
-                          place.category.emoji,
-                          style: AppTypography.emojiLarge,
-                        ),
-                      ),
-                    ),
+              child: _PlaceCover(place: place),
             ),
             Padding(
               padding: const EdgeInsets.all(12),
@@ -193,4 +170,72 @@ class _PlaceCard extends ConsumerWidget {
       ),
     );
   }
+}
+
+class _PlaceCover extends ConsumerStatefulWidget {
+  const _PlaceCover({required this.place});
+
+  final Place place;
+
+  @override
+  ConsumerState<_PlaceCover> createState() => _PlaceCoverState();
+}
+
+class _PlaceCoverState extends ConsumerState<_PlaceCover> {
+  Future<List<PlaceImage>>? _images;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadImagesIfNeeded();
+  }
+
+  @override
+  void didUpdateWidget(covariant _PlaceCover oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.place.id != widget.place.id) {
+      _images = null;
+      _loadImagesIfNeeded();
+    }
+  }
+
+  void _loadImagesIfNeeded() {
+    if (widget.place.thumbnailUrl == null) {
+      _images = ref.read(placeRepositoryProvider).getImages(widget.place);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final thumbnailUrl = widget.place.thumbnailUrl;
+    if (thumbnailUrl != null) return _coverImage(thumbnailUrl);
+
+    return FutureBuilder<List<PlaceImage>>(
+      future: _images,
+      builder: (context, snapshot) {
+        final imageUrl = snapshot.data?.firstOrNull?.previewUrl;
+        return imageUrl == null ? _fallback() : _coverImage(imageUrl);
+      },
+    );
+  }
+
+  Widget _coverImage(String imageUrl) => CachedNetworkImage(
+        imageUrl: imageUrl,
+        fit: BoxFit.cover,
+        memCacheWidth: 420,
+        maxWidthDiskCache: 640,
+        fadeInDuration: const Duration(milliseconds: 140),
+        placeholder: (_, __) => _fallback(),
+        errorWidget: (_, __, ___) => _fallback(),
+      );
+
+  Widget _fallback() => ColoredBox(
+        color: Color(widget.place.category.colorValue).withValues(alpha: .22),
+        child: Center(
+          child: Text(
+            widget.place.category.emoji,
+            style: AppTypography.emojiLarge,
+          ),
+        ),
+      );
 }
