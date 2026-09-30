@@ -46,15 +46,38 @@ class ApiPlaceRepository implements PlaceRepository {
 
   @override
   Future<void> synchronize() async {
+    if (await _database.placeCount() == 0) {
+      await _seedBundledFallback();
+    }
     try {
       await _downloadPlaces();
       await _downloadUserFlags();
-    } catch (_) {
-      if (await _database.placeCount() == 0) await _seedBundledFallback();
-    }
+    } catch (_) {}
   }
 
   Future<void> _downloadPlaces() async {
+    final probeUri = Uri(
+      path: '/places',
+      queryParameters: {'limit': '1', 'locale': _locale},
+    );
+    final probeResponse = await _api.get(
+      probeUri.toString(),
+      authenticated: false,
+    );
+    final probeItems =
+        (probeResponse.data as List).cast<Map<dynamic, dynamic>>();
+    if (probeItems.isEmpty) return;
+
+    final remoteVersion = (probeItems.first['dataVersion'] as num?)?.toInt();
+    final localVersion = await _database.metadataValue('placesDataVersion');
+    final localLocale = await _database.metadataValue('placesLocale');
+    if (remoteVersion != null &&
+        localVersion == remoteVersion.toString() &&
+        localLocale == _locale &&
+        await _database.placeCount() > 0) {
+      return;
+    }
+
     String? cursor;
     do {
       final parameters = <String, String>{'limit': '250', 'locale': _locale};
@@ -63,9 +86,18 @@ class ApiPlaceRepository implements PlaceRepository {
       final response = await _api.get(uri.toString(), authenticated: false);
       final items = (response.data as List).cast<Map<dynamic, dynamic>>();
       if (items.isEmpty) break;
+
       await _upsertPlaces(items);
       cursor = items.length == 250 ? items.last['id'] as String : null;
     } while (cursor != null);
+
+    if (remoteVersion != null) {
+      await _database.setMetadataValue(
+        'placesDataVersion',
+        remoteVersion.toString(),
+      );
+      await _database.setMetadataValue('placesLocale', _locale);
+    }
   }
 
   Future<void> _downloadUserFlags() async {
@@ -102,11 +134,12 @@ class ApiPlaceRepository implements PlaceRepository {
 
   Future<void> _upsertPlaces(List<Map<dynamic, dynamic>> items) async {
     await _database.transaction(() async {
-      for (final json in items) {
-        await _database.into(_database.places).insertOnConflictUpdate(
-              _placeCompanion(json),
-            );
-      }
+      await _database.batch((batch) {
+        batch.insertAllOnConflictUpdate(
+          _database.places,
+          items.map(_placeCompanion).toList(growable: false),
+        );
+      });
     });
   }
 
@@ -132,6 +165,11 @@ class ApiPlaceRepository implements PlaceRepository {
     await _upsertPlaces(
       (document['places'] as List).cast<Map<dynamic, dynamic>>(),
     );
+    await _database.setMetadataValue(
+      'placesDataVersion',
+      (document['version'] as int).toString(),
+    );
+    await _database.setMetadataValue('placesLocale', 'tr-TR');
   }
 
   @override

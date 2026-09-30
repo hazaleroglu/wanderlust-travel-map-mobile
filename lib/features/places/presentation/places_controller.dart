@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wanderlust_mobile/core/database/database_provider.dart';
 import 'package:wanderlust_mobile/core/network/network_providers.dart';
@@ -68,10 +70,10 @@ final placeFiltersProvider =
   PlaceFiltersNotifier.new,
 );
 
-final allPlacesProvider = StreamProvider<List<Place>>((ref) async* {
+final allPlacesProvider = StreamProvider<List<Place>>((ref) {
   final repository = ref.watch(placeRepositoryProvider);
-  await repository.synchronize();
-  yield* repository.watchPlaces();
+  unawaited(repository.synchronize());
+  return repository.watchPlaces();
 });
 
 final filteredPlacesProvider = Provider<AsyncValue<List<Place>>>((ref) {

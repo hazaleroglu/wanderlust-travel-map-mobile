@@ -35,8 +35,15 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   NativeAppleMapController? _appleMapController;
   final Map<String, google.BitmapDescriptor> _markerIcons = {};
   final Set<String> _loadingMarkerIcons = {};
-  final Set<String> _warmedCoverUrls = {};
   final _searchController = TextEditingController();
+  List<Place>? _cachedGooglePlaces;
+  Set<google.Marker> _cachedGoogleMarkers = const {};
+  List<Place>? _cachedApplePlaces;
+  AppContent? _cachedAppleContent;
+  List<NativeAppleMapMarker> _cachedAppleMarkers = const [];
+  Map<String, Place> _cachedApplePlacesById = const {};
+  var _markerRevision = 0;
+  var _cachedGoogleMarkerRevision = -1;
   var _locating = false;
   Place? _selectedPlace;
 
@@ -230,7 +237,6 @@ class _MapScreenState extends ConsumerState<MapScreen> {
       ),
       data: (items) {
         _prepareMarkerIcons(items);
-        _warmKnownCovers(items);
         if (defaultTargetPlatform == TargetPlatform.android) {
           return _buildGoogleMap(items);
         }
@@ -269,22 +275,32 @@ class _MapScreenState extends ConsumerState<MapScreen> {
             onClusterTap: _expandGoogleCluster,
           ),
         },
-        markers: places
-            .map(
-              (place) => google.Marker(
-                markerId: google.MarkerId(place.id),
-                position: google.LatLng(place.latitude, place.longitude),
-                icon: _markerIcons[_markerKey(place)] ??
-                    google.BitmapDescriptor.defaultMarkerWithHue(
-                      _markerHue(place.category.colorValue),
-                    ),
-                clusterManagerId: _clusterManagerId,
-                infoWindow: google.InfoWindow.noText,
-                onTap: () => _selectPlace(place),
-              ),
-            )
-            .toSet(),
+        markers: _googleMarkersFor(places),
       );
+
+  Set<google.Marker> _googleMarkersFor(List<Place> places) {
+    if (identical(_cachedGooglePlaces, places) &&
+        _cachedGoogleMarkerRevision == _markerRevision) {
+      return _cachedGoogleMarkers;
+    }
+    _cachedGooglePlaces = places;
+    _cachedGoogleMarkerRevision = _markerRevision;
+    return _cachedGoogleMarkers = places
+        .map(
+          (place) => google.Marker(
+            markerId: google.MarkerId(place.id),
+            position: google.LatLng(place.latitude, place.longitude),
+            icon: _markerIcons[_markerKey(place)] ??
+                google.BitmapDescriptor.defaultMarkerWithHue(
+                  _markerHue(place.category.colorValue),
+                ),
+            clusterManagerId: _clusterManagerId,
+            infoWindow: google.InfoWindow.noText,
+            onTap: () => _selectPlace(place),
+          ),
+        )
+        .toSet();
+  }
 
   Future<void> _expandGoogleCluster(google.Cluster cluster) async {
     final controller = _googleMapController;
@@ -317,29 +333,39 @@ class _MapScreenState extends ConsumerState<MapScreen> {
         onMapCreated: (controller) => _appleMapController = controller,
         onMapTap: _clearSelection,
         onMarkerTap: (placeId) {
-          for (final place in places) {
-            if (place.id == placeId) {
-              _selectPlace(place);
-              return;
-            }
-          }
+          final place = _cachedApplePlacesById[placeId];
+          if (place != null) _selectPlace(place);
         },
-        markers: places
-            .map(
-              (place) => NativeAppleMapMarker(
-                id: place.id,
-                latitude: place.latitude,
-                longitude: place.longitude,
-                title: place.name,
-                subtitle: place.category.label(content),
-                hue: _markerHue(place.category.colorValue),
-                iconName: _appleIconName(place.category),
-                favorite: place.isFavorite,
-                visited: place.isVisited,
-              ),
-            )
-            .toList(growable: false),
+        markers: _appleMarkersFor(places, content),
       );
+
+  List<NativeAppleMapMarker> _appleMarkersFor(
+    List<Place> places,
+    AppContent content,
+  ) {
+    if (identical(_cachedApplePlaces, places) &&
+        identical(_cachedAppleContent, content)) {
+      return _cachedAppleMarkers;
+    }
+    _cachedApplePlaces = places;
+    _cachedAppleContent = content;
+    _cachedApplePlacesById = {for (final place in places) place.id: place};
+    return _cachedAppleMarkers = places
+        .map(
+          (place) => NativeAppleMapMarker(
+            id: place.id,
+            latitude: place.latitude,
+            longitude: place.longitude,
+            title: place.name,
+            subtitle: place.category.label(content),
+            hue: _markerHue(place.category.colorValue),
+            iconName: _appleIconName(place.category),
+            favorite: place.isFavorite,
+            visited: place.isVisited,
+          ),
+        )
+        .toList(growable: false);
+  }
 
   double _markerHue(int colorValue) =>
       HSVColor.fromColor(Color(colorValue)).hue;
@@ -351,6 +377,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     if (_selectedPlace?.id == place.id) return;
     setState(() {
       _selectedPlace = place;
+      _markerRevision++;
     });
     _prepareMarkerIcons([place]);
   }
@@ -359,49 +386,52 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     if (_selectedPlace == null) return;
     setState(() {
       _selectedPlace = null;
+      _markerRevision++;
     });
   }
 
   void _prepareMarkerIcons(List<Place> places) {
+    final pending = <({String key, Place place})>[];
     for (final place in places) {
       final key = _markerKey(place);
       if (_markerIcons.containsKey(key) || !_loadingMarkerIcons.add(key)) {
         continue;
       }
-      createWanderlustMarker(
-        accent: Color(place.category.colorValue),
-        icon: _categoryIcon(place.category),
-        favorite: place.isFavorite,
-        visited: place.isVisited,
-        selected: _selectedPlace?.id == place.id,
-      ).then((bytes) {
-        if (!mounted) return;
-        setState(() {
-          _markerIcons[key] = google.BitmapDescriptor.bytes(
+      pending.add((key: key, place: place));
+    }
+    if (pending.isEmpty) return;
+
+    Future.wait(
+      pending.map((entry) async {
+        final place = entry.place;
+        final bytes = await createWanderlustMarker(
+          accent: Color(place.category.colorValue),
+          icon: _categoryIcon(place.category),
+          favorite: place.isFavorite,
+          visited: place.isVisited,
+          selected: _selectedPlace?.id == place.id,
+        );
+        return (
+          key: entry.key,
+          descriptor: google.BitmapDescriptor.bytes(
             bytes,
             width: 56,
             height: 64,
-          );
-          _loadingMarkerIcons.remove(key);
-        });
-      });
-    }
-  }
-
-  void _warmKnownCovers(List<Place> places) {
-    final urls = places
-        .map((place) => place.thumbnailUrl)
-        .whereType<String>()
-        .where(_warmedCoverUrls.add)
-        .toList(growable: false);
-    if (urls.isEmpty) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      for (final url in urls) {
-        if (!mounted) return;
-        await precacheImage(
-          CachedNetworkImageProvider(url, maxWidth: 360),
-          context,
+          ),
         );
+      }),
+    ).then((results) {
+      if (!mounted) return;
+      setState(() {
+        for (final result in results) {
+          _markerIcons[result.key] = result.descriptor;
+          _loadingMarkerIcons.remove(result.key);
+        }
+        _markerRevision++;
+      });
+    }).catchError((Object _) {
+      for (final entry in pending) {
+        _loadingMarkerIcons.remove(entry.key);
       }
     });
   }
