@@ -63,11 +63,34 @@ class ProfileScreen extends ConsumerWidget {
                         color: AppColors.gold,
                       ),
                       const SizedBox(width: 8),
-                      Text(
-                        content.text('profile.passport'),
-                        style: AppTypography.label.copyWith(
-                          color: AppColors.gold,
-                          letterSpacing: 1.2,
+                      Expanded(
+                        child: Text(
+                          content.text('profile.passport'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.label.copyWith(
+                            color: AppColors.gold,
+                            letterSpacing: 1.2,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      ExcludeSemantics(
+                        child: Container(
+                          width: 32,
+                          height: 32,
+                          decoration: BoxDecoration(
+                            color: AppColors.cyan.withValues(alpha: .12),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: AppColors.cyan.withValues(alpha: .32),
+                            ),
+                          ),
+                          child: const Icon(
+                            Icons.arrow_forward_ios_rounded,
+                            size: 15,
+                            color: AppColors.cyan,
+                          ),
                         ),
                       ),
                     ],
