@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:countries_world_map/countries_world_map.dart';
+import 'package:countries_world_map/data/maps/world_map.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wanderlust_mobile/app/theme/app_theme.dart';
@@ -25,7 +27,11 @@ class TravelPassportScreen extends ConsumerWidget {
     final tripPlan = ref.watch(tripPlanProvider).value ?? const <TripPlanDay>[];
     final visited =
         places.where((place) => place.isVisited).toList(growable: false);
-    final countries = visited.map((place) => place.countryCode).toSet().length;
+    final visitedCountryCodes = visited
+        .map((place) => place.countryCode.trim().toUpperCase())
+        .where((code) => code.length == 2)
+        .toSet();
+    final countries = visitedCountryCodes.length;
     final cities = visited.map((place) => place.city).toSet().length;
     final level = (visited.length ~/ 5) + 1;
     final levelPlaceCount = visited.length % 5;
@@ -96,7 +102,10 @@ class TravelPassportScreen extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 14),
-            _WorldProgressCard(countries: countries, content: content),
+            _WorldProgressCard(
+              visitedCountryCodes: visitedCountryCodes,
+              content: content,
+            ),
             const SizedBox(height: 24),
             _SectionTitle(title: content.text('passport.stamps')),
             const SizedBox(height: 12),
@@ -375,15 +384,24 @@ class _PassportStat extends StatelessWidget {
 }
 
 class _WorldProgressCard extends StatelessWidget {
-  const _WorldProgressCard({required this.countries, required this.content});
+  const _WorldProgressCard({
+    required this.visitedCountryCodes,
+    required this.content,
+  });
 
-  final int countries;
+  final Set<String> visitedCountryCodes;
   final AppContent content;
 
   @override
   Widget build(BuildContext context) {
+    final countries = visitedCountryCodes.length;
     final progress = (countries / 195).clamp(0.0, 1.0);
     final percent = (progress * 100).round();
+    final mapColor = Theme.of(context).colorScheme.onSurfaceVariant;
+    final visitedColors = <String, Color>{
+      for (final code in visitedCountryCodes)
+        code.toLowerCase(): AppColors.green,
+    };
     return Container(
       height: 172,
       clipBehavior: Clip.antiAlias,
@@ -398,11 +416,24 @@ class _WorldProgressCard extends StatelessWidget {
             flex: 5,
             child: Padding(
               padding: const EdgeInsets.all(14),
-              child: CustomPaint(
-                painter: _WorldMapPainter(
-                  mapColor: Theme.of(context).colorScheme.onSurfaceVariant,
-                  accent: AppColors.green,
-                  highlightedRegions: countries,
+              child: RepaintBoundary(
+                child: Semantics(
+                  label: content.format(
+                    'passport.visitedCountriesSemantics',
+                    {'count': countries},
+                  ),
+                  image: true,
+                  child: SimpleMap(
+                    instructions: SMapWorld.instructions,
+                    defaultColor: mapColor.withValues(alpha: .22),
+                    colors: visitedColors,
+                    countryBorder: CountryBorder(
+                      color:
+                          Theme.of(context).colorScheme.surfaceContainerHighest,
+                      width: .7,
+                    ),
+                    fit: BoxFit.contain,
+                  ),
                 ),
               ),
             ),
@@ -633,90 +664,4 @@ class _PassportEmptyState extends StatelessWidget {
           ],
         ),
       );
-}
-
-class _WorldMapPainter extends CustomPainter {
-  const _WorldMapPainter({
-    required this.mapColor,
-    required this.accent,
-    required this.highlightedRegions,
-  });
-
-  final Color mapColor;
-  final Color accent;
-  final int highlightedRegions;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final base = Paint()..color = mapColor.withValues(alpha: .20);
-    final active = Paint()..color = accent.withValues(alpha: .86);
-    final shapes = <RRect>[
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(
-          size.width * .04,
-          size.height * .22,
-          size.width * .25,
-          size.height * .23,
-        ),
-        const Radius.circular(18),
-      ),
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(
-          size.width * .22,
-          size.height * .49,
-          size.width * .13,
-          size.height * .34,
-        ),
-        const Radius.circular(15),
-      ),
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(
-          size.width * .42,
-          size.height * .24,
-          size.width * .18,
-          size.height * .18,
-        ),
-        const Radius.circular(16),
-      ),
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(
-          size.width * .48,
-          size.height * .43,
-          size.width * .18,
-          size.height * .34,
-        ),
-        const Radius.circular(18),
-      ),
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(
-          size.width * .60,
-          size.height * .22,
-          size.width * .34,
-          size.height * .26,
-        ),
-        const Radius.circular(20),
-      ),
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(
-          size.width * .79,
-          size.height * .64,
-          size.width * .17,
-          size.height * .18,
-        ),
-        const Radius.circular(16),
-      ),
-    ];
-    for (var index = 0; index < shapes.length; index++) {
-      canvas.drawRRect(
-        shapes[index],
-        index < math.min(highlightedRegions, shapes.length) ? active : base,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _WorldMapPainter oldDelegate) =>
-      oldDelegate.mapColor != mapColor ||
-      oldDelegate.accent != accent ||
-      oldDelegate.highlightedRegions != highlightedRegions;
 }

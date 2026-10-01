@@ -188,6 +188,8 @@ class AppContent {
       'passport.worldProgress': 'Dünya keşif ilerlemesi',
       'passport.worldProgressMessage':
           'Dünyayı keşfetme yolculuğunda harika gidiyorsun.',
+      'passport.visitedCountriesSemantics':
+          'Ziyaret edilen {count} ülkeyi gösteren dünya haritası',
       'passport.stamps': 'Pasaport Damgalarım',
       'passport.achievements': 'Başarılarım',
       'passport.emptyStamps':
