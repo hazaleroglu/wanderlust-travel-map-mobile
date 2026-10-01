@@ -53,6 +53,19 @@ private final class WanderlustAnnotation: MKPointAnnotation {
   }
 }
 
+private final class WanderlustRoutePolyline: MKPolyline {
+  var routeColor = UIColor.systemCyan
+
+  convenience init(
+    coordinates: UnsafePointer<CLLocationCoordinate2D>,
+    count: Int,
+    color: UIColor
+  ) {
+    self.init(coordinates: coordinates, count: count)
+    routeColor = color
+  }
+}
+
 final class NativeAppleMapView: NSObject, FlutterPlatformView, MKMapViewDelegate,
   UIGestureRecognizerDelegate
 {
@@ -165,25 +178,29 @@ final class NativeAppleMapView: NSObject, FlutterPlatformView, MKMapViewDelegate
 
   private func setRoute(_ value: [String: Any], animated: Bool) {
     mapView.removeOverlays(mapView.overlays)
-    let coordinates = (value["coordinates"] as? [[String: Any]] ?? []).compactMap {
-      item -> CLLocationCoordinate2D? in
-      guard
-        let latitude = item["latitude"] as? Double,
-        let longitude = item["longitude"] as? Double
-      else { return nil }
-      return CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
-    }
-    guard coordinates.count >= 2 else {
-      if value["fit"] as? Bool == true, let coordinate = coordinates.first {
-        setCamera(latitude: coordinate.latitude, longitude: coordinate.longitude, zoom: 14, animated: animated)
+    let segments = value["segments"] as? [[String: Any]] ?? []
+    var routeRect = MKMapRect.null
+    for segment in segments {
+      let coordinates = (segment["coordinates"] as? [[String: Any]] ?? []).compactMap {
+        item -> CLLocationCoordinate2D? in
+        guard
+          let latitude = item["latitude"] as? Double,
+          let longitude = item["longitude"] as? Double
+        else { return nil }
+        return CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
       }
-      return
+      guard coordinates.count >= 2 else { continue }
+      let route = WanderlustRoutePolyline(
+        coordinates: coordinates,
+        count: coordinates.count,
+        color: color(from: segment["argb"] as? Int ?? 0xFF08CFE8)
+      )
+      mapView.addOverlay(route, level: .aboveRoads)
+      routeRect = routeRect.union(route.boundingMapRect)
     }
-    let route = MKPolyline(coordinates: coordinates, count: coordinates.count)
-    mapView.addOverlay(route, level: .aboveRoads)
-    if value["fit"] as? Bool ?? false {
+    if value["fit"] as? Bool == true, !routeRect.isNull {
       mapView.setVisibleMapRect(
-        route.boundingMapRect,
+        routeRect,
         edgePadding: UIEdgeInsets(top: 90, left: 44, bottom: 230, right: 44),
         animated: animated
       )
@@ -191,15 +208,24 @@ final class NativeAppleMapView: NSObject, FlutterPlatformView, MKMapViewDelegate
   }
 
   func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
-    guard let polyline = overlay as? MKPolyline else {
+    guard let polyline = overlay as? WanderlustRoutePolyline else {
       return MKOverlayRenderer(overlay: overlay)
     }
     let renderer = MKPolylineRenderer(polyline: polyline)
-    renderer.strokeColor = UIColor(red: 0.03, green: 0.81, blue: 0.91, alpha: 0.95)
+    renderer.strokeColor = polyline.routeColor
     renderer.lineWidth = 5
     renderer.lineJoin = .round
     renderer.lineCap = .round
     return renderer
+  }
+
+  private func color(from argb: Int) -> UIColor {
+    UIColor(
+      red: CGFloat((argb >> 16) & 0xFF) / 255,
+      green: CGFloat((argb >> 8) & 0xFF) / 255,
+      blue: CGFloat(argb & 0xFF) / 255,
+      alpha: CGFloat((argb >> 24) & 0xFF) / 255
+    )
   }
 
   func mapView(_ mapView: MKMapView, viewFor annotation: MKAnnotation) -> MKAnnotationView? {

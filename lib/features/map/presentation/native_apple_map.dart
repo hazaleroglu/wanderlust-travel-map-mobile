@@ -18,6 +18,20 @@ class NativeMapCoordinate {
       };
 }
 
+class NativeMapRouteSegment {
+  const NativeMapRouteSegment({required this.coordinates, required this.argb});
+
+  final List<NativeMapCoordinate> coordinates;
+  final int argb;
+
+  Map<String, Object> toJson() => {
+        'coordinates': coordinates
+            .map((coordinate) => coordinate.toJson())
+            .toList(growable: false),
+        'argb': argb,
+      };
+}
+
 class NativeAppleMapMarker {
   const NativeAppleMapMarker({
     required this.id,
@@ -77,7 +91,7 @@ class NativeAppleMap extends StatefulWidget {
     required this.onMarkerTap,
     required this.onMapTap,
     this.onCoordinateTap,
-    this.routeCoordinates = const [],
+    this.routeSegments = const [],
     this.fitRoute = false,
     super.key,
   });
@@ -87,7 +101,7 @@ class NativeAppleMap extends StatefulWidget {
   final ValueChanged<String> onMarkerTap;
   final VoidCallback onMapTap;
   final NativeMapCoordinateTap? onCoordinateTap;
-  final List<NativeMapCoordinate> routeCoordinates;
+  final List<NativeMapRouteSegment> routeSegments;
   final bool fitRoute;
 
   @override
@@ -103,7 +117,7 @@ class _NativeAppleMapState extends State<NativeAppleMap> {
     if (oldWidget.markers != widget.markers) {
       _channel?.invokeMethod<void>('setMarkers', _serializedMarkers);
     }
-    if (oldWidget.routeCoordinates != widget.routeCoordinates ||
+    if (oldWidget.routeSegments != widget.routeSegments ||
         oldWidget.fitRoute != widget.fitRoute) {
       _channel?.invokeMethod<void>('setRoute', _serializedRoute);
     }
@@ -113,8 +127,8 @@ class _NativeAppleMapState extends State<NativeAppleMap> {
       widget.markers.map((marker) => marker.toJson()).toList(growable: false);
 
   Map<String, Object> get _serializedRoute => {
-        'coordinates': widget.routeCoordinates
-            .map((coordinate) => coordinate.toJson())
+        'segments': widget.routeSegments
+            .map((segment) => segment.toJson())
             .toList(growable: false),
         'fit': widget.fitRoute,
       };

@@ -12,9 +12,19 @@ import 'package:wanderlust_mobile/features/content/presentation/content_controll
 import 'package:wanderlust_mobile/features/map/presentation/native_apple_map.dart';
 import 'package:wanderlust_mobile/features/places/domain/place.dart';
 import 'package:wanderlust_mobile/features/routes/application/day_navigation_uri.dart';
+import 'package:wanderlust_mobile/features/routes/domain/road_route.dart';
 import 'package:wanderlust_mobile/features/routes/domain/smart_route.dart';
+import 'package:wanderlust_mobile/features/routes/presentation/road_route_provider.dart';
 
-class DayRoutePreviewScreen extends ConsumerWidget {
+const _routeColors = <Color>[
+  AppColors.cyan,
+  AppColors.green,
+  AppColors.violet,
+  AppColors.coral,
+  AppColors.gold,
+];
+
+class DayRoutePreviewScreen extends ConsumerStatefulWidget {
   const DayRoutePreviewScreen({
     required this.title,
     required this.start,
@@ -27,7 +37,34 @@ class DayRoutePreviewScreen extends ConsumerWidget {
   final List<Place> stops;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<DayRoutePreviewScreen> createState() =>
+      _DayRoutePreviewScreenState();
+}
+
+class _DayRoutePreviewScreenState extends ConsumerState<DayRoutePreviewScreen> {
+  late final List<RoadRoutePoint> _requestPoints;
+  late final Future<RoadRoute> _route;
+
+  @override
+  void initState() {
+    super.initState();
+    _requestPoints = [
+      if (widget.start case final value?)
+        RoadRoutePoint(
+          latitude: value.latitude,
+          longitude: value.longitude,
+        ),
+      for (final stop in widget.stops)
+        RoadRoutePoint(
+          latitude: stop.latitude,
+          longitude: stop.longitude,
+        ),
+    ];
+    _route = ref.read(roadRouteRepositoryProvider).fetch(_requestPoints);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final content = ref.watch(appContentProvider).valueOrFallback;
     return Scaffold(
       extendBodyBehindAppBar: true,
@@ -38,7 +75,30 @@ class DayRoutePreviewScreen extends ConsumerWidget {
       ),
       body: Stack(
         children: [
-          Positioned.fill(child: _RoutePreviewMap(start: start, stops: stops)),
+          Positioned.fill(
+            child: FutureBuilder<RoadRoute>(
+              future: _route,
+              builder: (context, snapshot) => Stack(
+                children: [
+                  Positioned.fill(
+                    child: _RoutePreviewMap(
+                      start: widget.start,
+                      stops: widget.stops,
+                      roadRoute: snapshot.data,
+                      useFallbackLines: snapshot.hasError,
+                    ),
+                  ),
+                  if (snapshot.connectionState == ConnectionState.waiting)
+                    const Positioned(
+                      top: kToolbarHeight,
+                      left: 0,
+                      right: 0,
+                      child: LinearProgressIndicator(),
+                    ),
+                ],
+              ),
+            ),
+          ),
           Positioned(
             left: 18,
             right: 18,
@@ -50,7 +110,7 @@ class DayRoutePreviewScreen extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    title,
+                    widget.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTypography.sectionTitle,
@@ -67,7 +127,7 @@ class DayRoutePreviewScreen extends ConsumerWidget {
                     height: 34,
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
-                      itemCount: stops.length,
+                      itemCount: widget.stops.length,
                       separatorBuilder: (_, __) => const Icon(
                         Icons.chevron_right_rounded,
                         size: 17,
@@ -75,7 +135,8 @@ class DayRoutePreviewScreen extends ConsumerWidget {
                       ),
                       itemBuilder: (context, index) => Chip(
                         avatar: CircleAvatar(
-                          backgroundColor: AppColors.cyan,
+                          backgroundColor:
+                              _routeColors[index % _routeColors.length],
                           child: Text(
                             '${index + 1}',
                             style: AppTypography.caption.copyWith(
@@ -84,7 +145,7 @@ class DayRoutePreviewScreen extends ConsumerWidget {
                           ),
                         ),
                         label: Text(
-                          stops[index].name,
+                          widget.stops[index].name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -114,7 +175,10 @@ class DayRoutePreviewScreen extends ConsumerWidget {
     BuildContext context,
     AppContent content,
   ) async {
-    final uri = buildDayNavigationUri(start: start, stops: stops);
+    final uri = buildDayNavigationUri(
+      start: widget.start,
+      stops: widget.stops,
+    );
     final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!opened && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -125,10 +189,17 @@ class DayRoutePreviewScreen extends ConsumerWidget {
 }
 
 class _RoutePreviewMap extends StatelessWidget {
-  const _RoutePreviewMap({required this.start, required this.stops});
+  const _RoutePreviewMap({
+    required this.start,
+    required this.stops,
+    required this.roadRoute,
+    required this.useFallbackLines,
+  });
 
   final RouteStart? start;
   final List<Place> stops;
+  final RoadRoute? roadRoute;
+  final bool useFallbackLines;
 
   List<NativeMapCoordinate> get _coordinates => [
         if (start case final value?)
@@ -152,24 +223,14 @@ class _RoutePreviewMap extends StatelessWidget {
         myLocationButtonEnabled: false,
         zoomControlsEnabled: false,
         markers: _googleMarkers,
-        polylines: {
-          google.Polyline(
-            polylineId: const google.PolylineId('day-route'),
-            points: [
-              for (final point in _coordinates)
-                google.LatLng(point.latitude, point.longitude),
-            ],
-            color: AppColors.cyan,
-            width: 5,
-          ),
-        },
+        polylines: _googlePolylines,
         onMapCreated: _fitGoogleRoute,
       );
     }
     if (defaultTargetPlatform == TargetPlatform.iOS) {
       return NativeAppleMap(
         markers: _appleMarkers,
-        routeCoordinates: _coordinates,
+        routeSegments: _appleRouteSegments,
         fitRoute: true,
         onMapCreated: (_) {},
         onMarkerTap: (_) {},
@@ -203,9 +264,7 @@ class _RoutePreviewMap extends StatelessWidget {
               title: '${index + 1}. ${stops[index].name}',
               snippet: stops[index].city,
             ),
-            icon: google.BitmapDescriptor.defaultMarkerWithHue(
-              google.BitmapDescriptor.hueCyan,
-            ),
+            icon: google.BitmapDescriptor.defaultMarkerWithHue(_hueFor(index)),
           ),
       };
 
@@ -230,7 +289,7 @@ class _RoutePreviewMap extends StatelessWidget {
             longitude: stops[index].longitude,
             title: '${index + 1}. ${stops[index].name}',
             subtitle: stops[index].city,
-            hue: 174,
+            hue: _hueFor(index),
             iconName: index == stops.length - 1
                 ? 'flag.checkered'
                 : 'mappin.and.ellipse',
@@ -239,6 +298,59 @@ class _RoutePreviewMap extends StatelessWidget {
             clusterable: false,
           ),
       ];
+
+  List<RoadRouteSegment> get _routeSegments {
+    final routed = roadRoute?.segments ?? const <RoadRouteSegment>[];
+    if (routed.isNotEmpty) return routed;
+    if (!useFallbackLines || _coordinates.length < 2) return const [];
+    return [
+      for (var index = 0; index < _coordinates.length - 1; index++)
+        RoadRouteSegment([
+          RoadRoutePoint(
+            latitude: _coordinates[index].latitude,
+            longitude: _coordinates[index].longitude,
+          ),
+          RoadRoutePoint(
+            latitude: _coordinates[index + 1].latitude,
+            longitude: _coordinates[index + 1].longitude,
+          ),
+        ]),
+    ];
+  }
+
+  Set<google.Polyline> get _googlePolylines => {
+        for (var index = 0; index < _routeSegments.length; index++)
+          google.Polyline(
+            polylineId: google.PolylineId('day-route-$index'),
+            points: _routeSegments[index]
+                .points
+                .map((point) => google.LatLng(point.latitude, point.longitude))
+                .toList(growable: false),
+            color: _routeColors[index % _routeColors.length],
+            width: 6,
+            startCap: google.Cap.roundCap,
+            endCap: google.Cap.roundCap,
+            jointType: google.JointType.round,
+          ),
+      };
+
+  List<NativeMapRouteSegment> get _appleRouteSegments => [
+        for (var index = 0; index < _routeSegments.length; index++)
+          NativeMapRouteSegment(
+            coordinates: _routeSegments[index]
+                .points
+                .map(
+                  (point) =>
+                      NativeMapCoordinate(point.latitude, point.longitude),
+                )
+                .toList(growable: false),
+            argb: _routeColors[index % _routeColors.length].toARGB32(),
+          ),
+      ];
+
+  double _hueFor(int index) => HSVColor.fromColor(
+        _routeColors[index % _routeColors.length],
+      ).hue;
 
   Future<void> _fitGoogleRoute(google.GoogleMapController controller) async {
     if (_coordinates.length < 2) {
