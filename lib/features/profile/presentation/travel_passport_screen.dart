@@ -397,13 +397,15 @@ class _WorldProgressCard extends StatelessWidget {
     final countries = visitedCountryCodes.length;
     final progress = (countries / 195).clamp(0.0, 1.0);
     final percent = (progress * 100).round();
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
+    final cardHeight = 190.0 + ((textScale - 1).clamp(0.0, .6) * 70);
     final mapColor = Theme.of(context).colorScheme.onSurfaceVariant;
     final visitedColors = <String, Color>{
       for (final code in visitedCountryCodes)
         code.toLowerCase(): AppColors.green,
     };
     return Container(
-      height: 172,
+      height: cardHeight,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surfaceContainerHighest,
@@ -441,13 +443,13 @@ class _WorldProgressCard extends StatelessWidget {
           Expanded(
             flex: 4,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(4, 18, 16, 18),
+              padding: const EdgeInsets.fromLTRB(4, 14, 16, 14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   SizedBox.square(
-                    dimension: 64,
+                    dimension: 56,
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
@@ -467,16 +469,17 @@ class _WorldProgressCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 8),
                   Text(
                     content.text('passport.worldProgress'),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: AppTypography.cardTitle,
                   ),
                   const SizedBox(height: 4),
                   Text(
                     content.text('passport.worldProgressMessage'),
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
+                    maxLines: 4,
                     style: AppTypography.caption.copyWith(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
