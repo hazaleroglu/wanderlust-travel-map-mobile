@@ -33,13 +33,22 @@ private final class WanderlustAnnotation: MKPointAnnotation {
   let iconName: String
   let favorite: Bool
   let visited: Bool
+  let clusterable: Bool
 
-  init(placeId: String, hue: CGFloat, iconName: String, favorite: Bool, visited: Bool) {
+  init(
+    placeId: String,
+    hue: CGFloat,
+    iconName: String,
+    favorite: Bool,
+    visited: Bool,
+    clusterable: Bool
+  ) {
     self.placeId = placeId
     self.hue = hue
     self.iconName = iconName
     self.favorite = favorite
     self.visited = visited
+    self.clusterable = clusterable
     super.init()
   }
 }
@@ -84,6 +93,7 @@ final class NativeAppleMapView: NSObject, FlutterPlatformView, MKMapViewDelegate
     let zoom = arguments["zoom"] as? Double ?? 5
     setCamera(latitude: latitude, longitude: longitude, zoom: zoom, animated: false)
     setMarkers(arguments["markers"] as? [[String: Any]] ?? [])
+    setRoute(arguments["route"] as? [String: Any] ?? [:], animated: false)
 
     channel.setMethodCallHandler { [weak self] call, result in
       switch call.method {
@@ -101,6 +111,9 @@ final class NativeAppleMapView: NSObject, FlutterPlatformView, MKMapViewDelegate
         result(nil)
       case "setMarkers":
         self?.setMarkers(call.arguments as? [[String: Any]] ?? [])
+        result(nil)
+      case "setRoute":
+        self?.setRoute(call.arguments as? [String: Any] ?? [:], animated: true)
         result(nil)
       default:
         result(FlutterMethodNotImplemented)
@@ -139,7 +152,8 @@ final class NativeAppleMapView: NSObject, FlutterPlatformView, MKMapViewDelegate
         hue: CGFloat(value["hue"] as? Double ?? 210) / 360,
         iconName: value["iconName"] as? String ?? "safari.fill",
         favorite: value["favorite"] as? Bool ?? false,
-        visited: value["visited"] as? Bool ?? false
+        visited: value["visited"] as? Bool ?? false,
+        clusterable: value["clusterable"] as? Bool ?? true
       )
       annotation.coordinate = CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
       annotation.title = value["title"] as? String
@@ -147,6 +161,45 @@ final class NativeAppleMapView: NSObject, FlutterPlatformView, MKMapViewDelegate
       return annotation
     }
     mapView.addAnnotations(annotations)
+  }
+
+  private func setRoute(_ value: [String: Any], animated: Bool) {
+    mapView.removeOverlays(mapView.overlays)
+    let coordinates = (value["coordinates"] as? [[String: Any]] ?? []).compactMap {
+      item -> CLLocationCoordinate2D? in
+      guard
+        let latitude = item["latitude"] as? Double,
+        let longitude = item["longitude"] as? Double
+      else { return nil }
+      return CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
+    }
+    guard coordinates.count >= 2 else {
+      if value["fit"] as? Bool == true, let coordinate = coordinates.first {
+        setCamera(latitude: coordinate.latitude, longitude: coordinate.longitude, zoom: 14, animated: animated)
+      }
+      return
+    }
+    let route = MKPolyline(coordinates: coordinates, count: coordinates.count)
+    mapView.addOverlay(route, level: .aboveRoads)
+    if value["fit"] as? Bool ?? false {
+      mapView.setVisibleMapRect(
+        route.boundingMapRect,
+        edgePadding: UIEdgeInsets(top: 90, left: 44, bottom: 230, right: 44),
+        animated: animated
+      )
+    }
+  }
+
+  func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
+    guard let polyline = overlay as? MKPolyline else {
+      return MKOverlayRenderer(overlay: overlay)
+    }
+    let renderer = MKPolylineRenderer(polyline: polyline)
+    renderer.strokeColor = UIColor(red: 0.03, green: 0.81, blue: 0.91, alpha: 0.95)
+    renderer.lineWidth = 5
+    renderer.lineJoin = .round
+    renderer.lineCap = .round
+    return renderer
   }
 
   func mapView(_ mapView: MKMapView, viewFor annotation: MKAnnotation) -> MKAnnotationView? {
@@ -168,7 +221,7 @@ final class NativeAppleMapView: NSObject, FlutterPlatformView, MKMapViewDelegate
       ?? MKAnnotationView(annotation: annotation, reuseIdentifier: identifier)
     view.annotation = annotation
     view.canShowCallout = false
-    view.clusteringIdentifier = "wanderlust-place"
+    view.clusteringIdentifier = annotation.clusterable ? "wanderlust-place" : nil
     view.displayPriority = .defaultHigh
     view.image = markerImage(for: annotation)
     view.centerOffset = CGPoint(x: 0, y: -28)

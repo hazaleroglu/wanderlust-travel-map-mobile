@@ -241,6 +241,8 @@
   "routes.flow": "Route itinerary",
   "routes.startSubtitle": "Route starting point",
   "routes.openMap": "Open Route in Maps",
+  "routes.preview.title": "Day Route",
+  "routes.preview.description": "Stops are shown on the map in visit order.",
   "routes.addAllToPlan": "Add All Stops to My Plan",
   "routes.addedAllToPlan": "{count} stops added to your trip plan.",
   "routes.addedAllToPlan.one": "{count} stop added to your trip plan.",

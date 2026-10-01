@@ -16,6 +16,7 @@ import 'package:wanderlust_mobile/features/places/presentation/place_details_she
 import 'package:wanderlust_mobile/features/places/presentation/places_controller.dart';
 import 'package:wanderlust_mobile/features/routes/application/day_navigation_uri.dart';
 import 'package:wanderlust_mobile/features/routes/domain/smart_route.dart';
+import 'package:wanderlust_mobile/features/routes/presentation/day_route_preview_screen.dart';
 import 'package:wanderlust_mobile/features/routes/presentation/route_start_map_picker.dart';
 import 'package:wanderlust_mobile/features/routes/presentation/routes_controller.dart';
 import 'package:wanderlust_mobile/features/routes/presentation/trip_plan_controller.dart';
@@ -425,7 +426,7 @@ class _TripPlanTab extends ConsumerWidget {
                     child: FilledButton.icon(
                       onPressed: planned.isEmpty
                           ? null
-                          : () => _openDayDirections(context, planned),
+                          : () => _openDayRoutePreview(context, day, planned),
                       icon: const Icon(Icons.navigation_rounded),
                       label: Text(content.text('routes.myPlan.navigateDay')),
                     ),
@@ -607,18 +608,20 @@ class _TripPlanTab extends ConsumerWidget {
     }
   }
 
-  Future<void> _openDayDirections(
+  Future<void> _openDayRoutePreview(
     BuildContext context,
+    TripPlanDay day,
     List<Place> stops,
-  ) async {
-    final uri = buildDayNavigationUri(start: start, stops: stops);
-    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
-    if (!opened && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(content.text('routes.mapOpenError'))),
+  ) =>
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => DayRoutePreviewScreen(
+            title: _dayLabel(context, day),
+            start: start,
+            stops: stops,
+          ),
+        ),
       );
-    }
-  }
 }
 
 class _PackingEntryCard extends ConsumerWidget {

@@ -6,6 +6,18 @@ typedef NativeMapCoordinateTap = void Function(
   double longitude,
 );
 
+class NativeMapCoordinate {
+  const NativeMapCoordinate(this.latitude, this.longitude);
+
+  final double latitude;
+  final double longitude;
+
+  Map<String, double> toJson() => {
+        'latitude': latitude,
+        'longitude': longitude,
+      };
+}
+
 class NativeAppleMapMarker {
   const NativeAppleMapMarker({
     required this.id,
@@ -17,6 +29,7 @@ class NativeAppleMapMarker {
     required this.iconName,
     required this.favorite,
     required this.visited,
+    this.clusterable = true,
   });
 
   final String id;
@@ -28,6 +41,7 @@ class NativeAppleMapMarker {
   final String iconName;
   final bool favorite;
   final bool visited;
+  final bool clusterable;
 
   Map<String, Object> toJson() => {
         'id': id,
@@ -39,6 +53,7 @@ class NativeAppleMapMarker {
         'iconName': iconName,
         'favorite': favorite,
         'visited': visited,
+        'clusterable': clusterable,
       };
 }
 
@@ -62,6 +77,8 @@ class NativeAppleMap extends StatefulWidget {
     required this.onMarkerTap,
     required this.onMapTap,
     this.onCoordinateTap,
+    this.routeCoordinates = const [],
+    this.fitRoute = false,
     super.key,
   });
 
@@ -70,6 +87,8 @@ class NativeAppleMap extends StatefulWidget {
   final ValueChanged<String> onMarkerTap;
   final VoidCallback onMapTap;
   final NativeMapCoordinateTap? onCoordinateTap;
+  final List<NativeMapCoordinate> routeCoordinates;
+  final bool fitRoute;
 
   @override
   State<NativeAppleMap> createState() => _NativeAppleMapState();
@@ -84,10 +103,21 @@ class _NativeAppleMapState extends State<NativeAppleMap> {
     if (oldWidget.markers != widget.markers) {
       _channel?.invokeMethod<void>('setMarkers', _serializedMarkers);
     }
+    if (oldWidget.routeCoordinates != widget.routeCoordinates ||
+        oldWidget.fitRoute != widget.fitRoute) {
+      _channel?.invokeMethod<void>('setRoute', _serializedRoute);
+    }
   }
 
   List<Map<String, Object>> get _serializedMarkers =>
       widget.markers.map((marker) => marker.toJson()).toList(growable: false);
+
+  Map<String, Object> get _serializedRoute => {
+        'coordinates': widget.routeCoordinates
+            .map((coordinate) => coordinate.toJson())
+            .toList(growable: false),
+        'fit': widget.fitRoute,
+      };
 
   @override
   Widget build(BuildContext context) => UiKitView(
@@ -98,6 +128,7 @@ class _NativeAppleMapState extends State<NativeAppleMap> {
           'longitude': 29.1164,
           'zoom': 5.0,
           'markers': _serializedMarkers,
+          'route': _serializedRoute,
         },
         onPlatformViewCreated: (id) {
           final channel = MethodChannel('wanderlust/native_apple_map_$id');

@@ -320,6 +320,9 @@ class AppContent {
       'routes.flow': 'Rota akışı',
       'routes.startSubtitle': 'Rotanın başlangıç noktası',
       'routes.openMap': 'Rotayı Haritada Aç',
+      'routes.preview.title': 'Günün Rotası',
+      'routes.preview.description':
+          'Duraklar ziyaret sırasına göre haritada gösteriliyor.',
       'routes.addAllToPlan': 'Tüm Durakları Planıma Ekle',
       'routes.addedAllToPlan': '{count} durak gezi planına eklendi.',
       'routes.addedAllToPlan.one': '{count} durak gezi planına eklendi.',
