@@ -34,4 +34,29 @@ void main() {
 
     expect(day.displayName(english), 'Efes gezisi');
   });
+
+  test('parses a backend date as a local calendar day', () {
+    final day = TripPlanDay.fromJson({
+      'id': 'dated-day',
+      'name': '1. Gün',
+      'sortOrder': 0,
+      'plannedDate': '2026-10-12T00:00:00.000Z',
+      'items': <dynamic>[],
+    });
+
+    expect(day.plannedDate, DateTime(2026, 10, 12));
+    expect(day.plannedDate!.isUtc, isFalse);
+  });
+
+  test('ignores an invalid backend calendar date safely', () {
+    final day = TripPlanDay.fromJson({
+      'id': 'invalid-date',
+      'name': '1. Gün',
+      'sortOrder': 0,
+      'plannedDate': '2026-02-31',
+      'items': <dynamic>[],
+    });
+
+    expect(day.plannedDate, isNull);
+  });
 }

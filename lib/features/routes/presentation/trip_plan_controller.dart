@@ -8,12 +8,14 @@ class TripPlanDay {
     required this.name,
     required this.sortOrder,
     required this.placeIds,
+    this.plannedDate,
   });
 
   factory TripPlanDay.fromJson(Map<String, dynamic> json) => TripPlanDay(
         id: json['id'] as String,
         name: json['name'] as String,
         sortOrder: json['sortOrder'] as int? ?? 0,
+        plannedDate: _parsePlannedDate(json['plannedDate'] as String?),
         placeIds: (json['items'] as List<dynamic>? ?? const [])
             .map((item) => (item as Map<String, dynamic>)['placeId'] as String)
             .toList(growable: false),
@@ -23,6 +25,7 @@ class TripPlanDay {
   final String name;
   final int sortOrder;
   final List<String> placeIds;
+  final DateTime? plannedDate;
 
   bool get hasAutomaticName =>
       RegExp(r'^\d+\.\s*(Gün|Day)$', caseSensitive: false).hasMatch(name) ||
@@ -32,12 +35,26 @@ class TripPlanDay {
       ? content.format('routes.myPlan.dayName', {'day': sortOrder + 1})
       : name;
 
-  TripPlanDay copyWith({List<String>? placeIds}) => TripPlanDay(
+  TripPlanDay copyWith({List<String>? placeIds, DateTime? plannedDate}) =>
+      TripPlanDay(
         id: id,
         name: name,
         sortOrder: sortOrder,
         placeIds: placeIds ?? this.placeIds,
+        plannedDate: plannedDate ?? this.plannedDate,
       );
+
+  static DateTime? _parsePlannedDate(String? value) {
+    if (value == null || value.length < 10) return null;
+    final parts = value.substring(0, 10).split('-').map(int.tryParse).toList();
+    if (parts.length != 3 || parts.any((part) => part == null)) return null;
+    final parsed = DateTime(parts[0]!, parts[1]!, parts[2]!);
+    return parsed.year == parts[0] &&
+            parsed.month == parts[1] &&
+            parsed.day == parts[2]
+        ? parsed
+        : null;
+  }
 }
 
 final tripPlanProvider =
@@ -62,20 +79,36 @@ class TripPlanController extends AsyncNotifier<List<TripPlanDay>> {
 
   Future<List<TripPlanDay>> _load() async {
     final response = await ref.read(apiClientProvider).get('/me/trip-plan');
-    return (response.data as List<dynamic>)
+    final days = (response.data as List<dynamic>)
         .map((item) => TripPlanDay.fromJson(item as Map<String, dynamic>))
-        .toList(growable: false);
+        .toList();
+    return _sortDays(days);
   }
 
-  Future<TripPlanDay> addDay() async {
+  Future<TripPlanDay> addDay(DateTime plannedDate) async {
     final response = await ref.read(apiClientProvider).post(
       '/me/trip-plan/days',
-      data: const <String, dynamic>{},
+      data: <String, dynamic>{'plannedDate': _dateParameter(plannedDate)},
     );
     final day = TripPlanDay.fromJson(response.data as Map<String, dynamic>);
-    state = AsyncData([...?state.value, day]);
+    state = AsyncData(_sortDays([...?state.value, day]));
     ref.read(selectedTripDayProvider.notifier).select(day.id);
     return day;
+  }
+
+  Future<void> updateDate(String dayId, DateTime plannedDate) async {
+    final current = [...?state.value];
+    final response = await ref.read(apiClientProvider).patch(
+      '/me/trip-plan/days/$dayId',
+      data: <String, dynamic>{'plannedDate': _dateParameter(plannedDate)},
+    );
+    final updated = TripPlanDay.fromJson(response.data as Map<String, dynamic>);
+    state = AsyncData(
+      _sortDays([
+        for (final day in current)
+          if (day.id == dayId) updated else day,
+      ]),
+    );
   }
 
   Future<void> removeDay(String dayId) async {
@@ -166,4 +199,27 @@ class TripPlanController extends AsyncNotifier<List<TripPlanDay>> {
       Error.throwWithStackTrace(error, stackTrace);
     }
   }
+
+  static List<TripPlanDay> _sortDays(Iterable<TripPlanDay> values) {
+    final days = values.toList();
+    days.sort((left, right) {
+      final leftDate = left.plannedDate;
+      final rightDate = right.plannedDate;
+      if (leftDate != null && rightDate != null) {
+        final comparison = leftDate.compareTo(rightDate);
+        if (comparison != 0) return comparison;
+      } else if (leftDate != null) {
+        return -1;
+      } else if (rightDate != null) {
+        return 1;
+      }
+      return left.sortOrder.compareTo(right.sortOrder);
+    });
+    return List.unmodifiable(days);
+  }
+
+  static String _dateParameter(DateTime value) =>
+      '${value.year.toString().padLeft(4, '0')}-'
+      '${value.month.toString().padLeft(2, '0')}-'
+      '${value.day.toString().padLeft(2, '0')}';
 }

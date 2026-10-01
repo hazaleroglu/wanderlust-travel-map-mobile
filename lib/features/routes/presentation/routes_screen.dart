@@ -367,17 +367,10 @@ class _TripPlanTab extends ConsumerWidget {
                   ),
                   IconButton.filled(
                     tooltip: content.text('routes.myPlan.addDay'),
-                    onPressed: () =>
-                        ref.read(tripPlanProvider.notifier).addDay(),
+                    onPressed: () => _addDay(context, ref, days),
                     icon: const Icon(Icons.add_rounded),
                   ),
                 ],
-              ),
-              const SizedBox(height: 10),
-              OutlinedButton.icon(
-                onPressed: () => _addPlace(context, ref, day),
-                icon: const Icon(Icons.add_location_alt_outlined),
-                label: Text(content.text('routes.myPlan.addPlace')),
               ),
               const SizedBox(height: 18),
               SizedBox(
@@ -400,11 +393,30 @@ class _TripPlanTab extends ConsumerWidget {
                         color: selected ? AppColors.background : AppColors.cyan,
                       ),
                       label: Text(
-                        '${item.displayName(content)} · ${item.placeIds.length}',
+                        '${_dayLabel(context, item)} · ${item.placeIds.length}',
                       ),
                     );
                   },
                 ),
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: () => _changeDate(context, ref, days, day),
+                icon: const Icon(Icons.edit_calendar_rounded),
+                label: Text(
+                  day.plannedDate == null
+                      ? content.text('routes.myPlan.selectDate')
+                      : content.format(
+                          'routes.myPlan.plannedFor',
+                          {'date': _formatDate(context, day.plannedDate!)},
+                        ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: () => _addPlace(context, ref, day),
+                icon: const Icon(Icons.add_location_alt_outlined),
+                label: Text(content.text('routes.myPlan.addPlace')),
               ),
               const SizedBox(height: 16),
               Row(
@@ -474,6 +486,103 @@ class _TripPlanTab extends ConsumerWidget {
           );
         },
       );
+
+  String _dayLabel(BuildContext context, TripPlanDay day) =>
+      day.plannedDate == null
+          ? content.text('routes.myPlan.dateNotSet')
+          : _formatDate(context, day.plannedDate!);
+
+  String _formatDate(BuildContext context, DateTime date) =>
+      MaterialLocalizations.of(context).formatMediumDate(date);
+
+  Future<void> _addDay(
+    BuildContext context,
+    WidgetRef ref,
+    List<TripPlanDay> days,
+  ) async {
+    final latestDate = days
+        .map((day) => day.plannedDate)
+        .whereType<DateTime>()
+        .fold<DateTime?>(
+          null,
+          (latest, date) =>
+              latest == null || date.isAfter(latest) ? date : latest,
+        );
+    final initialDate =
+        latestDate?.add(const Duration(days: 1)) ?? DateTime.now();
+    final selected = await _pickAvailableDate(
+      context,
+      days: days,
+      initialDate: initialDate,
+    );
+    if (selected == null || !context.mounted) return;
+    try {
+      await ref.read(tripPlanProvider.notifier).addDay(selected);
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(localizedError(error, content))),
+      );
+    }
+  }
+
+  Future<void> _changeDate(
+    BuildContext context,
+    WidgetRef ref,
+    List<TripPlanDay> days,
+    TripPlanDay day,
+  ) async {
+    final selected = await _pickAvailableDate(
+      context,
+      days: days,
+      initialDate: day.plannedDate ?? DateTime.now(),
+      excludedDayId: day.id,
+    );
+    if (selected == null || !context.mounted) return;
+    try {
+      await ref.read(tripPlanProvider.notifier).updateDate(day.id, selected);
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(localizedError(error, content))),
+      );
+    }
+  }
+
+  Future<DateTime?> _pickAvailableDate(
+    BuildContext context, {
+    required List<TripPlanDay> days,
+    required DateTime initialDate,
+    String? excludedDayId,
+  }) async {
+    final now = DateTime.now();
+    final firstDate = DateTime(now.year - 10);
+    final lastDate = DateTime(now.year + 20, 12, 31);
+    final safeInitialDate = initialDate.isBefore(firstDate)
+        ? firstDate
+        : initialDate.isAfter(lastDate)
+            ? lastDate
+            : initialDate;
+    final selected = await showDatePicker(
+      context: context,
+      initialDate: safeInitialDate,
+      firstDate: firstDate,
+      lastDate: lastDate,
+      helpText: content.text('routes.myPlan.selectDate'),
+    );
+    if (selected == null || !context.mounted) return null;
+    final isUsed = days.any(
+      (day) =>
+          day.id != excludedDayId &&
+          day.plannedDate != null &&
+          DateUtils.isSameDay(day.plannedDate, selected),
+    );
+    if (!isUsed) return selected;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(content.text('routes.myPlan.dateAlreadyUsed'))),
+    );
+    return null;
+  }
 
   Future<void> _addPlace(
     BuildContext context,
@@ -770,7 +879,9 @@ class _TripPlanTile extends StatelessWidget {
                   for (final day in otherDays)
                     PopupMenuItem(
                       value: day.id,
-                      child: Text('$moveLabel: ${day.displayName(content)}'),
+                      child: Text(
+                        '$moveLabel: ${day.plannedDate == null ? day.displayName(content) : MaterialLocalizations.of(context).formatMediumDate(day.plannedDate!)}',
+                      ),
                     ),
                   PopupMenuItem(
                     value: '__remove',
