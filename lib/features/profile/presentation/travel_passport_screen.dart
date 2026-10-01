@@ -130,43 +130,52 @@ class TravelPassportScreen extends ConsumerWidget {
             const SizedBox(height: 24),
             _SectionTitle(title: content.text('passport.achievements')),
             const SizedBox(height: 12),
-            GridView.count(
-              crossAxisCount: 2,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              childAspectRatio: 1.28,
-              crossAxisSpacing: 11,
-              mainAxisSpacing: 11,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _AchievementCard(
-                  icon: Icons.flag_rounded,
-                  title: content.text('passport.achievement.firstPlace'),
-                  detail: content.text('passport.achievement.firstPlaceDetail'),
-                  color: AppColors.green,
-                  unlocked: visited.isNotEmpty,
-                ),
-                _AchievementCard(
-                  icon: Icons.route_rounded,
-                  title: content.text('profile.achievement.firstRoute'),
-                  detail: content.text('passport.achievement.firstRouteDetail'),
-                  color: AppColors.cyan,
-                  unlocked: tripPlan.any((day) => day.placeIds.isNotEmpty),
-                ),
-                _AchievementCard(
-                  icon: Icons.account_balance_rounded,
-                  title: content.text('profile.achievement.historyExplorer'),
-                  detail: content.text('passport.achievement.historyDetail'),
-                  color: AppColors.gold,
-                  unlocked: visited.any(
-                    (place) => place.category == PlaceCategory.ancient,
+                Expanded(
+                  child: _AchievementCard(
+                    icon: Icons.flag_rounded,
+                    title: content.text('passport.achievement.firstPlace'),
+                    detail:
+                        content.text('passport.achievement.firstPlaceDetail'),
+                    color: AppColors.green,
+                    unlocked: visited.isNotEmpty,
                   ),
                 ),
-                _AchievementCard(
-                  icon: Icons.language_rounded,
-                  title: content.text('profile.achievement.fiveCountries'),
-                  detail: content.text('passport.achievement.countriesDetail'),
-                  color: AppColors.violet,
-                  unlocked: countries >= 5,
+                const SizedBox(width: 7),
+                Expanded(
+                  child: _AchievementCard(
+                    icon: Icons.route_rounded,
+                    title: content.text('profile.achievement.firstRoute'),
+                    detail:
+                        content.text('passport.achievement.firstRouteDetail'),
+                    color: AppColors.cyan,
+                    unlocked: tripPlan.any((day) => day.placeIds.isNotEmpty),
+                  ),
+                ),
+                const SizedBox(width: 7),
+                Expanded(
+                  child: _AchievementCard(
+                    icon: Icons.account_balance_rounded,
+                    title: content.text('profile.achievement.historyExplorer'),
+                    detail: content.text('passport.achievement.historyDetail'),
+                    color: AppColors.gold,
+                    unlocked: visited.any(
+                      (place) => place.category == PlaceCategory.ancient,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 7),
+                Expanded(
+                  child: _AchievementCard(
+                    icon: Icons.language_rounded,
+                    title: content.text('profile.achievement.fiveCountries'),
+                    detail:
+                        content.text('passport.achievement.countriesDetail'),
+                    color: AppColors.violet,
+                    unlocked: countries >= 5,
+                  ),
                 ),
               ],
             ),
@@ -575,48 +584,52 @@ class _AchievementCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final resolvedColor = unlocked ? color : Theme.of(context).disabledColor;
     return Container(
-      padding: const EdgeInsets.all(12),
+      height: 140,
+      padding: const EdgeInsets.fromLTRB(5, 9, 5, 7),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: unlocked
               ? color.withValues(alpha: .42)
               : Theme.of(context).colorScheme.outlineVariant,
         ),
       ),
-      child: Row(
+      child: Column(
         children: [
           Container(
-            width: 46,
-            height: 52,
+            width: 44,
+            height: 44,
             decoration: BoxDecoration(
               color: resolvedColor.withValues(alpha: .15),
-              borderRadius: BorderRadius.circular(15),
+              shape: BoxShape.circle,
               border: Border.all(color: resolvedColor.withValues(alpha: .55)),
             ),
             child: Icon(
               unlocked ? icon : Icons.lock_outline_rounded,
               color: resolvedColor,
+              size: 23,
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(height: 6),
           Expanded(
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   title,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTypography.label,
+                  textAlign: TextAlign.center,
+                  style: AppTypography.labelStrong.copyWith(
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 2),
                 Text(
                   detail,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
                   style: AppTypography.caption.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
