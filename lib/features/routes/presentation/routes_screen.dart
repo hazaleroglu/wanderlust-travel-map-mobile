@@ -1245,23 +1245,7 @@ class SmartRouteDetailScreen extends ConsumerWidget {
               ),
           const SizedBox(height: 20),
           OutlinedButton.icon(
-            onPressed: () async {
-              final controller = ref.read(tripPlanProvider.notifier);
-              for (final place in route.places) {
-                await controller.add(place.id);
-              }
-              if (!context.mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    content.plural(
-                      'routes.addedAllToPlan',
-                      route.places.length,
-                    ),
-                  ),
-                ),
-              );
-            },
+            onPressed: () => _addAllToPlan(context, ref, content),
             icon: const Icon(Icons.playlist_add_rounded),
             label: Text(content.text('routes.addAllToPlan')),
           ),
@@ -1272,6 +1256,109 @@ class SmartRouteDetailScreen extends ConsumerWidget {
             label: Text(content.text('routes.openMap')),
           ),
         ],
+      ),
+    );
+  }
+
+  Future<void> _addAllToPlan(
+    BuildContext context,
+    WidgetRef ref,
+    AppContent content,
+  ) async {
+    if (route.places.isEmpty) return;
+    final days = ref.read(tripPlanProvider).value ?? const <TripPlanDay>[];
+    final selectedDay = await showModalBottomSheet<TripPlanDay>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (_) => _PlanDayPickerSheet(days: days, content: content),
+    );
+    if (selectedDay == null || !context.mounted) return;
+
+    try {
+      final controller = ref.read(tripPlanProvider.notifier);
+      for (final place in route.places) {
+        await controller.add(place.id, dayId: selectedDay.id);
+      }
+      if (!context.mounted) return;
+      _showPlanSuccess(
+        context,
+        title: content.text('routes.planAddedTitle'),
+        message: content.format('routes.addedAllToDay', {
+          'count': route.places.length,
+          'day': selectedDay.displayName(content),
+        }),
+      );
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(localizedError(error, content))),
+      );
+    }
+  }
+
+  void _showPlanSuccess(
+    BuildContext context, {
+    required String title,
+    required String message,
+  }) {
+    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        elevation: 0,
+        backgroundColor: Colors.transparent,
+        behavior: SnackBarBehavior.floating,
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 18),
+        padding: EdgeInsets.zero,
+        content: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [AppColors.cyan, AppColors.green],
+            ),
+            borderRadius: BorderRadius.circular(18),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x4008CFE8),
+                blurRadius: 18,
+                offset: Offset(0, 8),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              const CircleAvatar(
+                backgroundColor: Colors.white,
+                foregroundColor: AppColors.background,
+                child: Icon(Icons.check_rounded),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: AppTypography.cardTitle.copyWith(
+                        color: AppColors.background,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      message,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.supporting.copyWith(
+                        color: AppColors.background,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -1288,6 +1375,111 @@ class SmartRouteDetailScreen extends ConsumerWidget {
         SnackBar(content: Text(content.text('routes.mapOpenError'))),
       );
     }
+  }
+}
+
+class _PlanDayPickerSheet extends StatelessWidget {
+  const _PlanDayPickerSheet({required this.days, required this.content});
+
+  final List<TripPlanDay> days;
+  final AppContent content;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return SafeArea(
+      top: false,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
+        decoration: BoxDecoration(
+          color: colors.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 42,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: colors.outlineVariant,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            Text(
+              content.text('routes.choosePlanDay'),
+              style: AppTypography.sectionTitle,
+            ),
+            const SizedBox(height: 5),
+            Text(
+              content.text('routes.choosePlanDaySubtitle'),
+              style: AppTypography.supporting.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 18),
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(context).height * .48,
+              ),
+              child: ListView.separated(
+                shrinkWrap: true,
+                itemCount: days.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 10),
+                itemBuilder: (context, index) {
+                  final day = days[index];
+                  final date = day.plannedDate == null
+                      ? content.text('routes.myPlan.dateNotSet')
+                      : MaterialLocalizations.of(context)
+                          .formatMediumDate(day.plannedDate!);
+                  return AppCard(
+                    onTap: () => Navigator.pop(context, day),
+                    color: colors.surfaceContainerHighest,
+                    child: Row(
+                      children: [
+                        CircleAvatar(
+                          backgroundColor:
+                              AppColors.cyan.withValues(alpha: .16),
+                          foregroundColor: AppColors.cyan,
+                          child: Text(
+                            '${index + 1}',
+                            style: AppTypography.label,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                day.displayName(content),
+                                style: AppTypography.cardTitle,
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                date,
+                                style: AppTypography.supporting.copyWith(
+                                  color: colors.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Icon(Icons.chevron_right_rounded),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
