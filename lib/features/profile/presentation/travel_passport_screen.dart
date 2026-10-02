@@ -8,6 +8,7 @@ import 'package:wanderlust_mobile/app/theme/app_theme.dart';
 import 'package:wanderlust_mobile/app/widgets/app_widgets.dart';
 import 'package:wanderlust_mobile/core/network/network_providers.dart';
 import 'package:wanderlust_mobile/features/achievements/domain/achievement.dart';
+import 'package:wanderlust_mobile/features/achievements/presentation/achievement_celebration_screen.dart';
 import 'package:wanderlust_mobile/features/achievements/presentation/achievement_ui.dart';
 import 'package:wanderlust_mobile/features/auth/presentation/auth_controller.dart';
 import 'package:wanderlust_mobile/features/content/domain/app_content.dart';
@@ -142,9 +143,9 @@ class TravelPassportScreen extends ConsumerWidget {
               itemCount: achievements.length,
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 3,
-                crossAxisSpacing: 7,
-                mainAxisSpacing: 7,
-                childAspectRatio: .76,
+                crossAxisSpacing: 8,
+                mainAxisSpacing: 8,
+                childAspectRatio: .9,
               ),
               itemBuilder: (context, index) {
                 final achievement = achievements[index];
@@ -154,6 +155,18 @@ class TravelPassportScreen extends ConsumerWidget {
                   detail: content.text(achievement.detailKey),
                   color: achievement.id.color,
                   unlocked: achievement.unlocked,
+                  onTap: achievement.unlocked
+                      ? () => Navigator.of(context).push<void>(
+                            MaterialPageRoute(
+                              fullscreenDialog: true,
+                              builder: (_) => AchievementCelebrationScreen(
+                                achievement: achievement,
+                                content: content,
+                                displayName: displayName,
+                              ),
+                            ),
+                          )
+                      : null,
                 );
               },
             ),
@@ -550,6 +563,7 @@ class _AchievementCard extends StatelessWidget {
     required this.detail,
     required this.color,
     required this.unlocked,
+    this.onTap,
   });
 
   final IconData icon;
@@ -557,65 +571,84 @@ class _AchievementCard extends StatelessWidget {
   final String detail;
   final Color color;
   final bool unlocked;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final resolvedColor = unlocked ? color : Theme.of(context).disabledColor;
-    return Container(
-      height: 140,
-      padding: const EdgeInsets.fromLTRB(5, 9, 5, 7),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: unlocked
-              ? color.withValues(alpha: .42)
-              : Theme.of(context).colorScheme.outlineVariant,
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Ink(
+          padding: const EdgeInsets.fromLTRB(5, 7, 5, 6),
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: unlocked
+                  ? color.withValues(alpha: .42)
+                  : Theme.of(context).colorScheme.outlineVariant,
+            ),
+          ),
+          child: Stack(
+            children: [
+              Column(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: resolvedColor.withValues(alpha: .15),
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: resolvedColor.withValues(alpha: .55),
+                      ),
+                    ),
+                    child: Icon(
+                      unlocked ? icon : Icons.lock_outline_rounded,
+                      color: resolvedColor,
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: AppTypography.labelStrong.copyWith(
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 1),
+                  Expanded(
+                    child: Text(
+                      detail,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: AppTypography.caption.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              if (unlocked)
+                const Positioned(
+                  top: 0,
+                  right: 0,
+                  child: Icon(
+                    Icons.ios_share_rounded,
+                    size: 14,
+                    color: AppColors.cyan,
+                  ),
+                ),
+            ],
+          ),
         ),
-      ),
-      child: Column(
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: resolvedColor.withValues(alpha: .15),
-              shape: BoxShape.circle,
-              border: Border.all(color: resolvedColor.withValues(alpha: .55)),
-            ),
-            child: Icon(
-              unlocked ? icon : Icons.lock_outline_rounded,
-              color: resolvedColor,
-              size: 23,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Expanded(
-            child: Column(
-              children: [
-                Text(
-                  title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: AppTypography.labelStrong.copyWith(
-                    color: Theme.of(context).colorScheme.onSurface,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  detail,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: AppTypography.caption.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }
