@@ -24,7 +24,7 @@ const _routeColors = <Color>[
   AppColors.gold,
 ];
 
-class DayRoutePreviewScreen extends ConsumerStatefulWidget {
+class DayRoutePreviewScreen extends ConsumerWidget {
   const DayRoutePreviewScreen({
     required this.title,
     required this.start,
@@ -37,34 +37,7 @@ class DayRoutePreviewScreen extends ConsumerStatefulWidget {
   final List<Place> stops;
 
   @override
-  ConsumerState<DayRoutePreviewScreen> createState() =>
-      _DayRoutePreviewScreenState();
-}
-
-class _DayRoutePreviewScreenState extends ConsumerState<DayRoutePreviewScreen> {
-  late final List<RoadRoutePoint> _requestPoints;
-  late final Future<RoadRoute> _route;
-
-  @override
-  void initState() {
-    super.initState();
-    _requestPoints = [
-      if (widget.start case final value?)
-        RoadRoutePoint(
-          latitude: value.latitude,
-          longitude: value.longitude,
-        ),
-      for (final stop in widget.stops)
-        RoadRoutePoint(
-          latitude: stop.latitude,
-          longitude: stop.longitude,
-        ),
-    ];
-    _route = ref.read(roadRouteRepositoryProvider).fetch(_requestPoints);
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final content = ref.watch(appContentProvider).valueOrFallback;
     return Scaffold(
       extendBodyBehindAppBar: true,
@@ -76,27 +49,9 @@ class _DayRoutePreviewScreenState extends ConsumerState<DayRoutePreviewScreen> {
       body: Stack(
         children: [
           Positioned.fill(
-            child: FutureBuilder<RoadRoute>(
-              future: _route,
-              builder: (context, snapshot) => Stack(
-                children: [
-                  Positioned.fill(
-                    child: _RoutePreviewMap(
-                      start: widget.start,
-                      stops: widget.stops,
-                      roadRoute: snapshot.data,
-                      useFallbackLines: snapshot.hasError,
-                    ),
-                  ),
-                  if (snapshot.connectionState == ConnectionState.waiting)
-                    const Positioned(
-                      top: kToolbarHeight,
-                      left: 0,
-                      right: 0,
-                      child: LinearProgressIndicator(),
-                    ),
-                ],
-              ),
+            child: RouteMapPreview(
+              start: start,
+              stops: stops,
             ),
           ),
           Positioned(
@@ -110,7 +65,7 @@ class _DayRoutePreviewScreenState extends ConsumerState<DayRoutePreviewScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    widget.title,
+                    title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTypography.sectionTitle,
@@ -127,7 +82,7 @@ class _DayRoutePreviewScreenState extends ConsumerState<DayRoutePreviewScreen> {
                     height: 34,
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
-                      itemCount: widget.stops.length,
+                      itemCount: stops.length,
                       separatorBuilder: (_, __) => const Icon(
                         Icons.chevron_right_rounded,
                         size: 17,
@@ -145,7 +100,7 @@ class _DayRoutePreviewScreenState extends ConsumerState<DayRoutePreviewScreen> {
                           ),
                         ),
                         label: Text(
-                          widget.stops[index].name,
+                          stops[index].name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -176,8 +131,8 @@ class _DayRoutePreviewScreenState extends ConsumerState<DayRoutePreviewScreen> {
     AppContent content,
   ) async {
     final uri = buildDayNavigationUri(
-      start: widget.start,
-      stops: widget.stops,
+      start: start,
+      stops: stops,
     );
     final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!opened && context.mounted) {
@@ -188,18 +143,80 @@ class _DayRoutePreviewScreenState extends ConsumerState<DayRoutePreviewScreen> {
   }
 }
 
+class RouteMapPreview extends ConsumerStatefulWidget {
+  const RouteMapPreview({
+    required this.start,
+    required this.stops,
+    this.compact = false,
+    super.key,
+  });
+
+  final RouteStart? start;
+  final List<Place> stops;
+  final bool compact;
+
+  @override
+  ConsumerState<RouteMapPreview> createState() => _RouteMapPreviewState();
+}
+
+class _RouteMapPreviewState extends ConsumerState<RouteMapPreview> {
+  late final Future<RoadRoute> _route;
+
+  @override
+  void initState() {
+    super.initState();
+    final points = [
+      if (widget.start case final value?)
+        RoadRoutePoint(latitude: value.latitude, longitude: value.longitude),
+      for (final stop in widget.stops)
+        RoadRoutePoint(
+          latitude: stop.latitude,
+          longitude: stop.longitude,
+        ),
+    ];
+    _route = ref.read(roadRouteRepositoryProvider).fetch(points);
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<RoadRoute>(
+        future: _route,
+        builder: (context, snapshot) => Stack(
+          children: [
+            Positioned.fill(
+              child: _RoutePreviewMap(
+                start: widget.start,
+                stops: widget.stops,
+                roadRoute: snapshot.data,
+                useFallbackLines: snapshot.hasError,
+                compact: widget.compact,
+              ),
+            ),
+            if (snapshot.connectionState == ConnectionState.waiting)
+              const Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: LinearProgressIndicator(),
+              ),
+          ],
+        ),
+      );
+}
+
 class _RoutePreviewMap extends StatelessWidget {
   const _RoutePreviewMap({
     required this.start,
     required this.stops,
     required this.roadRoute,
     required this.useFallbackLines,
+    required this.compact,
   });
 
   final RouteStart? start;
   final List<Place> stops;
   final RoadRoute? roadRoute;
   final bool useFallbackLines;
+  final bool compact;
 
   List<NativeMapCoordinate> get _coordinates => [
         if (start case final value?)
@@ -232,6 +249,9 @@ class _RoutePreviewMap extends StatelessWidget {
         markers: _appleMarkers,
         routeSegments: _appleRouteSegments,
         fitRoute: true,
+        routePadding: compact
+            ? const EdgeInsets.all(36)
+            : const EdgeInsets.fromLTRB(44, 90, 44, 230),
         onMapCreated: (_) {},
         onMarkerTap: (_) {},
         onMapTap: () {},
@@ -393,7 +413,7 @@ class _RoutePreviewMap extends StatelessWidget {
           southwest: google.LatLng(minimumLatitude, minimumLongitude),
           northeast: google.LatLng(maximumLatitude, maximumLongitude),
         ),
-        70,
+        compact ? 42 : 70,
       ),
     );
   }

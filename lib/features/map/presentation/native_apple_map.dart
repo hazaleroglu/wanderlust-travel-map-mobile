@@ -93,6 +93,7 @@ class NativeAppleMap extends StatefulWidget {
     this.onCoordinateTap,
     this.routeSegments = const [],
     this.fitRoute = false,
+    this.routePadding = const EdgeInsets.fromLTRB(44, 90, 44, 230),
     super.key,
   });
 
@@ -103,6 +104,7 @@ class NativeAppleMap extends StatefulWidget {
   final NativeMapCoordinateTap? onCoordinateTap;
   final List<NativeMapRouteSegment> routeSegments;
   final bool fitRoute;
+  final EdgeInsets routePadding;
 
   @override
   State<NativeAppleMap> createState() => _NativeAppleMapState();
@@ -118,7 +120,8 @@ class _NativeAppleMapState extends State<NativeAppleMap> {
       _channel?.invokeMethod<void>('setMarkers', _serializedMarkers);
     }
     if (oldWidget.routeSegments != widget.routeSegments ||
-        oldWidget.fitRoute != widget.fitRoute) {
+        oldWidget.fitRoute != widget.fitRoute ||
+        oldWidget.routePadding != widget.routePadding) {
       _channel?.invokeMethod<void>('setRoute', _serializedRoute);
     }
   }
@@ -131,6 +134,12 @@ class _NativeAppleMapState extends State<NativeAppleMap> {
             .map((segment) => segment.toJson())
             .toList(growable: false),
         'fit': widget.fitRoute,
+        'padding': {
+          'top': widget.routePadding.top,
+          'left': widget.routePadding.left,
+          'bottom': widget.routePadding.bottom,
+          'right': widget.routePadding.right,
+        },
       };
 
   @override

@@ -199,9 +199,15 @@ final class NativeAppleMapView: NSObject, FlutterPlatformView, MKMapViewDelegate
       routeRect = routeRect.union(route.boundingMapRect)
     }
     if value["fit"] as? Bool == true, !routeRect.isNull {
+      let padding = value["padding"] as? [String: Any] ?? [:]
       mapView.setVisibleMapRect(
         routeRect,
-        edgePadding: UIEdgeInsets(top: 90, left: 44, bottom: 230, right: 44),
+        edgePadding: UIEdgeInsets(
+          top: padding["top"] as? Double ?? 90,
+          left: padding["left"] as? Double ?? 44,
+          bottom: padding["bottom"] as? Double ?? 230,
+          right: padding["right"] as? Double ?? 44
+        ),
         animated: animated
       )
     }
