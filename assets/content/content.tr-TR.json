@@ -243,6 +243,7 @@
   "routes.openMap": "Rotayı Haritada Aç",
   "routes.preview.title": "Günün Rotası",
   "routes.preview.description": "Duraklar ziyaret sırasına göre haritada gösteriliyor.",
+  "routes.preview.openFullscreen": "Haritayı Tam Ekran Aç",
   "routes.addAllToPlan": "Tüm Durakları Planıma Ekle",
   "routes.addedAllToPlan": "{count} durak gezi planına eklendi.",
   "routes.addedAllToPlan.one": "{count} durak gezi planına eklendi.",

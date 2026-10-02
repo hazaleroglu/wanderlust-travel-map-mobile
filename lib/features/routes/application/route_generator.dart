@@ -150,6 +150,7 @@ class RouteGenerator {
       longitude = next.longitude;
     }
     if (selected.isEmpty) return null;
+    final optimized = _optimizeVisitOrder(start, selected);
 
     return SmartTravelRoute(
       id: definition.id,
@@ -161,9 +162,56 @@ class RouteGenerator {
       emoji: definition.emoji,
       colorValue: definition.colorValue,
       start: start,
-      places: selected,
-      metadata: _metadata(start, selected),
+      places: optimized,
+      metadata: _metadata(start, optimized),
     );
+  }
+
+  List<Place> _optimizeVisitOrder(RouteStart start, List<Place> places) {
+    if (places.length < 3) return List.unmodifiable(places);
+    var shortestDistance = double.infinity;
+    var bestOrder = List<Place>.of(places);
+
+    void search(
+      double latitude,
+      double longitude,
+      List<Place> remaining,
+      List<Place> order,
+      double distance,
+    ) {
+      if (distance >= shortestDistance) return;
+      if (remaining.isEmpty) {
+        shortestDistance = distance;
+        bestOrder = List<Place>.of(order);
+        return;
+      }
+      for (var index = 0; index < remaining.length; index++) {
+        final next = remaining[index];
+        final nextDistance = distance +
+            _haversine(
+              latitude,
+              longitude,
+              next.latitude,
+              next.longitude,
+            );
+        search(
+          next.latitude,
+          next.longitude,
+          [...remaining]..removeAt(index),
+          [...order, next],
+          nextDistance,
+        );
+      }
+    }
+
+    search(
+      start.latitude,
+      start.longitude,
+      List<Place>.of(places),
+      const [],
+      0,
+    );
+    return List.unmodifiable(bestOrder);
   }
 
   SmartRouteMetadata _metadata(RouteStart start, List<Place> places) {
@@ -179,8 +227,6 @@ class RouteGenerator {
       latitude = place.latitude;
       longitude = place.longitude;
     }
-    distance +=
-        _haversine(latitude, longitude, start.latitude, start.longitude) * 1.3;
     return SmartRouteMetadata(
       distanceKm: distance.round(),
       visitHours: visitHours,

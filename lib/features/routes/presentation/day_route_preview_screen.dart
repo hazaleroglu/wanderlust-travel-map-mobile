@@ -29,12 +29,16 @@ class DayRoutePreviewScreen extends ConsumerWidget {
     required this.title,
     required this.start,
     required this.stops,
+    this.showStartOnMap = false,
+    this.headerTitle,
     super.key,
   });
 
   final String title;
   final RouteStart? start;
   final List<Place> stops;
+  final bool showStartOnMap;
+  final String? headerTitle;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -42,7 +46,7 @@ class DayRoutePreviewScreen extends ConsumerWidget {
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: AppBar(
-        title: Text(content.text('routes.preview.title')),
+        title: Text(headerTitle ?? content.text('routes.preview.title')),
         backgroundColor:
             Theme.of(context).scaffoldBackgroundColor.withValues(alpha: .90),
       ),
@@ -50,7 +54,7 @@ class DayRoutePreviewScreen extends ConsumerWidget {
         children: [
           Positioned.fill(
             child: RouteMapPreview(
-              start: null,
+              start: showStartOnMap ? start : null,
               stops: stops,
             ),
           ),

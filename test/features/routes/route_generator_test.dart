@@ -69,4 +69,63 @@ void main() {
       isTrue,
     );
   });
+
+  test('durak sırasını en kısa açık rota için global olarak optimize eder', () {
+    const start = RouteStart(name: 'Başlangıç', latitude: 0, longitude: 0);
+    const candidates = [
+      Place(
+        id: 'south-far',
+        name: 'Güney Uç',
+        category: PlaceCategory.city,
+        latitude: -.03,
+        longitude: -.03,
+        city: 'Test',
+        countryCode: 'TR',
+        description: 'Test',
+        searchText: 'guney uc',
+      ),
+      Place(
+        id: 'south-middle',
+        name: 'Güney Orta',
+        category: PlaceCategory.city,
+        latitude: -.03,
+        longitude: -.02,
+        city: 'Test',
+        countryCode: 'TR',
+        description: 'Test',
+        searchText: 'guney orta',
+      ),
+      Place(
+        id: 'south-near',
+        name: 'Güney Yakın',
+        category: PlaceCategory.city,
+        latitude: -.03,
+        longitude: -.01,
+        city: 'Test',
+        countryCode: 'TR',
+        description: 'Test',
+        searchText: 'guney yakin',
+      ),
+      Place(
+        id: 'north-end',
+        name: 'Kuzey Uç',
+        category: PlaceCategory.city,
+        latitude: -.03,
+        longitude: .01,
+        city: 'Test',
+        countryCode: 'TR',
+        description: 'Test',
+        searchText: 'kuzey uc',
+      ),
+    ];
+
+    final nearby = generator
+        .generate(candidates, start)
+        .firstWhere((route) => route.id == 'nearby');
+
+    expect(
+      nearby.places.map((place) => place.id),
+      ['north-end', 'south-near', 'south-middle', 'south-far'],
+    );
+  });
 }

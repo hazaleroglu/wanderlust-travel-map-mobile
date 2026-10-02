@@ -1069,113 +1069,153 @@ class SmartRouteDetailScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(18, 8, 18, 30),
         children: [
-          SizedBox(
-            height: 320,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(24),
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  IgnorePointer(
-                    child: RouteMapPreview(
-                      start: route.start,
-                      stops: route.places,
-                      compact: true,
-                    ),
+          Semantics(
+            button: true,
+            label: content.text('routes.preview.openFullscreen'),
+            child: GestureDetector(
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => DayRoutePreviewScreen(
+                    title: route.title,
+                    headerTitle: route.title,
+                    start: route.start,
+                    stops: route.places,
+                    showStartOnMap: true,
                   ),
-                  const IgnorePointer(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Color(0x10061525),
-                            Color(0x30061525),
-                            Color(0xF2061525),
-                          ],
-                          stops: [0, .48, 1],
+                ),
+              ),
+              child: SizedBox(
+                height: 320,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(24),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      IgnorePointer(
+                        child: RouteMapPreview(
+                          start: route.start,
+                          stops: route.places,
+                          compact: true,
                         ),
                       ),
-                    ),
-                  ),
-                  Positioned(
-                    top: 14,
-                    left: 14,
-                    child: Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: AppColors.background.withValues(alpha: .84),
-                        borderRadius: BorderRadius.circular(13),
-                      ),
-                      child:
-                          Text(route.emoji, style: AppTypography.emojiMedium),
-                    ),
-                  ),
-                  Positioned(
-                    left: 18,
-                    right: 18,
-                    bottom: 18,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          route.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTypography.screenTitle.copyWith(
-                            color: Colors.white,
-                          ),
-                        ),
-                        const SizedBox(height: 5),
-                        Text(
-                          route.subtitle,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTypography.body.copyWith(
-                            color: Colors.white.withValues(alpha: .78),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            _MetaChip(
-                              icon: Icons.schedule_rounded,
-                              label: content.format('routes.hours', {
-                                'hours': content.number(
-                                  route.metadata.totalHours,
-                                  decimalDigits: 1,
-                                ),
-                              }),
+                      const IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                Color(0x10061525),
+                                Color(0x30061525),
+                                Color(0xF2061525),
+                              ],
+                              stops: [0, .48, 1],
                             ),
-                            _MetaChip(
-                              icon: Icons.directions_car_outlined,
-                              label: content.format(
-                                'routes.distanceKm',
-                                {
-                                  'distance': content.number(
-                                    route.metadata.distanceKm,
-                                  ),
-                                },
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        top: 14,
+                        left: 14,
+                        child: Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: AppColors.background.withValues(alpha: .84),
+                            borderRadius: BorderRadius.circular(13),
+                          ),
+                          child: Text(
+                            route.emoji,
+                            style: AppTypography.emojiMedium,
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        top: 14,
+                        right: 14,
+                        child: Tooltip(
+                          message:
+                              content.text('routes.preview.openFullscreen'),
+                          child: Container(
+                            padding: const EdgeInsets.all(9),
+                            decoration: BoxDecoration(
+                              color:
+                                  AppColors.background.withValues(alpha: .84),
+                              borderRadius: BorderRadius.circular(13),
+                            ),
+                            child: const Icon(
+                              Icons.open_in_full_rounded,
+                              color: Colors.white,
+                              size: 19,
+                            ),
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        left: 18,
+                        right: 18,
+                        bottom: 18,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              route.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.screenTitle.copyWith(
+                                color: Colors.white,
                               ),
                             ),
-                            _MetaChip(
-                              icon: Icons.directions_walk_rounded,
-                              label: content.format('routes.visitHours', {
-                                'hours': content.number(
-                                  route.metadata.visitHours,
-                                  decimalDigits: 1,
+                            const SizedBox(height: 5),
+                            Text(
+                              route.subtitle,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.body.copyWith(
+                                color: Colors.white.withValues(alpha: .78),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                _MetaChip(
+                                  icon: Icons.schedule_rounded,
+                                  label: content.format('routes.hours', {
+                                    'hours': content.number(
+                                      route.metadata.totalHours,
+                                      decimalDigits: 1,
+                                    ),
+                                  }),
                                 ),
-                              }),
+                                _MetaChip(
+                                  icon: Icons.directions_car_outlined,
+                                  label: content.format(
+                                    'routes.distanceKm',
+                                    {
+                                      'distance': content.number(
+                                        route.metadata.distanceKm,
+                                      ),
+                                    },
+                                  ),
+                                ),
+                                _MetaChip(
+                                  icon: Icons.directions_walk_rounded,
+                                  label: content.format('routes.visitHours', {
+                                    'hours': content.number(
+                                      route.metadata.visitHours,
+                                      decimalDigits: 1,
+                                    ),
+                                  }),
+                                ),
+                              ],
                             ),
                           ],
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
           ),
