@@ -11,6 +11,9 @@ import 'package:wanderlust_mobile/features/content/domain/app_content.dart';
 import 'package:wanderlust_mobile/features/content/presentation/content_controller.dart';
 import 'package:wanderlust_mobile/features/map/presentation/native_apple_map.dart';
 import 'package:wanderlust_mobile/features/places/domain/place.dart';
+import 'package:wanderlust_mobile/features/places/presentation/place_cover_image.dart';
+import 'package:wanderlust_mobile/features/places/presentation/place_details_sheet.dart';
+import 'package:wanderlust_mobile/features/places/presentation/place_rating_badge.dart';
 import 'package:wanderlust_mobile/features/routes/application/day_navigation_uri.dart';
 import 'package:wanderlust_mobile/features/routes/domain/road_route.dart';
 import 'package:wanderlust_mobile/features/routes/domain/smart_route.dart';
@@ -56,6 +59,7 @@ class DayRoutePreviewScreen extends ConsumerWidget {
             child: RouteMapPreview(
               start: showStartOnMap ? start : null,
               stops: stops,
+              infoBottomInset: 190,
             ),
           ),
           Positioned(
@@ -152,12 +156,14 @@ class RouteMapPreview extends ConsumerStatefulWidget {
     required this.start,
     required this.stops,
     this.compact = false,
+    this.infoBottomInset = 16,
     super.key,
   });
 
   final RouteStart? start;
   final List<Place> stops;
   final bool compact;
+  final double infoBottomInset;
 
   @override
   ConsumerState<RouteMapPreview> createState() => _RouteMapPreviewState();
@@ -165,6 +171,7 @@ class RouteMapPreview extends ConsumerStatefulWidget {
 
 class _RouteMapPreviewState extends ConsumerState<RouteMapPreview> {
   late final Future<RoadRoute> _route;
+  Place? _selectedPlace;
 
   @override
   void initState() {
@@ -193,8 +200,20 @@ class _RouteMapPreviewState extends ConsumerState<RouteMapPreview> {
                 roadRoute: snapshot.data,
                 useFallbackLines: snapshot.hasError,
                 compact: widget.compact,
+                onPlaceTap: (place) => setState(() => _selectedPlace = place),
+                onMapTap: () => setState(() => _selectedPlace = null),
               ),
             ),
+            if (_selectedPlace case final place?)
+              Positioned(
+                left: 18,
+                right: 18,
+                bottom: widget.infoBottomInset,
+                child: _RoutePlaceCard(
+                  place: place,
+                  onTap: () => showPlaceDetailsSheet(context, place),
+                ),
+              ),
             if (snapshot.connectionState == ConnectionState.waiting)
               const Positioned(
                 top: 0,
@@ -214,6 +233,8 @@ class _RoutePreviewMap extends StatelessWidget {
     required this.roadRoute,
     required this.useFallbackLines,
     required this.compact,
+    required this.onPlaceTap,
+    required this.onMapTap,
   });
 
   final RouteStart? start;
@@ -221,6 +242,8 @@ class _RoutePreviewMap extends StatelessWidget {
   final RoadRoute? roadRoute;
   final bool useFallbackLines;
   final bool compact;
+  final ValueChanged<Place> onPlaceTap;
+  final VoidCallback onMapTap;
 
   List<NativeMapCoordinate> get _coordinates => [
         if (start case final value?)
@@ -246,6 +269,7 @@ class _RoutePreviewMap extends StatelessWidget {
         markers: _googleMarkers,
         polylines: _googlePolylines,
         onMapCreated: _fitGoogleRoute,
+        onTap: (_) => onMapTap(),
       );
     }
     if (defaultTargetPlatform == TargetPlatform.iOS) {
@@ -257,8 +281,13 @@ class _RoutePreviewMap extends StatelessWidget {
             ? const EdgeInsets.all(36)
             : const EdgeInsets.fromLTRB(44, 90, 44, 230),
         onMapCreated: (_) {},
-        onMarkerTap: (_) {},
-        onMapTap: () {},
+        onMarkerTap: (id) {
+          final placeId = id.replaceFirst('route-stop-', '');
+          for (final place in stops) {
+            if (place.id == placeId) onPlaceTap(place);
+          }
+        },
+        onMapTap: onMapTap,
       );
     }
     return const ColoredBox(
@@ -289,6 +318,7 @@ class _RoutePreviewMap extends StatelessWidget {
               snippet: stops[index].city,
             ),
             icon: google.BitmapDescriptor.defaultMarkerWithHue(_hueFor(index)),
+            onTap: () => onPlaceTap(stops[index]),
           ),
       };
 
@@ -421,4 +451,68 @@ class _RoutePreviewMap extends StatelessWidget {
       ),
     );
   }
+}
+
+class _RoutePlaceCard extends StatelessWidget {
+  const _RoutePlaceCard({required this.place, required this.onTap});
+  final Place place;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(20),
+          child: Ink(
+            height: 86,
+            padding: const EdgeInsets.all(9),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: Theme.of(context).colorScheme.outlineVariant,
+              ),
+            ),
+            child: Row(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(13),
+                  child: SizedBox.square(
+                    dimension: 68,
+                    child: PlaceCoverImage(place: place),
+                  ),
+                ),
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        place.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.cardTitle,
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        '${place.city} · ${place.countryCode}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.supporting.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      PlaceRatingBadge(placeId: place.id, compact: true),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right_rounded),
+              ],
+            ),
+          ),
+        ),
+      );
 }

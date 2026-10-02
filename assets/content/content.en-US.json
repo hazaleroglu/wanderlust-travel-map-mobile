@@ -181,6 +181,8 @@
   "profile.logoutMessage": "You'll be signed out on this device.",
   "profile.changePhoto": "Change profile photo",
   "place.visited": "Visited",
+  "place.googleMaps": "Google Maps",
+  "place.ratingCount": "{count} reviews",
   "place.favorite": "Favorite",
   "place.experience": "Special experience",
   "place.travelerTip": "Traveler tip",

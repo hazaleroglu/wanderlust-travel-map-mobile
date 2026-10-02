@@ -17,6 +17,7 @@ import 'package:wanderlust_mobile/features/map/presentation/native_apple_map.dar
 import 'package:wanderlust_mobile/features/places/domain/place.dart';
 import 'package:wanderlust_mobile/features/places/presentation/place_category_ui.dart';
 import 'package:wanderlust_mobile/features/places/presentation/place_details_sheet.dart';
+import 'package:wanderlust_mobile/features/places/presentation/place_rating_badge.dart';
 import 'package:wanderlust_mobile/features/places/presentation/place_search_screen.dart';
 import 'package:wanderlust_mobile/features/places/presentation/places_controller.dart';
 
@@ -862,23 +863,30 @@ class _PlacePreviewCard extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 9,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: accent.withValues(alpha: .18),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        '${place.category.emoji}  ${place.category.label(content)}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.caption.copyWith(
-                          color: accent,
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: accent.withValues(alpha: .18),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              '${place.category.emoji}  ${place.category.label(content)}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style:
+                                  AppTypography.caption.copyWith(color: accent),
+                            ),
+                          ),
                         ),
-                      ),
+                        const SizedBox(width: 8),
+                        PlaceRatingBadge(placeId: place.id, compact: true),
+                      ],
                     ),
                   ],
                 ),

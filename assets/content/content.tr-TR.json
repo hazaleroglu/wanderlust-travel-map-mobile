@@ -181,6 +181,8 @@
   "profile.logoutMessage": "Bu cihazdaki oturumun kapatılacak.",
   "profile.changePhoto": "Profil fotoğrafını değiştir",
   "place.visited": "Ziyaret edildi",
+  "place.googleMaps": "Google Maps",
+  "place.ratingCount": "{count} değerlendirme",
   "place.favorite": "Favori",
   "place.experience": "Özel deneyim",
   "place.travelerTip": "Gezgin ipucu",

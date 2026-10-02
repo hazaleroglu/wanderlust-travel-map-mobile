@@ -7,6 +7,7 @@ import 'package:wanderlust_mobile/app/theme/app_theme.dart';
 import 'package:wanderlust_mobile/features/content/presentation/content_controller.dart';
 import 'package:wanderlust_mobile/features/places/domain/place.dart';
 import 'package:wanderlust_mobile/features/places/presentation/place_category_ui.dart';
+import 'package:wanderlust_mobile/features/places/presentation/place_rating_badge.dart';
 import 'package:wanderlust_mobile/features/places/presentation/places_controller.dart';
 import 'package:wanderlust_mobile/features/routes/presentation/trip_plan_controller.dart';
 
@@ -155,6 +156,8 @@ class _PlaceDetailsSheet extends ConsumerWidget {
                       ),
                     ],
                   ),
+                  const SizedBox(height: 10),
+                  PlaceRatingBadge(placeId: place.id),
                   const SizedBox(height: 14),
                   Wrap(
                     spacing: 8,

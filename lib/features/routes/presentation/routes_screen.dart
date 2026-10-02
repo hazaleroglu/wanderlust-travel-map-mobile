@@ -1240,6 +1240,7 @@ class SmartRouteDetailScreen extends ConsumerWidget {
                       '${entry.value.category.emoji} ${entry.value.category.label(content)} · ${entry.value.city}',
                   color: Color(entry.value.category.colorValue),
                   isLast: entry.key == route.places.length - 1,
+                  onTap: () => showPlaceDetailsSheet(context, entry.value),
                 ),
               ),
           const SizedBox(height: 20),
@@ -1297,6 +1298,7 @@ class _TimelineItem extends StatelessWidget {
     required this.subtitle,
     required this.color,
     required this.isLast,
+    this.onTap,
   });
 
   final int index;
@@ -1304,6 +1306,7 @@ class _TimelineItem extends StatelessWidget {
   final String subtitle;
   final Color color;
   final bool isLast;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) => IntrinsicHeight(
@@ -1339,6 +1342,7 @@ class _TimelineItem extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.only(bottom: 22),
                 child: AppCard(
+                  onTap: onTap,
                   color: Theme.of(context).colorScheme.surfaceContainerHighest,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
