@@ -1,13 +1,20 @@
+import 'dart:convert';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wanderlust_mobile/app/theme/app_theme.dart';
+import 'package:wanderlust_mobile/core/network/network_providers.dart';
+import 'package:wanderlust_mobile/features/achievements/domain/achievement.dart';
+import 'package:wanderlust_mobile/features/achievements/presentation/achievement_celebration_screen.dart';
+import 'package:wanderlust_mobile/features/auth/presentation/auth_controller.dart';
 import 'package:wanderlust_mobile/features/collection/presentation/collection_screen.dart';
 import 'package:wanderlust_mobile/features/content/presentation/content_controller.dart';
 import 'package:wanderlust_mobile/features/map/presentation/map_screen.dart';
+import 'package:wanderlust_mobile/features/places/presentation/places_controller.dart';
 import 'package:wanderlust_mobile/features/profile/presentation/profile_screen.dart';
 import 'package:wanderlust_mobile/features/routes/presentation/routes_screen.dart';
+import 'package:wanderlust_mobile/features/routes/presentation/trip_plan_controller.dart';
 
 class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({super.key});
@@ -18,10 +25,33 @@ class HomeShell extends ConsumerStatefulWidget {
 
 class _HomeShellState extends ConsumerState<HomeShell> {
   var _index = 0;
+  var _achievementReady = false;
+  var _checkingAchievements = false;
+  String? _achievementSignature;
 
   @override
   Widget build(BuildContext context) {
     final content = ref.watch(appContentProvider).valueOrFallback;
+    final places = ref.watch(allPlacesProvider).value;
+    final plan = ref.watch(tripPlanProvider).value;
+    final user = ref.watch(authControllerProvider).value;
+    if (places != null && plan != null && user != null) {
+      final plannedCount = plan.fold<int>(
+        0,
+        (total, day) => total + day.placeIds.length,
+      );
+      final achievements = evaluateAchievements(places, plannedCount);
+      final signature = achievements
+          .where((achievement) => achievement.unlocked)
+          .map((achievement) => achievement.id.name)
+          .join('|');
+      if (signature != _achievementSignature) {
+        _achievementSignature = signature;
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => _checkAchievements(achievements, user.id, user.displayName),
+        );
+      }
+    }
     final pages = [
       MapScreen(onOpenProfile: () => setState(() => _index = 3)),
       const RoutesScreen(),
@@ -76,5 +106,60 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         ),
       ),
     );
+  }
+
+  Future<void> _checkAchievements(
+    List<Achievement> achievements,
+    String userId,
+    String displayName,
+  ) async {
+    if (_checkingAchievements || !mounted) return;
+    _checkingAchievements = true;
+    try {
+      final storage = ref.read(secureStorageProvider);
+      final key = 'wanderlust_seen_achievements_$userId';
+      final stored = await storage.read(key: key);
+      final unlocked = achievements
+          .where((achievement) => achievement.unlocked)
+          .toList(growable: false);
+      if (!_achievementReady && stored == null) {
+        await storage.write(
+          key: key,
+          value: jsonEncode(
+            unlocked.map((achievement) => achievement.id.name).toList(),
+          ),
+        );
+        _achievementReady = true;
+        return;
+      }
+      _achievementReady = true;
+      final seen = stored == null
+          ? <String>{}
+          : (jsonDecode(stored) as List<dynamic>).cast<String>().toSet();
+      final newlyUnlocked = unlocked
+          .where((achievement) => !seen.contains(achievement.id.name))
+          .toList(growable: false);
+      for (final achievement in newlyUnlocked) {
+        seen.add(achievement.id.name);
+        await storage.write(key: key, value: jsonEncode(seen.toList()));
+        if (!mounted) return;
+        final content = ref.read(appContentProvider).valueOrFallback;
+        await Navigator.of(context).push<void>(
+          MaterialPageRoute(
+            fullscreenDialog: true,
+            builder: (_) => AchievementCelebrationScreen(
+              achievement: achievement,
+              content: content,
+              displayName: displayName,
+            ),
+          ),
+        );
+      }
+    } on FormatException {
+      // Corrupt local state is safely replaced on the next achievement update.
+      _achievementReady = false;
+    } finally {
+      _checkingAchievements = false;
+    }
   }
 }

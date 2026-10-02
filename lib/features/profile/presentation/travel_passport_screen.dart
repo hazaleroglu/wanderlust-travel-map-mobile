@@ -7,6 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wanderlust_mobile/app/theme/app_theme.dart';
 import 'package:wanderlust_mobile/app/widgets/app_widgets.dart';
 import 'package:wanderlust_mobile/core/network/network_providers.dart';
+import 'package:wanderlust_mobile/features/achievements/domain/achievement.dart';
+import 'package:wanderlust_mobile/features/achievements/presentation/achievement_ui.dart';
 import 'package:wanderlust_mobile/features/auth/presentation/auth_controller.dart';
 import 'package:wanderlust_mobile/features/content/domain/app_content.dart';
 import 'package:wanderlust_mobile/features/content/presentation/content_controller.dart';
@@ -39,6 +41,10 @@ class TravelPassportScreen extends ConsumerWidget {
     final avatarUrl = ref.watch(apiClientProvider).absoluteUrl(user?.avatarUrl);
     final displayName =
         user?.displayName ?? content.text('profile.defaultName');
+    final achievements = evaluateAchievements(
+      places,
+      tripPlan.fold<int>(0, (total, day) => total + day.placeIds.length),
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -130,54 +136,26 @@ class TravelPassportScreen extends ConsumerWidget {
             const SizedBox(height: 24),
             _SectionTitle(title: content.text('passport.achievements')),
             const SizedBox(height: 12),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: _AchievementCard(
-                    icon: Icons.flag_rounded,
-                    title: content.text('passport.achievement.firstPlace'),
-                    detail:
-                        content.text('passport.achievement.firstPlaceDetail'),
-                    color: AppColors.green,
-                    unlocked: visited.isNotEmpty,
-                  ),
-                ),
-                const SizedBox(width: 7),
-                Expanded(
-                  child: _AchievementCard(
-                    icon: Icons.route_rounded,
-                    title: content.text('profile.achievement.firstRoute'),
-                    detail:
-                        content.text('passport.achievement.firstRouteDetail'),
-                    color: AppColors.cyan,
-                    unlocked: tripPlan.any((day) => day.placeIds.isNotEmpty),
-                  ),
-                ),
-                const SizedBox(width: 7),
-                Expanded(
-                  child: _AchievementCard(
-                    icon: Icons.account_balance_rounded,
-                    title: content.text('profile.achievement.historyExplorer'),
-                    detail: content.text('passport.achievement.historyDetail'),
-                    color: AppColors.gold,
-                    unlocked: visited.any(
-                      (place) => place.category == PlaceCategory.ancient,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 7),
-                Expanded(
-                  child: _AchievementCard(
-                    icon: Icons.language_rounded,
-                    title: content.text('profile.achievement.fiveCountries'),
-                    detail:
-                        content.text('passport.achievement.countriesDetail'),
-                    color: AppColors.violet,
-                    unlocked: countries >= 5,
-                  ),
-                ),
-              ],
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: achievements.length,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                crossAxisSpacing: 7,
+                mainAxisSpacing: 7,
+                childAspectRatio: .76,
+              ),
+              itemBuilder: (context, index) {
+                final achievement = achievements[index];
+                return _AchievementCard(
+                  icon: achievement.id.icon,
+                  title: content.text(achievement.titleKey),
+                  detail: content.text(achievement.detailKey),
+                  color: achievement.id.color,
+                  unlocked: achievement.unlocked,
+                );
+              },
             ),
           ],
         ),
