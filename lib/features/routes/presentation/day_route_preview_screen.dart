@@ -50,7 +50,7 @@ class DayRoutePreviewScreen extends ConsumerWidget {
         children: [
           Positioned.fill(
             child: RouteMapPreview(
-              start: start,
+              start: null,
               stops: stops,
             ),
           ),
