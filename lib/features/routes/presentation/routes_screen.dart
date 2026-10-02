@@ -1378,11 +1378,19 @@ class SmartRouteDetailScreen extends ConsumerWidget {
   }
 }
 
-class _PlanDayPickerSheet extends StatelessWidget {
+class _PlanDayPickerSheet extends ConsumerStatefulWidget {
   const _PlanDayPickerSheet({required this.days, required this.content});
 
   final List<TripPlanDay> days;
   final AppContent content;
+
+  @override
+  ConsumerState<_PlanDayPickerSheet> createState() =>
+      _PlanDayPickerSheetState();
+}
+
+class _PlanDayPickerSheetState extends ConsumerState<_PlanDayPickerSheet> {
+  var _creating = false;
 
   @override
   Widget build(BuildContext context) {
@@ -1411,12 +1419,12 @@ class _PlanDayPickerSheet extends StatelessWidget {
             ),
             const SizedBox(height: 20),
             Text(
-              content.text('routes.choosePlanDay'),
+              widget.content.text('routes.choosePlanDay'),
               style: AppTypography.sectionTitle,
             ),
             const SizedBox(height: 5),
             Text(
-              content.text('routes.choosePlanDaySubtitle'),
+              widget.content.text('routes.choosePlanDaySubtitle'),
               style: AppTypography.supporting.copyWith(
                 color: colors.onSurfaceVariant,
               ),
@@ -1428,12 +1436,12 @@ class _PlanDayPickerSheet extends StatelessWidget {
               ),
               child: ListView.separated(
                 shrinkWrap: true,
-                itemCount: days.length,
+                itemCount: widget.days.length,
                 separatorBuilder: (_, __) => const SizedBox(height: 10),
                 itemBuilder: (context, index) {
-                  final day = days[index];
+                  final day = widget.days[index];
                   final date = day.plannedDate == null
-                      ? content.text('routes.myPlan.dateNotSet')
+                      ? widget.content.text('routes.myPlan.dateNotSet')
                       : MaterialLocalizations.of(context)
                           .formatMediumDate(day.plannedDate!);
                   return AppCard(
@@ -1456,7 +1464,7 @@ class _PlanDayPickerSheet extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                day.displayName(content),
+                                day.displayName(widget.content),
                                 style: AppTypography.cardTitle,
                               ),
                               const SizedBox(height: 3),
@@ -1476,10 +1484,59 @@ class _PlanDayPickerSheet extends StatelessWidget {
                 },
               ),
             ),
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: _creating ? null : _createDay,
+                icon: _creating
+                    ? const SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.add_rounded),
+                label: Text(widget.content.text('routes.myPlan.addDay')),
+              ),
+            ),
           ],
         ),
       ),
     );
+  }
+
+  Future<void> _createDay() async {
+    final latestDate = widget.days
+        .map((day) => day.plannedDate)
+        .whereType<DateTime>()
+        .fold<DateTime?>(
+          null,
+          (latest, date) =>
+              latest == null || date.isAfter(latest) ? date : latest,
+        );
+    final initialDate =
+        latestDate?.add(const Duration(days: 1)) ?? DateTime.now();
+    final selected = await showDatePicker(
+      context: context,
+      initialDate: initialDate,
+      firstDate: DateTime.now().subtract(const Duration(days: 3650)),
+      lastDate: DateTime.now().add(const Duration(days: 3650)),
+      helpText: widget.content.text('routes.myPlan.selectDate'),
+    );
+    if (selected == null || !mounted) return;
+
+    setState(() => _creating = true);
+    try {
+      final day = await ref.read(tripPlanProvider.notifier).addDay(selected);
+      if (mounted) Navigator.pop(context, day);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _creating = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(localizedError(error, widget.content)),
+        ),
+      );
+    }
   }
 }
 
