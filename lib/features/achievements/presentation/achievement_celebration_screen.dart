@@ -147,78 +147,138 @@ class _StoryCard extends StatelessWidget {
     final color = achievement.id.color;
     return ClipRRect(
       borderRadius: BorderRadius.circular(30),
-      child: CustomPaint(
-        painter: _AuroraJourneyPainter(accent: color),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            border: Border.all(color: AppColors.cyan.withValues(alpha: .55)),
-            borderRadius: BorderRadius.circular(30),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Image.asset(
+            achievement.id.storyBackgroundAsset,
+            fit: BoxFit.cover,
+            filterQuality: FilterQuality.high,
           ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 27),
-            child: Column(
-              children: [
-                const _StoryBrand(),
-                const Spacer(flex: 2),
-                Text(
-                  content.text('achievement.unlocked').toUpperCase(),
-                  textAlign: TextAlign.center,
-                  style: AppTypography.labelStrong.copyWith(
-                    color: Colors.white,
-                    letterSpacing: 2.5,
-                  ),
-                ),
-                const SizedBox(height: 18),
-                _AuroraBadge(achievement: achievement, color: color),
-                const SizedBox(height: 22),
-                Text(
-                  content.text(achievement.titleKey),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: AppTypography.display.copyWith(
-                    color: Colors.white,
-                    shadows: const [
-                      Shadow(color: Colors.black54, blurRadius: 12),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  content.text(achievement.detailKey),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: AppTypography.body.copyWith(color: Colors.white70),
-                ),
-                const Spacer(flex: 2),
-                UserAvatar(
-                  fallback: avatarFallback,
-                  imageUrl: avatarUrl,
-                  radius: 27,
-                ),
-                const SizedBox(height: 9),
-                Text(
-                  displayName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.cardTitle.copyWith(color: Colors.white),
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  content.text('achievement.storyFooter'),
-                  maxLines: 2,
-                  textAlign: TextAlign.center,
-                  style:
-                      AppTypography.supporting.copyWith(color: Colors.white60),
-                ),
-              ],
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Color(0x52020C18),
+                  Color(0x26061525),
+                  Color(0xC9061525),
+                ],
+                stops: [0, .48, 1],
+              ),
             ),
           ),
-        ),
+          CustomPaint(
+            painter: _AuroraJourneyPainter(accent: color),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                border:
+                    Border.all(color: AppColors.cyan.withValues(alpha: .55)),
+                borderRadius: BorderRadius.circular(30),
+              ),
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 24, vertical: 27),
+                child: Column(
+                  children: [
+                    const _StoryBrand(),
+                    const Spacer(flex: 2),
+                    Text(
+                      content.text('achievement.unlocked').toUpperCase(),
+                      textAlign: TextAlign.center,
+                      style: AppTypography.labelStrong.copyWith(
+                        color: Colors.white,
+                        letterSpacing: 2.5,
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    _AuroraBadge(achievement: achievement, color: color),
+                    const SizedBox(height: 22),
+                    Text(
+                      content.text(achievement.titleKey),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: AppTypography.display.copyWith(
+                        color: Colors.white,
+                        shadows: const [
+                          Shadow(color: Colors.black54, blurRadius: 12),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      content.text(achievement.detailKey),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: AppTypography.body.copyWith(color: Colors.white70),
+                    ),
+                    const Spacer(flex: 2),
+                    Container(
+                      padding: const EdgeInsets.all(3),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 1.5),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColors.cyan.withValues(alpha: .5),
+                            blurRadius: 16,
+                          ),
+                        ],
+                      ),
+                      child: UserAvatar(
+                        fallback: avatarFallback,
+                        imageUrl: avatarUrl,
+                        radius: 25,
+                      ),
+                    ),
+                    const SizedBox(height: 9),
+                    Text(
+                      displayName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style:
+                          AppTypography.cardTitle.copyWith(color: Colors.white),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      content.text('achievement.storyFooter'),
+                      maxLines: 2,
+                      textAlign: TextAlign.center,
+                      style: AppTypography.supporting
+                          .copyWith(color: Colors.white60),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
+}
+
+extension on AchievementId {
+  String get storyBackgroundAsset => switch (this) {
+        AchievementId.historyExplorer =>
+          'assets/achievements/aurora-history.jpg',
+        AchievementId.natureExplorer ||
+        AchievementId.adventurer =>
+          'assets/achievements/aurora-nature.jpg',
+        AchievementId.seaExplorer => 'assets/achievements/aurora-sea.jpg',
+        AchievementId.cityHopper ||
+        AchievementId.fiveCountries =>
+          'assets/achievements/aurora-city.jpg',
+        AchievementId.firstDiscovery ||
+        AchievementId.fivePlaces ||
+        AchievementId.tenPlaces ||
+        AchievementId.firstRoute ||
+        AchievementId.masterPlanner =>
+          'assets/achievements/aurora-city.jpg',
+      };
 }
 
 class _StoryBrand extends StatelessWidget {
@@ -242,43 +302,96 @@ class _AuroraBadge extends StatelessWidget {
   final Color color;
 
   @override
-  Widget build(BuildContext context) => Container(
-        width: 124,
-        height: 124,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              AppColors.cyan.withValues(alpha: .95),
-              color,
-              AppColors.green,
-            ],
-          ),
-          shape: BoxShape.circle,
-          border:
-              Border.all(color: Colors.white.withValues(alpha: .9), width: 3),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.cyan.withValues(alpha: .55),
-              blurRadius: 34,
-            ),
-            BoxShadow(
-              color: AppColors.green.withValues(alpha: .4),
-              blurRadius: 54,
-            ),
-          ],
-        ),
-        padding: const EdgeInsets.all(7),
+  Widget build(BuildContext context) => SizedBox.square(
+        dimension: 138,
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: AppColors.background.withValues(alpha: .92),
             shape: BoxShape.circle,
-            border: Border.all(color: Colors.white.withValues(alpha: .35)),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.cyan.withValues(alpha: .58),
+                blurRadius: 34,
+              ),
+              BoxShadow(
+                color: AppColors.green.withValues(alpha: .42),
+                blurRadius: 54,
+              ),
+            ],
           ),
-          child: Icon(achievement.id.icon, color: Colors.white, size: 58),
+          child: ClipPath(
+            clipper: const _HexagonClipper(),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    AppColors.cyan,
+                    Colors.white,
+                    color,
+                    AppColors.green,
+                  ],
+                  stops: const [0, .25, .68, 1],
+                ),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(7),
+                child: ClipPath(
+                  clipper: const _HexagonClipper(),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: RadialGradient(
+                        colors: [
+                          color.withValues(alpha: .38),
+                          AppColors.background,
+                        ],
+                      ),
+                    ),
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        Icon(
+                          achievement.id.icon,
+                          color: Colors.black.withValues(alpha: .55),
+                          size: 61,
+                        ),
+                        Transform.translate(
+                          offset: const Offset(0, -2),
+                          child: Icon(
+                            achievement.id.icon,
+                            color: Colors.white,
+                            size: 58,
+                            shadows: [
+                              Shadow(color: color, blurRadius: 14),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
       );
+}
+
+class _HexagonClipper extends CustomClipper<Path> {
+  const _HexagonClipper();
+
+  @override
+  Path getClip(Size size) => Path()
+    ..moveTo(size.width * .5, 0)
+    ..lineTo(size.width, size.height * .25)
+    ..lineTo(size.width, size.height * .75)
+    ..lineTo(size.width * .5, size.height)
+    ..lineTo(0, size.height * .75)
+    ..lineTo(0, size.height * .25)
+    ..close();
+
+  @override
+  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
 }
 
 class _AuroraJourneyPainter extends CustomPainter {
@@ -288,21 +401,6 @@ class _AuroraJourneyPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final bounds = Offset.zero & size;
-    canvas.drawRect(
-      bounds,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFF020C18), AppColors.background, Color(0xFF071F2C)],
-        ).createShader(bounds),
-    );
-
-    _paintGlow(canvas, size, const Offset(.05, .22), AppColors.cyan, .58);
-    _paintGlow(canvas, size, const Offset(.94, .48), AppColors.green, .52);
-    _paintGlow(canvas, size, const Offset(.28, .75), accent, .28);
-
     final contour = Paint()
       ..color = AppColors.cyan.withValues(alpha: .11)
       ..style = PaintingStyle.stroke
@@ -363,26 +461,6 @@ class _AuroraJourneyPainter extends CustomPainter {
         );
       }
     }
-  }
-
-  void _paintGlow(
-    Canvas canvas,
-    Size size,
-    Offset anchor,
-    Color color,
-    double opacity,
-  ) {
-    final center = Offset(anchor.dx * size.width, anchor.dy * size.height);
-    final radius = size.width * .72;
-    canvas.drawCircle(
-      center,
-      radius,
-      Paint()
-        ..shader = RadialGradient(
-          colors: [color.withValues(alpha: opacity), Colors.transparent],
-        ).createShader(Rect.fromCircle(center: center, radius: radius))
-        ..blendMode = BlendMode.screen,
-    );
   }
 
   @override
