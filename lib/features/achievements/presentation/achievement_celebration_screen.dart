@@ -3,16 +3,18 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:wanderlust_mobile/app/theme/app_theme.dart';
 import 'package:wanderlust_mobile/app/widgets/app_widgets.dart';
+import 'package:wanderlust_mobile/core/network/network_providers.dart';
 import 'package:wanderlust_mobile/features/achievements/domain/achievement.dart';
 import 'package:wanderlust_mobile/features/achievements/presentation/achievement_ui.dart';
 import 'package:wanderlust_mobile/features/content/domain/app_content.dart';
 
-class AchievementCelebrationScreen extends StatefulWidget {
+class AchievementCelebrationScreen extends ConsumerStatefulWidget {
   const AchievementCelebrationScreen({
     required this.achievement,
     required this.content,
@@ -29,14 +31,26 @@ class AchievementCelebrationScreen extends StatefulWidget {
   final String? avatarUrl;
 
   @override
-  State<AchievementCelebrationScreen> createState() =>
+  ConsumerState<AchievementCelebrationScreen> createState() =>
       _AchievementCelebrationScreenState();
 }
 
 class _AchievementCelebrationScreenState
-    extends State<AchievementCelebrationScreen> {
+    extends ConsumerState<AchievementCelebrationScreen> {
   final _shareCardKey = GlobalKey();
   var _sharing = false;
+  var _backgroundIndex = 0;
+
+  String get _preferenceKey =>
+      'achievement_background_${widget.achievement.id.name}';
+
+  List<String> get _backgrounds => widget.achievement.id.storyBackgroundAssets;
+
+  @override
+  void initState() {
+    super.initState();
+    _restoreBackground();
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -66,10 +80,17 @@ class _AchievementCelebrationScreenState
                           displayName: widget.displayName,
                           avatarFallback: widget.avatarFallback,
                           avatarUrl: widget.avatarUrl,
+                          backgroundAsset: _backgrounds[_backgroundIndex],
                         ),
                       ),
                     ),
                   ),
+                ),
+                const SizedBox(height: 12),
+                _BackgroundPicker(
+                  assets: _backgrounds,
+                  selectedIndex: _backgroundIndex,
+                  onSelected: _selectBackground,
                 ),
                 const SizedBox(height: 14),
                 SizedBox(
@@ -90,6 +111,24 @@ class _AchievementCelebrationScreenState
           ),
         ),
       );
+
+  Future<void> _restoreBackground() async {
+    final stored = await ref.read(secureStorageProvider).read(
+          key: _preferenceKey,
+        );
+    final index = int.tryParse(stored ?? '') ?? 0;
+    if (!mounted) return;
+    setState(() => _backgroundIndex = index.clamp(0, _backgrounds.length - 1));
+  }
+
+  Future<void> _selectBackground(int index) async {
+    if (index == _backgroundIndex) return;
+    setState(() => _backgroundIndex = index);
+    await ref.read(secureStorageProvider).write(
+          key: _preferenceKey,
+          value: '$index',
+        );
+  }
 
   Future<void> _share() async {
     setState(() => _sharing = true);
@@ -134,6 +173,7 @@ class _StoryCard extends StatelessWidget {
     required this.displayName,
     required this.avatarFallback,
     required this.avatarUrl,
+    required this.backgroundAsset,
   });
 
   final Achievement achievement;
@@ -141,6 +181,7 @@ class _StoryCard extends StatelessWidget {
   final String displayName;
   final String avatarFallback;
   final String? avatarUrl;
+  final String backgroundAsset;
 
   @override
   Widget build(BuildContext context) {
@@ -151,7 +192,7 @@ class _StoryCard extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           Image.asset(
-            achievement.id.storyBackgroundAsset,
+            backgroundAsset,
             fit: BoxFit.cover,
             filterQuality: FilterQuality.high,
           ),
@@ -262,23 +303,96 @@ class _StoryCard extends StatelessWidget {
 }
 
 extension on AchievementId {
-  String get storyBackgroundAsset => switch (this) {
-        AchievementId.historyExplorer =>
-          'assets/achievements/aurora-history.jpg',
-        AchievementId.natureExplorer ||
-        AchievementId.adventurer =>
-          'assets/achievements/aurora-nature.jpg',
-        AchievementId.seaExplorer => 'assets/achievements/aurora-sea.jpg',
-        AchievementId.cityHopper ||
-        AchievementId.fiveCountries =>
-          'assets/achievements/aurora-city.jpg',
+  List<String> get storyBackgroundAssets => switch (this) {
+        AchievementId.historyExplorer => const [
+            'assets/achievements/aurora-history.jpg',
+            'assets/achievements/aurora-history-2.jpg',
+            'assets/achievements/aurora-history-3.jpg',
+          ],
+        AchievementId.natureExplorer || AchievementId.adventurer => const [
+            'assets/achievements/aurora-nature.jpg',
+            'assets/achievements/aurora-nature-2.jpg',
+            'assets/achievements/aurora-nature-3.jpg',
+          ],
+        AchievementId.seaExplorer => const [
+            'assets/achievements/aurora-sea.jpg',
+            'assets/achievements/aurora-sea-2.jpg',
+            'assets/achievements/aurora-sea-3.jpg',
+          ],
+        AchievementId.cityHopper || AchievementId.fiveCountries => const [
+            'assets/achievements/aurora-city.jpg',
+            'assets/achievements/aurora-city-2.jpg',
+            'assets/achievements/aurora-city-3.jpg',
+          ],
         AchievementId.firstDiscovery ||
         AchievementId.fivePlaces ||
         AchievementId.tenPlaces ||
         AchievementId.firstRoute ||
         AchievementId.masterPlanner =>
-          'assets/achievements/aurora-city.jpg',
+          const [
+            'assets/achievements/aurora-city.jpg',
+            'assets/achievements/aurora-city-2.jpg',
+            'assets/achievements/aurora-city-3.jpg',
+          ],
       };
+}
+
+class _BackgroundPicker extends StatelessWidget {
+  const _BackgroundPicker({
+    required this.assets,
+    required this.selectedIndex,
+    required this.onSelected,
+  });
+
+  final List<String> assets;
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: 58,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: List.generate(assets.length, (index) {
+            final selected = selectedIndex == index;
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 5),
+              child: Semantics(
+                button: true,
+                selected: selected,
+                child: InkWell(
+                  onTap: () => onSelected(index),
+                  borderRadius: BorderRadius.circular(14),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    width: selected ? 66 : 54,
+                    padding: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: selected ? AppColors.cyan : Colors.white24,
+                        width: selected ? 2 : 1,
+                      ),
+                      boxShadow: selected
+                          ? [
+                              BoxShadow(
+                                color: AppColors.cyan.withValues(alpha: .35),
+                                blurRadius: 12,
+                              ),
+                            ]
+                          : null,
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: Image.asset(assets[index], fit: BoxFit.cover),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }),
+        ),
+      );
 }
 
 class _StoryBrand extends StatelessWidget {
