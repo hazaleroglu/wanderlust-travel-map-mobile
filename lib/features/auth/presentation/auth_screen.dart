@@ -23,11 +23,14 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   final _name = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
+  final _passwordConfirmation = TextEditingController();
   final _nameFocus = FocusNode();
   final _emailFocus = FocusNode();
   final _passwordFocus = FocusNode();
+  final _passwordConfirmationFocus = FocusNode();
   late bool _register = widget.initialRegister;
   var _obscurePassword = true;
+  var _obscurePasswordConfirmation = true;
   var _marketingConsent = true;
   var _submitting = false;
   Uint8List? _avatarBytes;
@@ -39,6 +42,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     _nameFocus.addListener(_refreshFieldLabels);
     _emailFocus.addListener(_refreshFieldLabels);
     _passwordFocus.addListener(_refreshFieldLabels);
+    _passwordConfirmationFocus.addListener(_refreshFieldLabels);
   }
 
   void _refreshFieldLabels() {
@@ -50,9 +54,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     _nameFocus.dispose();
     _emailFocus.dispose();
     _passwordFocus.dispose();
+    _passwordConfirmationFocus.dispose();
     _name.dispose();
     _email.dispose();
     _password.dispose();
+    _passwordConfirmation.dispose();
     super.dispose();
   }
 
@@ -137,8 +143,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                           if (_register)
                             _CircleButton(
                               icon: Icons.arrow_back_rounded,
-                              onPressed: () =>
-                                  setState(() => _register = false),
+                              onPressed: () => _setRegister(false),
                             )
                           else
                             const SizedBox(width: 44),
@@ -304,9 +309,12 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                 controller: _password,
                                 focusNode: _passwordFocus,
                                 obscureText: _obscurePassword,
-                                textInputAction: TextInputAction.done,
+                                textInputAction: _register
+                                    ? TextInputAction.next
+                                    : TextInputAction.done,
                                 onChanged: (_) => setState(() {}),
-                                onFieldSubmitted: (_) => _submit(),
+                                onFieldSubmitted:
+                                    _register ? null : (_) => _submit(),
                                 decoration: InputDecoration(
                                   label: _AuthFieldLabel(
                                     text: _register
@@ -334,6 +342,44 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                 validator: _validatePassword,
                               ),
                               if (_register) ...[
+                                const SizedBox(height: 13),
+                                TextFormField(
+                                  controller: _passwordConfirmation,
+                                  focusNode: _passwordConfirmationFocus,
+                                  obscureText: _obscurePasswordConfirmation,
+                                  textInputAction: TextInputAction.done,
+                                  onChanged: (_) => setState(() {}),
+                                  onFieldSubmitted: (_) => _submit(),
+                                  decoration: InputDecoration(
+                                    label: _AuthFieldLabel(
+                                      text: content.text(
+                                        'auth.password.confirmLabel',
+                                      ),
+                                      floated: _passwordConfirmationFocus
+                                              .hasFocus ||
+                                          _passwordConfirmation.text.isNotEmpty,
+                                    ),
+                                    prefixIcon: const Icon(
+                                      Icons.lock_reset_rounded,
+                                    ),
+                                    suffixIcon: IconButton(
+                                      onPressed: () => setState(
+                                        () => _obscurePasswordConfirmation =
+                                            !_obscurePasswordConfirmation,
+                                      ),
+                                      icon: Icon(
+                                        _obscurePasswordConfirmation
+                                            ? Icons.visibility_outlined
+                                            : Icons.visibility_off_outlined,
+                                      ),
+                                    ),
+                                  ),
+                                  validator: (value) => value != _password.text
+                                      ? content.text(
+                                          'auth.validation.passwordMismatch',
+                                        )
+                                      : null,
+                                ),
                                 const SizedBox(height: 12),
                                 _PasswordStrength(
                                   password: _password.text,
@@ -399,9 +445,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                               OutlinedButton(
                                 onPressed: busy
                                     ? null
-                                    : () => setState(
-                                          () => _register = !_register,
-                                        ),
+                                    : () => _setRegister(!_register),
                                 style: OutlinedButton.styleFrom(
                                   foregroundColor: AppColors.textPrimary,
                                   minimumSize: const Size.fromHeight(52),
@@ -427,6 +471,15 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         ),
       ),
     );
+  }
+
+  void _setRegister(bool value) {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _register = value;
+      _passwordConfirmation.clear();
+      _obscurePasswordConfirmation = true;
+    });
   }
 
   String? _validatePassword(String? value) {

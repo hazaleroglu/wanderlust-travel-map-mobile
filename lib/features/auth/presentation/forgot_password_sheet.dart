@@ -36,9 +36,11 @@ class _ForgotPasswordSheetState extends ConsumerState<_ForgotPasswordSheet> {
   late final TextEditingController _email;
   final _code = TextEditingController();
   final _password = TextEditingController();
+  final _passwordConfirmation = TextEditingController();
   var _codeSent = false;
   var _loading = false;
   var _obscure = true;
+  var _obscureConfirmation = true;
   String? _error;
 
   @override
@@ -52,6 +54,7 @@ class _ForgotPasswordSheetState extends ConsumerState<_ForgotPasswordSheet> {
     _email.dispose();
     _code.dispose();
     _password.dispose();
+    _passwordConfirmation.dispose();
     super.dispose();
   }
 
@@ -129,6 +132,7 @@ class _ForgotPasswordSheetState extends ConsumerState<_ForgotPasswordSheet> {
               TextFormField(
                 controller: _password,
                 obscureText: _obscure,
+                textInputAction: TextInputAction.next,
                 decoration: InputDecoration(
                   labelText: content.text('auth.reset.newPassword'),
                   prefixIcon: const Icon(Icons.lock_outline_rounded),
@@ -142,6 +146,30 @@ class _ForgotPasswordSheetState extends ConsumerState<_ForgotPasswordSheet> {
                   ),
                 ),
                 validator: (value) => _passwordError(value ?? '', content),
+              ),
+              const SizedBox(height: 14),
+              TextFormField(
+                controller: _passwordConfirmation,
+                obscureText: _obscureConfirmation,
+                textInputAction: TextInputAction.done,
+                onFieldSubmitted: (_) => _submit(content),
+                decoration: InputDecoration(
+                  labelText: content.text('auth.password.confirmLabel'),
+                  prefixIcon: const Icon(Icons.lock_reset_rounded),
+                  suffixIcon: IconButton(
+                    onPressed: () => setState(
+                      () => _obscureConfirmation = !_obscureConfirmation,
+                    ),
+                    icon: Icon(
+                      _obscureConfirmation
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                    ),
+                  ),
+                ),
+                validator: (value) => value != _password.text
+                    ? content.text('auth.validation.passwordMismatch')
+                    : null,
               ),
             ],
             if (_error != null) ...[

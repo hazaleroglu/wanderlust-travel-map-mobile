@@ -81,6 +81,7 @@ class AppContent {
       'auth.email.label': 'E-posta adresi',
       'auth.password.label': 'Şifre',
       'auth.password.createLabel': 'Şifre oluştur',
+      'auth.password.confirmLabel': 'Şifreyi tekrar gir',
       'auth.forgotPassword': 'Şifremi unuttum?',
       'auth.forgot.title': 'Şifreni yenile',
       'auth.forgot.subtitle':
@@ -99,6 +100,7 @@ class AppContent {
       'auth.reset.codeValidation': '6 haneli kodu girin.',
       'auth.reset.passwordValidation':
           'En az 8 karakter, büyük/küçük harf ve rakam kullanın.',
+      'auth.validation.passwordMismatch': 'Şifreler eşleşmiyor.',
       'auth.reset.devCode': 'Geliştirme kodu: {code}',
       'auth.login.action': 'Giriş yap',
       'auth.register.action': 'Hesap oluştur',
