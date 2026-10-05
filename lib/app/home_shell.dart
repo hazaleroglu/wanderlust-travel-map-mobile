@@ -151,6 +151,11 @@ class _HomeShellState extends ConsumerState<HomeShell> {
               achievement: achievement,
               content: content,
               displayName: displayName,
+              avatarFallback:
+                  ref.read(authControllerProvider).value?.avatar ?? '🧭',
+              avatarUrl: ref.read(apiClientProvider).absoluteUrl(
+                    ref.read(authControllerProvider).value?.avatarUrl,
+                  ),
             ),
           ),
         );

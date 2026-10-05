@@ -166,6 +166,8 @@ class TravelPassportScreen extends ConsumerWidget {
                                 achievement: achievement,
                                 content: content,
                                 displayName: displayName,
+                                avatarFallback: user?.avatar ?? '🧭',
+                                avatarUrl: avatarUrl,
                               ),
                             ),
                           )
