@@ -46,6 +46,9 @@ class TravelPassportScreen extends ConsumerWidget {
       places,
       tripPlan.fold<int>(0, (total, day) => total + day.placeIds.length),
     );
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
+    final achievementAspectRatio =
+        1.08 - ((textScale - 1).clamp(0.0, .6) * .38);
 
     return Scaffold(
       appBar: AppBar(
@@ -141,11 +144,11 @@ class TravelPassportScreen extends ConsumerWidget {
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: achievements.length,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 3,
                 crossAxisSpacing: 8,
                 mainAxisSpacing: 8,
-                childAspectRatio: .9,
+                childAspectRatio: achievementAspectRatio,
               ),
               itemBuilder: (context, index) {
                 final achievement = achievements[index];
@@ -582,7 +585,7 @@ class _AchievementCard extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(14),
         child: Ink(
-          padding: const EdgeInsets.fromLTRB(5, 7, 5, 6),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
           decoration: BoxDecoration(
             color: Theme.of(context).colorScheme.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(14),
@@ -593,26 +596,32 @@ class _AchievementCard extends StatelessWidget {
             ),
           ),
           child: Stack(
+            fit: StackFit.expand,
+            alignment: Alignment.center,
             children: [
               Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: resolvedColor.withValues(alpha: .15),
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: resolvedColor.withValues(alpha: .55),
+                  Center(
+                    child: Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        color: resolvedColor.withValues(alpha: .15),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: resolvedColor.withValues(alpha: .55),
+                        ),
+                      ),
+                      child: Icon(
+                        unlocked ? icon : Icons.lock_outline_rounded,
+                        color: resolvedColor,
+                        size: 19,
                       ),
                     ),
-                    child: Icon(
-                      unlocked ? icon : Icons.lock_outline_rounded,
-                      color: resolvedColor,
-                      size: 20,
-                    ),
                   ),
-                  const SizedBox(height: 5),
+                  const SizedBox(height: 4),
                   Text(
                     title,
                     maxLines: 2,
@@ -623,15 +632,13 @@ class _AchievementCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 1),
-                  Expanded(
-                    child: Text(
-                      detail,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: AppTypography.caption.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
+                  Text(
+                    detail,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: AppTypography.caption.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ],
