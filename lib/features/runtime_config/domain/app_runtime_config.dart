@@ -1,0 +1,76 @@
+class AppRuntimeConfig {
+  const AppRuntimeConfig({required this.ads, this.updatedAt});
+
+  final AdsRuntimeConfig ads;
+  final DateTime? updatedAt;
+
+  static const safeDefaults = AppRuntimeConfig(
+    ads: AdsRuntimeConfig.disabled,
+  );
+
+  factory AppRuntimeConfig.fromJson(Map<String, dynamic> json) {
+    final rawAds = json['ads'];
+    if (rawAds is! Map) return safeDefaults;
+    return AppRuntimeConfig(
+      ads: AdsRuntimeConfig.fromJson(Map<String, dynamic>.from(rawAds)),
+      updatedAt: DateTime.tryParse(json['updatedAt']?.toString() ?? ''),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'ads': ads.toJson(),
+        if (updatedAt != null) 'updatedAt': updatedAt!.toIso8601String(),
+      };
+}
+
+class AdsRuntimeConfig {
+  const AdsRuntimeConfig({
+    required this.enabled,
+    required this.rewardedEnabled,
+    required this.nativeEnabled,
+    required this.interstitialEnabled,
+    required this.appOpenEnabled,
+    required this.minimumActionsBetweenInterstitials,
+  });
+
+  static const disabled = AdsRuntimeConfig(
+    enabled: false,
+    rewardedEnabled: false,
+    nativeEnabled: false,
+    interstitialEnabled: false,
+    appOpenEnabled: false,
+    minimumActionsBetweenInterstitials: 0,
+  );
+
+  final bool enabled;
+  final bool rewardedEnabled;
+  final bool nativeEnabled;
+  final bool interstitialEnabled;
+  final bool appOpenEnabled;
+  final int minimumActionsBetweenInterstitials;
+
+  factory AdsRuntimeConfig.fromJson(Map<String, dynamic> json) {
+    final enabled = json['enabled'] == true;
+    if (!enabled) return disabled;
+    final frequency = json['minimumActionsBetweenInterstitials'];
+    return AdsRuntimeConfig(
+      enabled: true,
+      rewardedEnabled: json['rewardedEnabled'] == true,
+      nativeEnabled: json['nativeEnabled'] == true,
+      interstitialEnabled: json['interstitialEnabled'] == true,
+      appOpenEnabled: json['appOpenEnabled'] == true,
+      minimumActionsBetweenInterstitials:
+          frequency is int ? frequency.clamp(0, 1000) : 0,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'enabled': enabled,
+        'rewardedEnabled': rewardedEnabled,
+        'nativeEnabled': nativeEnabled,
+        'interstitialEnabled': interstitialEnabled,
+        'appOpenEnabled': appOpenEnabled,
+        'minimumActionsBetweenInterstitials':
+            minimumActionsBetweenInterstitials,
+      };
+}

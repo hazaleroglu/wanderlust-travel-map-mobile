@@ -15,6 +15,7 @@ import 'package:wanderlust_mobile/features/places/presentation/places_controller
 import 'package:wanderlust_mobile/features/profile/presentation/profile_screen.dart';
 import 'package:wanderlust_mobile/features/routes/presentation/routes_screen.dart';
 import 'package:wanderlust_mobile/features/routes/presentation/trip_plan_controller.dart';
+import 'package:wanderlust_mobile/features/runtime_config/presentation/runtime_config_controller.dart';
 
 class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({super.key});
@@ -31,6 +32,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(runtimeConfigProvider);
     final content = ref.watch(appContentProvider).valueOrFallback;
     final places = ref.watch(allPlacesProvider).value;
     final plan = ref.watch(tripPlanProvider).value;
