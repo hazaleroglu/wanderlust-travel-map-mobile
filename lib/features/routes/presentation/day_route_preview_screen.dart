@@ -27,7 +27,7 @@ const _routeColors = <Color>[
   AppColors.gold,
 ];
 
-class DayRoutePreviewScreen extends ConsumerWidget {
+class DayRoutePreviewScreen extends ConsumerStatefulWidget {
   const DayRoutePreviewScreen({
     required this.title,
     required this.start,
@@ -44,12 +44,36 @@ class DayRoutePreviewScreen extends ConsumerWidget {
   final String? headerTitle;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<DayRoutePreviewScreen> createState() =>
+      _DayRoutePreviewScreenState();
+}
+
+class _DayRoutePreviewScreenState extends ConsumerState<DayRoutePreviewScreen> {
+  final _routePanelKey = GlobalKey();
+  double _routePanelHeight = 240;
+
+  void _measureRoutePanel() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final height = _routePanelKey.currentContext?.size?.height;
+      if (height == null || (height - _routePanelHeight).abs() < 1) return;
+      setState(() => _routePanelHeight = height);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    _measureRoutePanel();
     final content = ref.watch(appContentProvider).valueOrFallback;
+    final safeBottom = MediaQuery.viewPaddingOf(context).bottom;
+    final panelBottom = safeBottom + 18;
+    final placeCardBottom = panelBottom + _routePanelHeight + 12;
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: AppBar(
-        title: Text(headerTitle ?? content.text('routes.preview.title')),
+        title: Text(
+          widget.headerTitle ?? content.text('routes.preview.title'),
+        ),
         backgroundColor:
             Theme.of(context).scaffoldBackgroundColor.withValues(alpha: .90),
       ),
@@ -57,75 +81,78 @@ class DayRoutePreviewScreen extends ConsumerWidget {
         children: [
           Positioned.fill(
             child: RouteMapPreview(
-              start: showStartOnMap ? start : null,
-              stops: stops,
-              infoBottomInset: 190,
+              start: widget.showStartOnMap ? widget.start : null,
+              stops: widget.stops,
+              infoBottomInset: placeCardBottom,
             ),
           ),
           Positioned(
             left: 18,
             right: 18,
-            bottom: MediaQuery.viewPaddingOf(context).bottom + 18,
-            child: AppCard(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.sectionTitle,
-                  ),
-                  const SizedBox(height: 5),
-                  Text(
-                    content.text('routes.preview.description'),
-                    style: AppTypography.supporting.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+            bottom: panelBottom,
+            child: Container(
+              key: _routePanelKey,
+              child: AppCard(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      widget.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.sectionTitle,
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    height: 34,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: stops.length,
-                      separatorBuilder: (_, __) => const Icon(
-                        Icons.chevron_right_rounded,
-                        size: 17,
-                        color: AppColors.textMuted,
+                    const SizedBox(height: 5),
+                    Text(
+                      content.text('routes.preview.description'),
+                      style: AppTypography.supporting.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
-                      itemBuilder: (context, index) => Chip(
-                        avatar: CircleAvatar(
-                          backgroundColor:
-                              _routeColors[index % _routeColors.length],
-                          child: Text(
-                            '${index + 1}',
-                            style: AppTypography.caption.copyWith(
-                              color: AppColors.background,
+                    ),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      height: 34,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: widget.stops.length,
+                        separatorBuilder: (_, __) => const Icon(
+                          Icons.chevron_right_rounded,
+                          size: 17,
+                          color: AppColors.textMuted,
+                        ),
+                        itemBuilder: (context, index) => Chip(
+                          avatar: CircleAvatar(
+                            backgroundColor:
+                                _routeColors[index % _routeColors.length],
+                            child: Text(
+                              '${index + 1}',
+                              style: AppTypography.caption.copyWith(
+                                color: AppColors.background,
+                              ),
                             ),
                           ),
+                          label: Text(
+                            widget.stops[index].name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          visualDensity: VisualDensity.compact,
                         ),
-                        label: Text(
-                          stops[index].name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        visualDensity: VisualDensity.compact,
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 14),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      onPressed: () => _openExternalMap(context, content),
-                      icon: const Icon(Icons.map_rounded),
-                      label: Text(content.text('routes.openMap')),
+                    const SizedBox(height: 14),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        onPressed: () => _openExternalMap(context, content),
+                        icon: const Icon(Icons.map_rounded),
+                        label: Text(content.text('routes.openMap')),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -139,8 +166,8 @@ class DayRoutePreviewScreen extends ConsumerWidget {
     AppContent content,
   ) async {
     final uri = buildDayNavigationUri(
-      start: start,
-      stops: stops,
+      start: widget.start,
+      stops: widget.stops,
     );
     final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!opened && context.mounted) {
