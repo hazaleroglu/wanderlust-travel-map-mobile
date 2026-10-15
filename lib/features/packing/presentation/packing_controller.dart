@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wanderlust_mobile/core/network/network_providers.dart';
+import 'package:wanderlust_mobile/features/auth/presentation/auth_controller.dart';
 import 'package:wanderlust_mobile/features/places/domain/place.dart';
 import 'package:wanderlust_mobile/features/places/presentation/places_controller.dart';
 import 'package:wanderlust_mobile/features/routes/presentation/trip_plan_controller.dart';
@@ -66,6 +67,8 @@ final packingChecklistProvider =
 class PackingChecklistController extends AsyncNotifier<List<PackingItem>> {
   @override
   Future<List<PackingItem>> build() async {
+    final userId = ref.watch(activeUserIdProvider);
+    if (userId == null) return const <PackingItem>[];
     final categories = ref.watch(packingTripCategoriesProvider);
     final response =
         await ref.read(apiClientProvider).get('/users/me/packing-checklist');

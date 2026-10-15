@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wanderlust_mobile/core/network/network_providers.dart';
+import 'package:wanderlust_mobile/features/auth/presentation/auth_controller.dart';
 import 'package:wanderlust_mobile/features/content/domain/app_content.dart';
 
 class TripPlanDay {
@@ -68,14 +69,21 @@ final selectedTripDayProvider = NotifierProvider<SelectedTripDay, String?>(
 
 class SelectedTripDay extends Notifier<String?> {
   @override
-  String? build() => null;
+  String? build() {
+    ref.watch(activeUserIdProvider);
+    return null;
+  }
 
   void select(String dayId) => state = dayId;
 }
 
 class TripPlanController extends AsyncNotifier<List<TripPlanDay>> {
   @override
-  Future<List<TripPlanDay>> build() => _load();
+  Future<List<TripPlanDay>> build() {
+    final userId = ref.watch(activeUserIdProvider);
+    if (userId == null) return Future.value(const <TripPlanDay>[]);
+    return _load();
+  }
 
   Future<List<TripPlanDay>> _load() async {
     final response = await ref.read(apiClientProvider).get('/me/trip-plan');

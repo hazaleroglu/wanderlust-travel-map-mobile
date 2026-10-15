@@ -8,11 +8,12 @@ import 'package:wanderlust_mobile/features/places/domain/place.dart' as domain;
 import 'package:wanderlust_mobile/features/places/domain/place_repository.dart';
 
 class ApiPlaceRepository implements PlaceRepository {
-  ApiPlaceRepository(this._database, this._api, this._locale);
+  ApiPlaceRepository(this._database, this._api, this._locale, this._userId);
 
   final AppDatabase _database;
   final ApiClient _api;
   final String _locale;
+  final String _userId;
   final Map<String, Future<List<domain.PlaceImage>>> _imageCache = {};
 
   @override
@@ -51,7 +52,7 @@ class ApiPlaceRepository implements PlaceRepository {
     }
     try {
       await _downloadPlaces();
-      await _downloadUserFlags();
+      if (_userId.isNotEmpty) await _downloadUserFlags();
     } catch (_) {}
   }
 
@@ -112,7 +113,9 @@ class ApiPlaceRepository implements PlaceRepository {
         .map((item) => (item as Map)['placeId'] as String)
         .toSet();
     await _database.transaction(() async {
-      await _database.delete(_database.userPlaces).go();
+      await (_database.delete(_database.userPlaces)
+            ..where((row) => row.userId.equals(_userId)))
+          .go();
       final ids = {...favorites, ...visited};
       await _database.batch((batch) {
         batch.insertAll(
@@ -120,6 +123,7 @@ class ApiPlaceRepository implements PlaceRepository {
           ids
               .map(
                 (id) => UserPlacesCompanion.insert(
+                  userId: _userId,
                   placeId: id,
                   isFavorite: Value(favorites.contains(id)),
                   isVisited: Value(visited.contains(id)),
@@ -177,7 +181,8 @@ class ApiPlaceRepository implements PlaceRepository {
     final query = _database.select(_database.places).join([
       leftOuterJoin(
         _database.userPlaces,
-        _database.userPlaces.placeId.equalsExp(_database.places.id),
+        _database.userPlaces.placeId.equalsExp(_database.places.id) &
+            _database.userPlaces.userId.equals(_userId),
       ),
     ]);
     return query.watch().map(
@@ -221,6 +226,9 @@ class ApiPlaceRepository implements PlaceRepository {
     String placeId,
     bool value,
   ) async {
+    if (_userId.isEmpty) {
+      throw StateError('An authenticated user is required to change places.');
+    }
     if (value) {
       await _api.put('/me/$resource/$placeId');
     } else {
@@ -234,10 +242,13 @@ class ApiPlaceRepository implements PlaceRepository {
     bool? isVisited,
   }) async {
     final existing = await (_database.select(_database.userPlaces)
-          ..where((row) => row.placeId.equals(placeId)))
+          ..where(
+            (row) => row.userId.equals(_userId) & row.placeId.equals(placeId),
+          ))
         .getSingleOrNull();
     await _database.into(_database.userPlaces).insertOnConflictUpdate(
           UserPlacesCompanion.insert(
+            userId: _userId,
             placeId: placeId,
             isFavorite: Value(isFavorite ?? existing?.isFavorite ?? false),
             isVisited: Value(isVisited ?? existing?.isVisited ?? false),

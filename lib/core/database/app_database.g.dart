@@ -603,6 +603,11 @@ class $UserPlacesTable extends UserPlaces
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $UserPlacesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+      'user_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
   static const VerificationMeta _placeIdMeta =
       const VerificationMeta('placeId');
   @override
@@ -640,7 +645,7 @@ class $UserPlacesTable extends UserPlaces
       type: DriftSqlType.dateTime, requiredDuringInsert: true);
   @override
   List<GeneratedColumn> get $columns =>
-      [placeId, isFavorite, isVisited, updatedAt];
+      [userId, placeId, isFavorite, isVisited, updatedAt];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -651,6 +656,12 @@ class $UserPlacesTable extends UserPlaces
       {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
+    if (data.containsKey('user_id')) {
+      context.handle(_userIdMeta,
+          userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta));
+    } else if (isInserting) {
+      context.missing(_userIdMeta);
+    }
     if (data.containsKey('place_id')) {
       context.handle(_placeIdMeta,
           placeId.isAcceptableOrUnknown(data['place_id']!, _placeIdMeta));
@@ -677,11 +688,13 @@ class $UserPlacesTable extends UserPlaces
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => {placeId};
+  Set<GeneratedColumn> get $primaryKey => {userId, placeId};
   @override
   UserPlace map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return UserPlace(
+      userId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}user_id'])!,
       placeId: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}place_id'])!,
       isFavorite: attachedDatabase.typeMapping
@@ -700,18 +713,21 @@ class $UserPlacesTable extends UserPlaces
 }
 
 class UserPlace extends DataClass implements Insertable<UserPlace> {
+  final String userId;
   final String placeId;
   final bool isFavorite;
   final bool isVisited;
   final DateTime updatedAt;
   const UserPlace(
-      {required this.placeId,
+      {required this.userId,
+      required this.placeId,
       required this.isFavorite,
       required this.isVisited,
       required this.updatedAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    map['user_id'] = Variable<String>(userId);
     map['place_id'] = Variable<String>(placeId);
     map['is_favorite'] = Variable<bool>(isFavorite);
     map['is_visited'] = Variable<bool>(isVisited);
@@ -721,6 +737,7 @@ class UserPlace extends DataClass implements Insertable<UserPlace> {
 
   UserPlacesCompanion toCompanion(bool nullToAbsent) {
     return UserPlacesCompanion(
+      userId: Value(userId),
       placeId: Value(placeId),
       isFavorite: Value(isFavorite),
       isVisited: Value(isVisited),
@@ -732,6 +749,7 @@ class UserPlace extends DataClass implements Insertable<UserPlace> {
       {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return UserPlace(
+      userId: serializer.fromJson<String>(json['userId']),
       placeId: serializer.fromJson<String>(json['placeId']),
       isFavorite: serializer.fromJson<bool>(json['isFavorite']),
       isVisited: serializer.fromJson<bool>(json['isVisited']),
@@ -742,6 +760,7 @@ class UserPlace extends DataClass implements Insertable<UserPlace> {
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
+      'userId': serializer.toJson<String>(userId),
       'placeId': serializer.toJson<String>(placeId),
       'isFavorite': serializer.toJson<bool>(isFavorite),
       'isVisited': serializer.toJson<bool>(isVisited),
@@ -750,11 +769,13 @@ class UserPlace extends DataClass implements Insertable<UserPlace> {
   }
 
   UserPlace copyWith(
-          {String? placeId,
+          {String? userId,
+          String? placeId,
           bool? isFavorite,
           bool? isVisited,
           DateTime? updatedAt}) =>
       UserPlace(
+        userId: userId ?? this.userId,
         placeId: placeId ?? this.placeId,
         isFavorite: isFavorite ?? this.isFavorite,
         isVisited: isVisited ?? this.isVisited,
@@ -762,6 +783,7 @@ class UserPlace extends DataClass implements Insertable<UserPlace> {
       );
   UserPlace copyWithCompanion(UserPlacesCompanion data) {
     return UserPlace(
+      userId: data.userId.present ? data.userId.value : this.userId,
       placeId: data.placeId.present ? data.placeId.value : this.placeId,
       isFavorite:
           data.isFavorite.present ? data.isFavorite.value : this.isFavorite,
@@ -773,6 +795,7 @@ class UserPlace extends DataClass implements Insertable<UserPlace> {
   @override
   String toString() {
     return (StringBuffer('UserPlace(')
+          ..write('userId: $userId, ')
           ..write('placeId: $placeId, ')
           ..write('isFavorite: $isFavorite, ')
           ..write('isVisited: $isVisited, ')
@@ -782,11 +805,13 @@ class UserPlace extends DataClass implements Insertable<UserPlace> {
   }
 
   @override
-  int get hashCode => Object.hash(placeId, isFavorite, isVisited, updatedAt);
+  int get hashCode =>
+      Object.hash(userId, placeId, isFavorite, isVisited, updatedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is UserPlace &&
+          other.userId == this.userId &&
           other.placeId == this.placeId &&
           other.isFavorite == this.isFavorite &&
           other.isVisited == this.isVisited &&
@@ -794,12 +819,14 @@ class UserPlace extends DataClass implements Insertable<UserPlace> {
 }
 
 class UserPlacesCompanion extends UpdateCompanion<UserPlace> {
+  final Value<String> userId;
   final Value<String> placeId;
   final Value<bool> isFavorite;
   final Value<bool> isVisited;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
   const UserPlacesCompanion({
+    this.userId = const Value.absent(),
     this.placeId = const Value.absent(),
     this.isFavorite = const Value.absent(),
     this.isVisited = const Value.absent(),
@@ -807,14 +834,17 @@ class UserPlacesCompanion extends UpdateCompanion<UserPlace> {
     this.rowid = const Value.absent(),
   });
   UserPlacesCompanion.insert({
+    required String userId,
     required String placeId,
     this.isFavorite = const Value.absent(),
     this.isVisited = const Value.absent(),
     required DateTime updatedAt,
     this.rowid = const Value.absent(),
-  })  : placeId = Value(placeId),
+  })  : userId = Value(userId),
+        placeId = Value(placeId),
         updatedAt = Value(updatedAt);
   static Insertable<UserPlace> custom({
+    Expression<String>? userId,
     Expression<String>? placeId,
     Expression<bool>? isFavorite,
     Expression<bool>? isVisited,
@@ -822,6 +852,7 @@ class UserPlacesCompanion extends UpdateCompanion<UserPlace> {
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
+      if (userId != null) 'user_id': userId,
       if (placeId != null) 'place_id': placeId,
       if (isFavorite != null) 'is_favorite': isFavorite,
       if (isVisited != null) 'is_visited': isVisited,
@@ -831,12 +862,14 @@ class UserPlacesCompanion extends UpdateCompanion<UserPlace> {
   }
 
   UserPlacesCompanion copyWith(
-      {Value<String>? placeId,
+      {Value<String>? userId,
+      Value<String>? placeId,
       Value<bool>? isFavorite,
       Value<bool>? isVisited,
       Value<DateTime>? updatedAt,
       Value<int>? rowid}) {
     return UserPlacesCompanion(
+      userId: userId ?? this.userId,
       placeId: placeId ?? this.placeId,
       isFavorite: isFavorite ?? this.isFavorite,
       isVisited: isVisited ?? this.isVisited,
@@ -848,6 +881,9 @@ class UserPlacesCompanion extends UpdateCompanion<UserPlace> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
+    }
     if (placeId.present) {
       map['place_id'] = Variable<String>(placeId.value);
     }
@@ -869,6 +905,7 @@ class UserPlacesCompanion extends UpdateCompanion<UserPlace> {
   @override
   String toString() {
     return (StringBuffer('UserPlacesCompanion(')
+          ..write('userId: $userId, ')
           ..write('placeId: $placeId, ')
           ..write('isFavorite: $isFavorite, ')
           ..write('isVisited: $isVisited, ')
@@ -1439,6 +1476,7 @@ typedef $$PlacesTableProcessedTableManager = ProcessedTableManager<
     Place,
     PrefetchHooks Function({bool userPlacesRefs})>;
 typedef $$UserPlacesTableCreateCompanionBuilder = UserPlacesCompanion Function({
+  required String userId,
   required String placeId,
   Value<bool> isFavorite,
   Value<bool> isVisited,
@@ -1446,6 +1484,7 @@ typedef $$UserPlacesTableCreateCompanionBuilder = UserPlacesCompanion Function({
   Value<int> rowid,
 });
 typedef $$UserPlacesTableUpdateCompanionBuilder = UserPlacesCompanion Function({
+  Value<String> userId,
   Value<String> placeId,
   Value<bool> isFavorite,
   Value<bool> isVisited,
@@ -1481,6 +1520,9 @@ class $$UserPlacesTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnFilters<String> get userId => $composableBuilder(
+      column: $table.userId, builder: (column) => ColumnFilters(column));
+
   ColumnFilters<bool> get isFavorite => $composableBuilder(
       column: $table.isFavorite, builder: (column) => ColumnFilters(column));
 
@@ -1520,6 +1562,9 @@ class $$UserPlacesTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnOrderings<String> get userId => $composableBuilder(
+      column: $table.userId, builder: (column) => ColumnOrderings(column));
+
   ColumnOrderings<bool> get isFavorite => $composableBuilder(
       column: $table.isFavorite, builder: (column) => ColumnOrderings(column));
 
@@ -1559,6 +1604,9 @@ class $$UserPlacesTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
+
   GeneratedColumn<bool> get isFavorite => $composableBuilder(
       column: $table.isFavorite, builder: (column) => column);
 
@@ -1612,6 +1660,7 @@ class $$UserPlacesTableTableManager extends RootTableManager<
           createComputedFieldComposer: () =>
               $$UserPlacesTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback: ({
+            Value<String> userId = const Value.absent(),
             Value<String> placeId = const Value.absent(),
             Value<bool> isFavorite = const Value.absent(),
             Value<bool> isVisited = const Value.absent(),
@@ -1619,6 +1668,7 @@ class $$UserPlacesTableTableManager extends RootTableManager<
             Value<int> rowid = const Value.absent(),
           }) =>
               UserPlacesCompanion(
+            userId: userId,
             placeId: placeId,
             isFavorite: isFavorite,
             isVisited: isVisited,
@@ -1626,6 +1676,7 @@ class $$UserPlacesTableTableManager extends RootTableManager<
             rowid: rowid,
           ),
           createCompanionCallback: ({
+            required String userId,
             required String placeId,
             Value<bool> isFavorite = const Value.absent(),
             Value<bool> isVisited = const Value.absent(),
@@ -1633,6 +1684,7 @@ class $$UserPlacesTableTableManager extends RootTableManager<
             Value<int> rowid = const Value.absent(),
           }) =>
               UserPlacesCompanion.insert(
+            userId: userId,
             placeId: placeId,
             isFavorite: isFavorite,
             isVisited: isVisited,

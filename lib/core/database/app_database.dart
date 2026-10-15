@@ -26,13 +26,14 @@ class Places extends Table {
 }
 
 class UserPlaces extends Table {
+  TextColumn get userId => text()();
   TextColumn get placeId => text().references(Places, #id)();
   BoolColumn get isFavorite => boolean().withDefault(const Constant(false))();
   BoolColumn get isVisited => boolean().withDefault(const Constant(false))();
   DateTimeColumn get updatedAt => dateTime()();
 
   @override
-  Set<Column<Object>> get primaryKey => {placeId};
+  Set<Column<Object>> get primaryKey => {userId, placeId};
 }
 
 class AppMetadata extends Table {
@@ -47,13 +48,23 @@ class AppMetadata extends Table {
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
+  AppDatabase.forTesting(super.e);
+
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (migrator) => migrator.createAll(),
-        onUpgrade: (migrator, from, to) async {},
+        onUpgrade: (migrator, from, to) async {
+          if (from < 3) {
+            // Version 2 cached flags globally by place id, so the rows cannot
+            // be assigned safely to a specific account. Drop only this cache;
+            // the authenticated API will repopulate it for the active user.
+            await migrator.deleteTable('user_places');
+            await migrator.createTable(userPlaces);
+          }
+        },
       );
 
   Future<int> placeCount() async {

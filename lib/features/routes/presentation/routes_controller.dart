@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:wanderlust_mobile/features/auth/presentation/auth_controller.dart';
 import 'package:wanderlust_mobile/features/content/presentation/content_controller.dart';
 import 'package:wanderlust_mobile/features/places/presentation/places_controller.dart';
 import 'package:wanderlust_mobile/features/routes/application/route_generator.dart';
@@ -6,7 +7,10 @@ import 'package:wanderlust_mobile/features/routes/domain/smart_route.dart';
 
 class RouteStartNotifier extends Notifier<RouteStart?> {
   @override
-  RouteStart? build() => null;
+  RouteStart? build() {
+    ref.watch(activeUserIdProvider);
+    return null;
+  }
 
   void select(RouteStart value) => state = value;
 

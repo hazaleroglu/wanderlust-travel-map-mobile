@@ -4,17 +4,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wanderlust_mobile/core/database/database_provider.dart';
 import 'package:wanderlust_mobile/core/network/network_providers.dart';
 import 'package:wanderlust_mobile/core/search/turkish_search.dart';
+import 'package:wanderlust_mobile/features/auth/presentation/auth_controller.dart';
 import 'package:wanderlust_mobile/features/places/data/api_place_repository.dart';
 import 'package:wanderlust_mobile/features/places/domain/place.dart';
 import 'package:wanderlust_mobile/features/places/domain/place_repository.dart';
 import 'package:wanderlust_mobile/features/settings/presentation/app_settings_controller.dart';
 
 final placeRepositoryProvider = Provider<PlaceRepository>(
-  (ref) => ApiPlaceRepository(
-    ref.watch(databaseProvider),
-    ref.watch(apiClientProvider),
-    ref.watch(appSettingsProvider).value?.localeCode ?? 'tr-TR',
-  ),
+  (ref) {
+    final userId = ref.watch(activeUserIdProvider) ?? '';
+    return ApiPlaceRepository(
+      ref.watch(databaseProvider),
+      ref.watch(apiClientProvider),
+      ref.watch(appSettingsProvider).value?.localeCode ?? 'tr-TR',
+      userId,
+    );
+  },
 );
 
 class PlaceFilters {
@@ -46,7 +51,10 @@ class PlaceFilters {
 
 class PlaceFiltersNotifier extends Notifier<PlaceFilters> {
   @override
-  PlaceFilters build() => const PlaceFilters();
+  PlaceFilters build() {
+    ref.watch(activeUserIdProvider);
+    return const PlaceFilters();
+  }
 
   void setQuery(String value) => state = state.copyWith(query: value);
 

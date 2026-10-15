@@ -7,9 +7,10 @@ import 'package:wanderlust_mobile/features/places/domain/place.dart' as domain;
 import 'package:wanderlust_mobile/features/places/domain/place_repository.dart';
 
 class DriftPlaceRepository implements PlaceRepository {
-  DriftPlaceRepository(this._database);
+  DriftPlaceRepository(this._database, this._userId);
 
   final AppDatabase _database;
+  final String _userId;
 
   @override
   Future<List<domain.PlaceImage>> getImages(domain.Place place) async => [];
@@ -60,7 +61,8 @@ class DriftPlaceRepository implements PlaceRepository {
     final query = _database.select(_database.places).join([
       leftOuterJoin(
         _database.userPlaces,
-        _database.userPlaces.placeId.equalsExp(_database.places.id),
+        _database.userPlaces.placeId.equalsExp(_database.places.id) &
+            _database.userPlaces.userId.equals(_userId),
       ),
     ]);
     return query.watch().map(
@@ -100,11 +102,17 @@ class DriftPlaceRepository implements PlaceRepository {
     bool? isFavorite,
     bool? isVisited,
   }) async {
+    if (_userId.isEmpty) {
+      throw StateError('An authenticated user is required to change places.');
+    }
     final existing = await (_database.select(_database.userPlaces)
-          ..where((row) => row.placeId.equals(placeId)))
+          ..where(
+            (row) => row.userId.equals(_userId) & row.placeId.equals(placeId),
+          ))
         .getSingleOrNull();
     await _database.into(_database.userPlaces).insertOnConflictUpdate(
           UserPlacesCompanion.insert(
+            userId: _userId,
             placeId: placeId,
             isFavorite: Value(isFavorite ?? existing?.isFavorite ?? false),
             isVisited: Value(isVisited ?? existing?.isVisited ?? false),

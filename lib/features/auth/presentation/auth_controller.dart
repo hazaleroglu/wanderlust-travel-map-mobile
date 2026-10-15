@@ -10,6 +10,14 @@ final authControllerProvider = AsyncNotifierProvider<AuthController, AuthUser?>(
   AuthController.new,
 );
 
+/// Stable account identity used to scope all user-owned providers and caches.
+/// Selecting only the id avoids rebuilding them for profile-only changes.
+final activeUserIdProvider = Provider<String?>((ref) {
+  return ref.watch(
+    authControllerProvider.select((auth) => auth.value?.id),
+  );
+});
+
 class AuthController extends AsyncNotifier<AuthUser?> {
   ApiClient get _api => ref.read(apiClientProvider);
 
