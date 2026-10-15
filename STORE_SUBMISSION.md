@@ -1,31 +1,117 @@
-# Wanderlust store submission
+# Wanderlust 1.0 store submission
+
+This file is the release owner checklist and the source of truth for the first
+public iOS and Android submission. Do not commit review-account credentials,
+keystore passwords, API secrets, or store recovery codes.
+
+## Release identity
+
+- Marketing version: `1.0.0`
+- Build number / Android version code: `1`
+- iOS bundle identifier: `com.wanderlust.wanderlustMobile`
+- Android application ID: `com.wanderlust.wanderlust_mobile`
+- Android minimum SDK: 24
+- Android target SDK: 36
+
+Every subsequent upload must increase the build number/version code, even when
+the marketing version remains `1.0.0`.
 
 ## Public URLs
 
 - Privacy policy: `https://wanderlusttravelguide.com/privacy.html`
 - Account deletion: `https://wanderlusttravelguide.com/account-deletion.html`
-- Support website: `https://wanderlusttravelguide.com/`
+- Support: `https://wanderlusttravelguide.com/support.html`
+- Terms of use: `https://wanderlusttravelguide.com/terms.html`
+- Marketing website: `https://wanderlusttravelguide.com/`
 
-## Review account
+Deploy and open every URL over HTTPS before completing App Store Connect or
+Play Console. The same privacy, terms, and support links are available from the
+in-app Profile > Privacy & Security sheet.
 
-Create a dedicated production account containing sample favorites and one trip
-plan. Provide its credentials only in App Store Connect and Play Console review
-notes. Never commit them.
+## Review account and notes
 
-## App privacy / Data safety source of truth
+Create a dedicated production account containing sample favorites, one visited
+place, and one trip-plan day. Provide its credentials only in App Store Connect
+and Play Console review notes.
 
-The app processes account name and email, an optional profile photo, favorites,
-visited places, trip plans and packing-list content. Location is accessed only
-with permission for nearby places and route starting points. It is not used for
-advertising or cross-app tracking. Diagnostic API logs are retained for security
-and reliability. Validate these declarations against the submitted binary and
-all third-party SDK disclosures before publishing.
+Suggested review notes:
 
-## Remaining account-owner actions
+> Wanderlust is a travel discovery and route-planning app. Location permission
+> is optional and is requested only when the reviewer uses nearby places or
+> selects the current position as a route start. The app remains usable with a
+> manually selected location. Account deletion is available at Profile >
+> Privacy & Security > Delete My Account. No purchases or subscriptions are
+> present in version 1.0.
 
-- Accept current Apple and Google developer agreements.
-- Complete age/content ratings, export-compliance, App Privacy and Data Safety.
-- Upload localized screenshots and store descriptions.
-- Add the review account and review notes.
-- Upload an Xcode Archive to TestFlight and a signed Android App Bundle to the
-  Play internal-testing track before production rollout.
+## Apple App Privacy source of truth
+
+Declare the following data as collected. Nothing is used for third-party
+advertising or cross-app tracking.
+
+| Data type | Linked to user | Purpose |
+| --- | --- | --- |
+| Name | Yes | App functionality |
+| Email address | Yes | App functionality |
+| User ID | Yes | App functionality |
+| Photos or videos | Yes | Optional profile photo |
+| Other user content | Yes | Favorites, visits, trip plans, packing list |
+| Precise location | Yes | Nearby discovery and route preview |
+| Crash data | No | App reliability and diagnostics |
+
+The privacy manifest in `ios/Runner/PrivacyInfo.xcprivacy` mirrors this list.
+Recheck every dependency privacy manifest in the final archive before upload.
+
+## Google Play Data safety source of truth
+
+- Data is encrypted in transit with HTTPS.
+- Users can request deletion in the app and through the public deletion URL.
+- Name, email, user ID, optional profile photo, travel content, precise
+  location, app diagnostics, IP address, and client/user-agent metadata are
+  processed for account, app functionality, security, and reliability.
+- Precise location is optional, not used in the background, and may be sent to
+  the Wanderlust API and routing provider when road preview is requested.
+- No data is sold and no data is used for advertising or cross-app tracking.
+- Service providers listed in the privacy policy process data only to deliver
+  hosting, maps, routing, email, and security functionality.
+
+Confirm the Play Console form against the exact production providers and log
+retention settings at submission time.
+
+## Verified technical release checks (15 October 2026)
+
+- `flutter analyze`: clean.
+- `flutter test`: all tests pass.
+- Android release AAB builds with Gradle 9.3.1 and AGP 9.1.0.
+- AAB metadata: version `1.0.0` (1), target API 36, minimum API 24.
+- AAB is signed with the configured upload key. Keep the upload key private and
+  enroll the app in Play App Signing.
+- All packaged native libraries have at least 16 KB ELF load-segment alignment.
+- iOS release device build and unsigned archive succeed with Xcode 27 and the
+  iOS 27 SDK; the archive settings validator reports no asset warnings.
+- iOS `Info.plist` and privacy manifest pass `plutil -lint`.
+
+## Current external blocker
+
+App Store IPA export cannot complete until Apple Developer account team
+`YH3Z52RWWR` has an iOS Distribution certificate and permission to create an
+App Store provisioning profile for `com.wanderlust.wanderlustMobile`. The local
+archive itself builds successfully. Resolve the certificate/team permission in
+Apple Developer, then export the existing validated archive or rebuild it.
+
+## Final account-owner actions
+
+- Verify the Google Play developer identity and accept current developer
+  agreements in both store portals.
+- Restrict the production Google Maps API key by Android application ID and
+  upload-certificate SHA-1/SHA-256; restrict enabled APIs and set quotas.
+- Enable Play App Signing and upload the signed AAB to Internal testing first.
+- Create a signed Xcode Archive, run Validate App, and upload to TestFlight.
+- Complete age/content ratings, export compliance, App Privacy, and Data safety.
+- Add localized name, subtitle/short description, full description, keywords,
+  category, copyright, support URL, privacy URL, and review notes.
+- Upload screenshots for every device class enabled in the store listing.
+- Test onboarding, sign-up/login, password reset email, denied/permanently
+  denied location, map loading, profile-photo selection, offline/error states,
+  route planning, external navigation, and account deletion on real devices.
+- Promote only the exact TestFlight/Internal testing builds that passed smoke
+  testing; do not rebuild different binaries for production.

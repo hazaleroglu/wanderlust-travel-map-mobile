@@ -231,6 +231,10 @@ class AppContent {
       'profile.privacy': 'Gizlilik ve Güvenlik',
       'profile.privacyDescription':
           'Hesabın ve seyahat verilerin güvenli bağlantı üzerinden saklanır.',
+      'profile.privacyPolicy': 'Gizlilik Politikası',
+      'profile.termsOfUse': 'Kullanım Koşulları',
+      'profile.support': 'Destek',
+      'profile.linkOpenError': 'Bağlantı açılamadı. Lütfen tekrar dene.',
       'profile.deleteAccount': 'Hesabımı Sil',
       'profile.deleteAccountTitle': 'Hesabın kalıcı olarak silinsin mi?',
       'profile.deleteAccountMessage':

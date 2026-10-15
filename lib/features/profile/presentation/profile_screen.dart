@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:wanderlust_mobile/app/theme/app_theme.dart';
 import 'package:wanderlust_mobile/app/widgets/app_widgets.dart';
 import 'package:wanderlust_mobile/core/network/network_providers.dart';
@@ -361,6 +362,36 @@ class ProfileScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 22),
               OutlinedButton.icon(
+                onPressed: () => _openLegalUrl(
+                  context,
+                  content,
+                  'https://wanderlusttravelguide.com/privacy.html',
+                ),
+                icon: const Icon(Icons.privacy_tip_outlined),
+                label: Text(content.text('profile.privacyPolicy')),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: () => _openLegalUrl(
+                  context,
+                  content,
+                  'https://wanderlusttravelguide.com/terms.html',
+                ),
+                icon: const Icon(Icons.description_outlined),
+                label: Text(content.text('profile.termsOfUse')),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: () => _openLegalUrl(
+                  context,
+                  content,
+                  'https://wanderlusttravelguide.com/support.html',
+                ),
+                icon: const Icon(Icons.support_agent_outlined),
+                label: Text(content.text('profile.support')),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
                 onPressed: () => Navigator.pop(context, true),
                 icon: const Icon(Icons.delete_forever_outlined),
                 label: Text(content.text('profile.deleteAccount')),
@@ -392,6 +423,22 @@ class ProfileScreen extends ConsumerWidget {
     );
     if (confirmed == true) {
       await ref.read(authControllerProvider.notifier).deleteAccount();
+    }
+  }
+
+  Future<void> _openLegalUrl(
+    BuildContext context,
+    AppContent content,
+    String url,
+  ) async {
+    final opened = await launchUrl(
+      Uri.parse(url),
+      mode: LaunchMode.externalApplication,
+    );
+    if (!opened && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(content.text('profile.linkOpenError'))),
+      );
     }
   }
 
