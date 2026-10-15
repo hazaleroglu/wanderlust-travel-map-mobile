@@ -9,6 +9,7 @@ keystore passwords, API secrets, or store recovery codes.
 - Marketing version: `1.0.0`
 - Build number / Android version code: `1`
 - iOS bundle identifier: `com.wanderlust.wanderlustMobile`
+- iOS device family: iPhone only for version 1.0
 - Android application ID: `com.wanderlust.wanderlust_mobile`
 - Android minimum SDK: 24
 - Android target SDK: 36
@@ -88,6 +89,8 @@ retention settings at submission time.
 - All packaged native libraries have at least 16 KB ELF load-segment alignment.
 - iOS release device build and unsigned archive succeed with Xcode 27 and the
   iOS 27 SDK; the archive settings validator reports no asset warnings.
+- The iOS target supports iPhone only; version 1.0 does not advertise iPad
+  compatibility and does not require iPad store screenshots.
 - iOS `Info.plist` and privacy manifest pass `plutil -lint`.
 
 ## Current external blocker
