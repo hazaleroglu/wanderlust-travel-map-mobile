@@ -91,7 +91,12 @@ retention settings at submission time.
   iOS 27 SDK; the archive settings validator reports no asset warnings.
 - The iOS target supports iPhone only; version 1.0 does not advertise iPad
   compatibility and does not require iPad store screenshots.
+- The release build declares that it does not use non-exempt encryption; the
+  app uses standard HTTPS/TLS supplied by the operating system.
 - iOS `Info.plist` and privacy manifest pass `plutil -lint`.
+- Seven real iPhone 18 Pro Max screenshots are prepared at `1320 x 2868`.
+- Seven real Pixel 9 Pro screenshots, a `512 x 512` Play icon, and a
+  `1024 x 500` Play feature graphic are prepared under `store_assets/`.
 
 ## Current external blocker
 
