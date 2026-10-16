@@ -31,8 +31,9 @@ in-app Profile > Privacy & Security sheet.
 
 ## Review account and notes
 
-Create a dedicated production account containing sample favorites, one visited
-place, and one trip-plan day. Provide its credentials only in App Store Connect
+A dedicated production review account has been prepared with sample favorites,
+at least one visited place, one trip-plan day, and packing-list content. Keep it
+active throughout review and provide its credentials only in App Store Connect
 and Play Console review notes.
 
 Suggested review notes:
@@ -57,7 +58,8 @@ advertising or cross-app tracking.
 | Photos or videos | Yes | Optional profile photo |
 | Other user content | Yes | Favorites, visits, trip plans, packing list |
 | Precise location | Yes | Nearby discovery and route preview |
-| Crash data | No | App reliability and diagnostics |
+| Coarse location | Yes | Nearby discovery and route preview |
+| Crash data | No | Analytics, app reliability, and diagnostics |
 
 The privacy manifest in `ios/Runner/PrivacyInfo.xcprivacy` mirrors this list.
 Recheck every dependency privacy manifest in the final archive before upload.
@@ -102,23 +104,39 @@ retention settings at submission time.
 - The seven Play phone screenshots are opaque 24-bit PNG files with no alpha
   channel, as required by the Play Store listing.
 
-## Current external blocker
+## Current external blockers (verified 16 October 2026)
 
-App Store IPA export cannot complete until Apple Developer account team
-`YH3Z52RWWR` has an iOS Distribution certificate and permission to create an
-App Store provisioning profile for `com.wanderlust.wanderlustMobile`. The local
-archive itself builds successfully. Resolve the certificate/team permission in
-Apple Developer, then export the existing validated archive or rebuild it.
+### Google Play developer account
+
+- Identity documents have been uploaded and are under review by Google.
+- Access to a physical Android device has been verified through the Google Play
+  Console mobile app.
+- Contact phone verification is still pending. Play Console currently requires
+  the preceding account-verification tasks to be completed first.
+- Publishing remains blocked until the developer-account setup is complete.
+
+### Apple Developer Program
+
+- The Apple Developer Program membership purchase has been completed and the
+  enrollment status is still `Pending` while Apple processes the payment.
+- Apple states that processing may take up to 48 hours.
+- Until the membership becomes active, the Distribution certificate, App Store
+  provisioning profile, App Store Connect build upload, and TestFlight steps
+  cannot be completed. The local iOS archive itself builds successfully.
 
 ## Final account-owner actions
 
-- Verify the Google Play developer identity and accept current developer
-  agreements in both store portals.
+- Wait for the Google Play identity review, verify the contact phone number,
+  and accept current developer agreements.
+- Wait until the paid Apple Developer Program membership becomes active.
 - Restrict the production Google Maps API key by Android application ID and
   the Play App Signing certificate SHA-1 for Play-distributed builds. Keep the
   upload-certificate SHA-1 only if directly installed release builds also need
   map access; restrict enabled APIs and set quotas.
 - Enable Play App Signing and upload the signed AAB to Internal testing first.
+- Because this is a new personal Play developer account, complete app setup,
+  run a closed test with at least 12 testers opted in continuously for 14 days,
+  and then apply for production access. Follow `PLAY_CLOSED_TEST_PLAN.md`.
 - Create a signed Xcode Archive, run Validate App, and upload to TestFlight.
 - Complete age/content ratings, export compliance, App Privacy, and Data safety.
 - Add localized name, subtitle/short description, full description, keywords,
