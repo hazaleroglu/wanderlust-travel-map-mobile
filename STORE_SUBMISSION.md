@@ -115,7 +115,9 @@ Apple Developer, then export the existing validated archive or rebuild it.
 - Verify the Google Play developer identity and accept current developer
   agreements in both store portals.
 - Restrict the production Google Maps API key by Android application ID and
-  upload-certificate SHA-1/SHA-256; restrict enabled APIs and set quotas.
+  the Play App Signing certificate SHA-1 for Play-distributed builds. Keep the
+  upload-certificate SHA-1 only if directly installed release builds also need
+  map access; restrict enabled APIs and set quotas.
 - Enable Play App Signing and upload the signed AAB to Internal testing first.
 - Create a signed Xcode Archive, run Validate App, and upload to TestFlight.
 - Complete age/content ratings, export compliance, App Privacy, and Data safety.
