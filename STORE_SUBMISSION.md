@@ -103,6 +103,9 @@ retention settings at submission time.
   `1024 x 500` Play feature graphic are prepared under `store_assets/`.
 - The seven Play phone screenshots are opaque 24-bit PNG files with no alpha
   channel, as required by the Play Store listing.
+- Turkish and English store names, subtitles/short descriptions, full
+  descriptions, keywords, categories, copyright, and version 1.0 release notes
+  are prepared in `STORE_LISTING_COPY.md`.
 
 ## Current external blockers (verified 16 October 2026)
 
@@ -139,8 +142,8 @@ retention settings at submission time.
   and then apply for production access. Follow `PLAY_CLOSED_TEST_PLAN.md`.
 - Create a signed Xcode Archive, run Validate App, and upload to TestFlight.
 - Complete age/content ratings, export compliance, App Privacy, and Data safety.
-- Add localized name, subtitle/short description, full description, keywords,
-  category, copyright, support URL, privacy URL, and review notes.
+- Copy the prepared localized metadata from `STORE_LISTING_COPY.md`, then add
+  the support/privacy URLs and private review notes in each store console.
 - Upload screenshots for every device class enabled in the store listing.
 - Test onboarding, sign-up/login, password reset email, denied/permanently
   denied location, map loading, profile-photo selection, offline/error states,
