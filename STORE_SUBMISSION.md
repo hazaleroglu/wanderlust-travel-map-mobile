@@ -78,7 +78,7 @@ Recheck every dependency privacy manifest in the final archive before upload.
 Confirm the Play Console form against the exact production providers and log
 retention settings at submission time.
 
-## Verified technical release checks (15 October 2026)
+## Verified technical release checks (16 October 2026)
 
 - `flutter analyze`: clean.
 - `flutter test`: all tests pass.
@@ -86,6 +86,8 @@ retention settings at submission time.
 - AAB metadata: version `1.0.0` (1), target API 36, minimum API 24.
 - AAB is signed with the configured upload key. Keep the upload key private and
   enroll the app in Play App Signing.
+- The signed release AAB was rebuilt after the account-isolation fix and its
+  JAR signature was verified successfully.
 - All packaged native libraries have at least 16 KB ELF load-segment alignment.
 - iOS release device build and unsigned archive succeed with Xcode 27 and the
   iOS 27 SDK; the archive settings validator reports no asset warnings.
@@ -97,6 +99,8 @@ retention settings at submission time.
 - Seven real iPhone 18 Pro Max screenshots are prepared at `1320 x 2868`.
 - Seven real Pixel 9 Pro screenshots, a `512 x 512` Play icon, and a
   `1024 x 500` Play feature graphic are prepared under `store_assets/`.
+- The seven Play phone screenshots are opaque 24-bit PNG files with no alpha
+  channel, as required by the Play Store listing.
 
 ## Current external blocker
 
