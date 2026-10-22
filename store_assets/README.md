@@ -44,3 +44,14 @@ watermarks; preserve the supplied Wanderlust symbol and palette.
 5. Trip plan
 6. Smart packing list
 7. Travel passport
+
+## Social media assets
+
+Instagram feed posts and the seven-slide feature carousel are stored under
+`social/instagram/`. The final exports use the `1080 x 1350` portrait format.
+Reusable backgrounds and real app captures are kept in `sources/`, while the
+iPhone frame source is kept in `mockups/`.
+
+The generation scripts are available in `tooling/` and use the existing store
+screenshots and Wanderlust branding assets. They require Node.js and the
+`sharp` package.
