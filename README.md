@@ -55,5 +55,5 @@ MAPS_API_KEY=yeni_kisitlanmis_google_maps_anahtariniz
 ```
 
 Anahtarı yalnızca `Maps SDK for Android`, uygulama kimliği
-`com.wanderlust.wanderlust_mobile` ve imzalama SHA-1 değeriyle kısıtlayın. Apple
+`com.wanderlusttravelguide.app` ve imzalama SHA-1 değeriyle kısıtlayın. Apple
 Maps ayrıca API anahtarı istemez.

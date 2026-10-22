@@ -1,4 +1,4 @@
-package com.wanderlust.wanderlust_mobile
+package com.wanderlusttravelguide.app
 
 import android.view.InputDevice
 import android.view.MotionEvent

@@ -10,7 +10,7 @@ keystore passwords, API secrets, or store recovery codes.
 - Build number / Android version code: `1`
 - iOS bundle identifier: `com.wanderlust.wanderlustMobile`
 - iOS device family: iPhone only for version 1.0
-- Android application ID: `com.wanderlust.wanderlust_mobile`
+- Android application ID: `com.wanderlusttravelguide.app`
 - Android minimum SDK: 24
 - Android target SDK: 36
 
@@ -80,7 +80,7 @@ Recheck every dependency privacy manifest in the final archive before upload.
 Confirm the Play Console form against the exact production providers and log
 retention settings at submission time.
 
-## Verified technical release checks (16 October 2026)
+## Verified technical release checks (22 October 2026)
 
 - `flutter analyze`: clean.
 - `flutter test`: all tests pass.

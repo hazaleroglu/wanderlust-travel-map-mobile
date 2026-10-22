@@ -31,7 +31,7 @@ val keyPasswordValue = System.getenv("ANDROID_KEY_PASSWORD")
     ?: signingProperties.getProperty("ANDROID_KEY_PASSWORD")
 
 android {
-    namespace = "com.wanderlust.wanderlust_mobile"
+    namespace = "com.wanderlusttravelguide.app"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -59,7 +59,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.wanderlust.wanderlust_mobile"
+        applicationId = "com.wanderlusttravelguide.app"
         minSdk = flutter.minSdkVersion
         // Google Play requires Android 16 / API 36 for new submissions.
         targetSdk = 36
