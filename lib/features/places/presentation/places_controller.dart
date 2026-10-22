@@ -16,7 +16,7 @@ final placeRepositoryProvider = Provider<PlaceRepository>(
     return ApiPlaceRepository(
       ref.watch(databaseProvider),
       ref.watch(apiClientProvider),
-      ref.watch(appSettingsProvider).value?.localeCode ?? 'tr-TR',
+      ref.watch(activeLocaleCodeProvider),
       userId,
     );
   },

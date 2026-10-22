@@ -50,6 +50,13 @@ class AppSecureStorage {
     }
   }
 
+  Future<void> deleteAll() async {
+    await _storage.deleteAll();
+    if (Platform.isIOS) {
+      await _storage.deleteAll(iOptions: _legacyIosOptions);
+    }
+  }
+
   Future<void> _replaceLegacyValue({
     required String key,
     required String value,

@@ -16,4 +16,17 @@ void main() {
     expect(result, isNot(contains(jwt)));
     expect(result, contains('[REDACTED]'));
   });
+
+  test('rate limiter drops repeated errors and caps the session', () {
+    var now = DateTime.utc(2026, 10, 22, 12);
+    final limiter = TelemetryRateLimiter(sessionLimit: 3, now: () => now);
+
+    expect(limiter.allow('StateError:loop'), isTrue);
+    expect(limiter.allow('StateError:loop'), isFalse);
+    expect(limiter.allow('FormatException:bad'), isTrue);
+
+    now = now.add(const Duration(minutes: 6));
+    expect(limiter.allow('StateError:loop'), isTrue);
+    expect(limiter.allow('TypeError:other'), isFalse);
+  });
 }

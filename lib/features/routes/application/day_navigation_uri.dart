@@ -6,6 +6,7 @@ Uri buildDayNavigationUri({
   required RouteStart? start,
   required List<Place> stops,
   TargetPlatform? platform,
+  bool appleDirectionsUrl = true,
 }) {
   if (stops.isEmpty) {
     throw ArgumentError.value(stops, 'stops', 'En az bir durak gerekli.');
@@ -14,7 +15,18 @@ Uri buildDayNavigationUri({
   final destination = stops.last;
   final waypoints = stops.take(stops.length - 1).map(_coordinate).join('|');
 
-  if ((platform ?? defaultTargetPlatform) == TargetPlatform.iOS) {
+  final isIOS = (platform ?? defaultTargetPlatform) == TargetPlatform.iOS;
+  if (isIOS && !appleDirectionsUrl) {
+    // Legacy Apple Maps links have no waypoint support, so they navigate
+    // straight to the day's final stop.
+    return Uri.https('maps.apple.com', '/', {
+      if (start != null) 'saddr': _startCoordinate(start),
+      'daddr': _coordinate(destination),
+      'dirflg': 'd',
+    });
+  }
+
+  if (isIOS) {
     return Uri.https('maps.apple.com', '/directions', {
       if (start != null) 'source': _startDescriptor(start),
       'destination': _placeDescriptor(destination),

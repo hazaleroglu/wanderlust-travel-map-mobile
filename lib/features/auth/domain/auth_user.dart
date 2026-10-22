@@ -20,4 +20,12 @@ class AuthUser {
         avatar: json['avatar'] as String? ?? '🧭',
         avatarUrl: json['avatarUrl'] as String?,
       );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'email': email,
+        'displayName': displayName,
+        'avatar': avatar,
+        'avatarUrl': avatarUrl,
+      };
 }

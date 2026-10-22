@@ -107,7 +107,7 @@ class TripPlanController extends AsyncNotifier<List<TripPlanDay>> {
   Future<void> updateDate(String dayId, DateTime plannedDate) async {
     final current = [...?state.value];
     final response = await ref.read(apiClientProvider).patch(
-      '/me/trip-plan/days/$dayId',
+      '/me/trip-plan/days/${_segment(dayId)}',
       data: <String, dynamic>{'plannedDate': _dateParameter(plannedDate)},
     );
     final updated = TripPlanDay.fromJson(response.data as Map<String, dynamic>);
@@ -128,7 +128,9 @@ class TripPlanController extends AsyncNotifier<List<TripPlanDay>> {
       ref.read(selectedTripDayProvider.notifier).select(next.first.id);
     }
     try {
-      await ref.read(apiClientProvider).delete('/me/trip-plan/days/$dayId');
+      await ref
+          .read(apiClientProvider)
+          .delete('/me/trip-plan/days/${_segment(dayId)}');
     } catch (error, stackTrace) {
       state = AsyncData(current);
       Error.throwWithStackTrace(error, stackTrace);
@@ -154,9 +156,7 @@ class TripPlanController extends AsyncNotifier<List<TripPlanDay>> {
         .toList(growable: false);
     state = AsyncData(next);
     try {
-      await ref
-          .read(apiClientProvider)
-          .put('/me/trip-plan/days/$targetId/places/$placeId');
+      await ref.read(apiClientProvider).put(_placePath(targetId, placeId));
     } catch (error, stackTrace) {
       state = AsyncData(previous);
       Error.throwWithStackTrace(error, stackTrace);
@@ -179,9 +179,7 @@ class TripPlanController extends AsyncNotifier<List<TripPlanDay>> {
           .toList(growable: false),
     );
     try {
-      await ref
-          .read(apiClientProvider)
-          .delete('/me/trip-plan/days/$dayId/places/$placeId');
+      await ref.read(apiClientProvider).delete(_placePath(dayId, placeId));
     } catch (error, stackTrace) {
       state = AsyncData(current);
       Error.throwWithStackTrace(error, stackTrace);
@@ -199,7 +197,7 @@ class TripPlanController extends AsyncNotifier<List<TripPlanDay>> {
     state = AsyncData(current);
     try {
       await ref.read(apiClientProvider).put(
-        '/me/trip-plan/days/$dayId/reorder',
+        '/me/trip-plan/days/${_segment(dayId)}/reorder',
         data: {'placeIds': ids},
       );
     } catch (error, stackTrace) {
@@ -225,6 +223,11 @@ class TripPlanController extends AsyncNotifier<List<TripPlanDay>> {
     });
     return List.unmodifiable(days);
   }
+
+  static String _segment(String value) => Uri.encodeComponent(value);
+
+  static String _placePath(String dayId, String placeId) =>
+      '/me/trip-plan/days/${_segment(dayId)}/places/${_segment(placeId)}';
 
   static String _dateParameter(DateTime value) =>
       '${value.year.toString().padLeft(4, '0')}-'

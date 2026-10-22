@@ -7,6 +7,7 @@ import 'package:google_maps_flutter/google_maps_flutter.dart' as google;
 import 'package:url_launcher/url_launcher.dart';
 import 'package:wanderlust_mobile/app/theme/app_theme.dart';
 import 'package:wanderlust_mobile/app/widgets/app_widgets.dart';
+import 'package:wanderlust_mobile/core/platform/apple_maps_support.dart';
 import 'package:wanderlust_mobile/features/content/domain/app_content.dart';
 import 'package:wanderlust_mobile/features/content/presentation/content_controller.dart';
 import 'package:wanderlust_mobile/features/map/presentation/native_apple_map.dart';
@@ -168,6 +169,7 @@ class _DayRoutePreviewScreenState extends ConsumerState<DayRoutePreviewScreen> {
     final uri = buildDayNavigationUri(
       start: widget.start,
       stops: widget.stops,
+      appleDirectionsUrl: appleMapsSupportsDirectionsUrl(),
     );
     final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!opened && context.mounted) {
