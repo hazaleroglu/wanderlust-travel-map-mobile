@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wanderlust_mobile/core/platform/apple_maps_support.dart';
 import 'package:wanderlust_mobile/features/places/domain/place.dart';
 import 'package:wanderlust_mobile/features/routes/application/day_navigation_uri.dart';
 import 'package:wanderlust_mobile/features/routes/domain/smart_route.dart';
@@ -60,6 +61,39 @@ void main() {
       '38.43,27.13 (son, İzmir, TR)',
     );
     expect(uri.queryParameters['mode'], 'driving');
+  });
+
+  test('eski iOS sürümlerinde klasik Apple Maps bağlantısını kullanır', () {
+    const start = RouteStart(
+      name: 'Başlangıç',
+      latitude: 38.40,
+      longitude: 27.10,
+    );
+    final stops = [
+      _place('ilk', 38.41, 27.11),
+      _place('son', 38.43, 27.13),
+    ];
+
+    final uri = buildDayNavigationUri(
+      start: start,
+      stops: stops,
+      platform: TargetPlatform.iOS,
+      appleDirectionsUrl: false,
+    );
+
+    expect(uri.host, 'maps.apple.com');
+    expect(uri.path, '/');
+    expect(uri.queryParameters['saddr'], '38.4,27.1');
+    expect(uri.queryParameters['daddr'], '38.43,27.13');
+    expect(uri.queryParameters['dirflg'], 'd');
+  });
+
+  test('Apple Maps çok duraklı bağlantı desteğini iOS 18.4 ile başlatır', () {
+    expect(iosSupportsDirectionsUrl('Version 16.7 (Build 20H19)'), isFalse);
+    expect(iosSupportsDirectionsUrl('Version 18.3.2 (Build 22D82)'), isFalse);
+    expect(iosSupportsDirectionsUrl('Version 18.4 (Build 22E240)'), isTrue);
+    expect(iosSupportsDirectionsUrl('Version 26.0 (Build 23A341)'), isTrue);
+    expect(iosSupportsDirectionsUrl('unknown'), isFalse);
   });
 }
 

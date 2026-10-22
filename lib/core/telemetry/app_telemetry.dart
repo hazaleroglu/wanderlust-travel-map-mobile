@@ -12,17 +12,19 @@ class HttpAppTelemetry implements AppTelemetry {
   HttpAppTelemetry() : _dio = Dio(BaseOptions(baseUrl: apiBaseUrl()));
 
   final Dio _dio;
+  final _limiter = TelemetryRateLimiter();
 
   @override
   Future<void> capture(Object error, StackTrace stackTrace) async {
     final message = sanitizeTelemetryText(error.toString());
     final stack = sanitizeTelemetryText(stackTrace.toString());
     if (kDebugMode) debugPrint('Uncaught error: $message\n$stack');
+    if (!_limiter.allow('${error.runtimeType}:$message')) return;
     try {
       await _dio.post<void>(
         '/telemetry/client-errors',
         data: {
-          'platform': Platform.isIOS ? 'ios' : 'android',
+          'platform': _platformName(),
           'appVersion': const String.fromEnvironment(
             'APP_VERSION',
             defaultValue: 'development',
@@ -41,6 +43,39 @@ class HttpAppTelemetry implements AppTelemetry {
     } on DioException {
       // Telemetry must never cause a second application failure.
     }
+  }
+}
+
+String _platformName() {
+  if (Platform.isIOS) return 'ios';
+  if (Platform.isAndroid) return 'android';
+  return 'other';
+}
+
+/// Keeps a repeating failure (for example an error thrown on every frame) from
+/// flooding the backend: identical errors are sent at most once per window and
+/// the whole session is capped.
+class TelemetryRateLimiter {
+  TelemetryRateLimiter({
+    this.window = const Duration(minutes: 5),
+    this.sessionLimit = 50,
+    DateTime Function()? now,
+  }) : _now = now ?? DateTime.now;
+
+  final Duration window;
+  final int sessionLimit;
+  final DateTime Function() _now;
+  final _lastSent = <String, DateTime>{};
+  var _sent = 0;
+
+  bool allow(String signature) {
+    if (_sent >= sessionLimit) return false;
+    final now = _now();
+    final previous = _lastSent[signature];
+    if (previous != null && now.difference(previous) < window) return false;
+    _lastSent[signature] = now;
+    _sent++;
+    return true;
   }
 }
 

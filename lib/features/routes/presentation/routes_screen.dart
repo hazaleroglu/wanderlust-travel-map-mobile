@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:wanderlust_mobile/app/theme/app_theme.dart';
 import 'package:wanderlust_mobile/app/widgets/app_widgets.dart';
 import 'package:wanderlust_mobile/core/network/api_error_localizer.dart';
+import 'package:wanderlust_mobile/core/platform/apple_maps_support.dart';
 import 'package:wanderlust_mobile/core/search/turkish_search.dart';
 import 'package:wanderlust_mobile/features/content/domain/app_content.dart';
 import 'package:wanderlust_mobile/features/content/presentation/content_controller.dart';
@@ -62,6 +63,9 @@ class _RoutesScreenState extends ConsumerState<RoutesScreen> {
   }
 
   void _selectCurrentPosition(Position position, AppContent content) {
+    // A GPS fix that arrives late must not replace a start the user picked.
+    final current = ref.read(routeStartProvider);
+    if (current != null && !current.isCurrentLocation) return;
     ref.read(routeStartProvider.notifier).select(
           RouteStart(
             name: content.text('routes.currentLocationName'),
@@ -1368,6 +1372,7 @@ class SmartRouteDetailScreen extends ConsumerWidget {
     final uri = buildDayNavigationUri(
       start: route.start,
       stops: route.places,
+      appleDirectionsUrl: appleMapsSupportsDirectionsUrl(),
     );
     final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!opened && context.mounted) {

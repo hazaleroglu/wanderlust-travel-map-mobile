@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:wanderlust_mobile/core/database/app_database.dart';
 import 'package:wanderlust_mobile/core/network/api_client.dart';
@@ -53,7 +54,25 @@ class ApiPlaceRepository implements PlaceRepository {
     try {
       await _downloadPlaces();
       if (_userId.isNotEmpty) await _downloadUserFlags();
-    } catch (_) {}
+    } on ApiException catch (error) {
+      // Offline or temporarily unavailable: the local cache stays usable.
+      if (error.code != 'NETWORK_UNAVAILABLE') {
+        _report(error, StackTrace.current);
+      }
+    } catch (error, stackTrace) {
+      _report(error, stackTrace);
+    }
+  }
+
+  void _report(Object error, StackTrace stackTrace) {
+    FlutterError.reportError(
+      FlutterErrorDetails(
+        exception: error,
+        stack: stackTrace,
+        library: 'places',
+        context: ErrorDescription('while synchronizing places'),
+      ),
+    );
   }
 
   Future<void> _downloadPlaces() async {
@@ -79,6 +98,7 @@ class ApiPlaceRepository implements PlaceRepository {
       return;
     }
 
+    final remoteIds = <String>{};
     String? cursor;
     do {
       final parameters = <String, String>{'limit': '250', 'locale': _locale};
@@ -89,8 +109,12 @@ class ApiPlaceRepository implements PlaceRepository {
       if (items.isEmpty) break;
 
       await _upsertPlaces(items);
+      remoteIds.addAll(items.map((item) => item['id'] as String));
       cursor = items.length == 250 ? items.last['id'] as String : null;
     } while (cursor != null);
+
+    // The full catalog was downloaded, so anything else was removed remotely.
+    if (remoteIds.isNotEmpty) await _deletePlacesExcept(remoteIds);
 
     if (remoteVersion != null) {
       await _database.setMetadataValue(
@@ -133,6 +157,17 @@ class ApiPlaceRepository implements PlaceRepository {
               .toList(growable: false),
         );
       });
+    });
+  }
+
+  Future<void> _deletePlacesExcept(Set<String> keepIds) async {
+    await _database.transaction(() async {
+      await (_database.delete(_database.userPlaces)
+            ..where((row) => row.placeId.isNotIn(keepIds)))
+          .go();
+      await (_database.delete(_database.places)
+            ..where((row) => row.id.isNotIn(keepIds)))
+          .go();
     });
   }
 
@@ -229,10 +264,11 @@ class ApiPlaceRepository implements PlaceRepository {
     if (_userId.isEmpty) {
       throw StateError('An authenticated user is required to change places.');
     }
+    final path = '/me/$resource/${Uri.encodeComponent(placeId)}';
     if (value) {
-      await _api.put('/me/$resource/$placeId');
+      await _api.put(path);
     } else {
-      await _api.delete('/me/$resource/$placeId');
+      await _api.delete(path);
     }
   }
 

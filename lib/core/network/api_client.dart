@@ -39,7 +39,12 @@ class ApiClient {
 
   final Dio _dio;
   final AppSecureStorage _storage;
+  final _sessionExpired = StreamController<void>.broadcast();
   Future<void>? _refreshInProgress;
+
+  /// Emits when the server rejected the stored refresh token and the local
+  /// session was cleared, so the UI can return to the sign-in screen.
+  Stream<void> get sessionExpired => _sessionExpired.stream;
 
   Future<bool> get hasSession async =>
       (await _storage.read(key: _refreshKey)) != null;
@@ -128,19 +133,35 @@ class ApiClient {
       if (authenticated && retry && error.response?.statusCode == 401) {
         try {
           await _refreshOnce();
-          return await _request(
-            method,
-            path,
-            data: data,
-            authenticated: true,
-            retry: false,
-          );
-        } catch (_) {
-          await clearSession();
+        } on DioException catch (refreshError) {
+          // Only an explicit server rejection ends the session. Network and
+          // server failures keep the tokens so offline users stay signed in.
+          if (_isAuthRejection(refreshError)) await _expireSession();
+          throw _exceptionFor(error);
+        } on ApiException {
+          await _expireSession();
+          throw _exceptionFor(error);
         }
+        return _request(
+          method,
+          path,
+          data: data,
+          authenticated: true,
+          retry: false,
+        );
       }
       throw _exceptionFor(error);
     }
+  }
+
+  bool _isAuthRejection(DioException error) {
+    final status = error.response?.statusCode;
+    return status == 400 || status == 401 || status == 403;
+  }
+
+  Future<void> _expireSession() async {
+    await clearSession();
+    _sessionExpired.add(null);
   }
 
   Future<void> _refreshOnce() async {

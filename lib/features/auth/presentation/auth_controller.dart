@@ -1,9 +1,12 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wanderlust_mobile/core/network/api_client.dart';
 import 'package:wanderlust_mobile/core/network/network_providers.dart';
+import 'package:wanderlust_mobile/core/storage/fresh_install_guard.dart';
 import 'package:wanderlust_mobile/features/auth/domain/auth_user.dart';
 
 final authControllerProvider = AsyncNotifierProvider<AuthController, AuthUser?>(
@@ -19,17 +22,75 @@ final activeUserIdProvider = Provider<String?>((ref) {
 });
 
 class AuthController extends AsyncNotifier<AuthUser?> {
+  static const _cachedUserKey = 'wanderlust_cached_user';
+
   ApiClient get _api => ref.read(apiClientProvider);
 
   @override
   Future<AuthUser?> build() async {
+    final subscription = _api.sessionExpired.listen((_) {
+      unawaited(_deleteCachedUser());
+      state = const AsyncData(null);
+    });
+    ref.onDispose(subscription.cancel);
+
+    await ref.watch(freshInstallGuardProvider.future);
     if (!await _api.hasSession) return null;
     try {
       final response = await _api.get('/users/me');
-      return AuthUser.fromJson(Map<String, dynamic>.from(response.data as Map));
-    } on ApiException {
-      await _api.clearSession();
+      return await _remember(
+        AuthUser.fromJson(Map<String, dynamic>.from(response.data as Map)),
+      );
+    } on ApiException catch (error) {
+      if (_isSessionRejected(error)) {
+        await _api.clearSession();
+        await _deleteCachedUser();
+        return null;
+      }
+      // Offline launch or a temporary server failure: keep the session and
+      // continue with the last known profile when one is available.
+      final cached = await _readCachedUser();
+      if (cached != null) return cached;
+      rethrow;
+    }
+  }
+
+  bool _isSessionRejected(ApiException error) =>
+      error.statusCode == 401 ||
+      error.statusCode == 403 ||
+      error.statusCode == 404;
+
+  Future<AuthUser> _remember(AuthUser user) async {
+    try {
+      await ref.read(secureStorageProvider).write(
+            key: _cachedUserKey,
+            value: jsonEncode(user.toJson()),
+          );
+    } on Object {
+      // The profile cache only improves offline launches.
+    }
+    return user;
+  }
+
+  Future<AuthUser?> _readCachedUser() async {
+    try {
+      final raw = await ref.read(secureStorageProvider).read(
+            key: _cachedUserKey,
+          );
+      if (raw == null) return null;
+      return AuthUser.fromJson(
+        Map<String, dynamic>.from(jsonDecode(raw) as Map),
+      );
+    } on Object {
       return null;
+    }
+  }
+
+  Future<void> _deleteCachedUser() async {
+    try {
+      await ref.read(secureStorageProvider).delete(key: _cachedUserKey);
+    } on Object {
+      // A stale cache is ignored once no session exists.
     }
   }
 
@@ -105,7 +166,7 @@ class AuthController extends AsyncNotifier<AuthUser?> {
           // invalidate the new authenticated session.
         }
       }
-      return user;
+      return _remember(user);
     });
   }
 
@@ -125,7 +186,9 @@ class AuthController extends AsyncNotifier<AuthUser?> {
         }),
       );
       state = AsyncData(
-        AuthUser.fromJson(Map<String, dynamic>.from(response.data as Map)),
+        await _remember(
+          AuthUser.fromJson(Map<String, dynamic>.from(response.data as Map)),
+        ),
       );
     } catch (error, stackTrace) {
       // Profile mutations must never turn an authenticated session into an
@@ -151,7 +214,9 @@ class AuthController extends AsyncNotifier<AuthUser?> {
         data: {'displayName': normalizedName},
       );
       state = AsyncData(
-        AuthUser.fromJson(Map<String, dynamic>.from(response.data as Map)),
+        await _remember(
+          AuthUser.fromJson(Map<String, dynamic>.from(response.data as Map)),
+        ),
       );
     } catch (error, stackTrace) {
       state = AsyncData(currentUser);
@@ -164,19 +229,26 @@ class AuthController extends AsyncNotifier<AuthUser?> {
       final response = await _api.post(path, data: body, authenticated: false);
       final json = Map<String, dynamic>.from(response.data as Map);
       await _api.saveSession(json);
-      return AuthUser.fromJson(Map<String, dynamic>.from(json['user'] as Map));
+      return _remember(
+        AuthUser.fromJson(Map<String, dynamic>.from(json['user'] as Map)),
+      );
     });
   }
 
   Future<void> logout() async {
     state = const AsyncLoading();
-    await _api.revokeSession();
-    state = const AsyncData(null);
+    try {
+      await _api.revokeSession();
+    } finally {
+      await _deleteCachedUser();
+      state = const AsyncData(null);
+    }
   }
 
   Future<void> deleteAccount() async {
     await _api.delete('/users/me');
     await _api.clearSession();
+    await _deleteCachedUser();
     state = const AsyncData(null);
   }
 }

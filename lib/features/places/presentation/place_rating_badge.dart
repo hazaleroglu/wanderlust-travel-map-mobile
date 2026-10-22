@@ -8,7 +8,7 @@ import 'package:wanderlust_mobile/features/settings/presentation/app_settings_co
 
 final placeRatingProvider = FutureProvider.autoDispose
     .family<PlaceRating, String>((ref, placeId) async {
-  final locale = ref.watch(appSettingsProvider).value?.localeCode ?? 'tr-TR';
+  final locale = ref.watch(activeLocaleCodeProvider);
   final uri = Uri(
     path: '/places/${Uri.encodeComponent(placeId)}/rating',
     queryParameters: {'locale': locale},

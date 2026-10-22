@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wanderlust_mobile/core/network/network_providers.dart';
+import 'package:wanderlust_mobile/core/storage/fresh_install_guard.dart';
 
 final onboardingControllerProvider =
     AsyncNotifierProvider<OnboardingController, bool>(
@@ -11,8 +12,11 @@ class OnboardingController extends AsyncNotifier<bool> {
   static const _storageKey = 'wanderlust_onboarding_completed_v1';
 
   @override
-  Future<bool> build() async =>
-      await ref.read(secureStorageProvider).read(key: _storageKey) == 'true';
+  Future<bool> build() async {
+    await ref.watch(freshInstallGuardProvider.future);
+    return await ref.read(secureStorageProvider).read(key: _storageKey) ==
+        'true';
+  }
 
   Future<void> complete() async {
     if (state.value == true) return;

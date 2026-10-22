@@ -27,6 +27,20 @@ class AppSettings {
       );
 }
 
+/// The active content locale. Watching only the code keeps locale-dependent
+/// providers from rebuilding when unrelated settings such as the theme change.
+/// Until settings load it uses the same system-based default as [build], so a
+/// first launch does not synchronize data for a locale it will not keep.
+final activeLocaleCodeProvider = Provider<String>((ref) {
+  return ref.watch(appSettingsProvider.select((s) => s.value?.localeCode)) ??
+      _systemLocaleCode();
+});
+
+String _systemLocaleCode() =>
+    WidgetsBinding.instance.platformDispatcher.locale.languageCode == 'en'
+        ? 'en-US'
+        : 'tr-TR';
+
 final appSettingsProvider =
     AsyncNotifierProvider<AppSettingsController, AppSettings>(
   AppSettingsController.new,
@@ -43,8 +57,6 @@ class AppSettingsController extends AsyncNotifier<AppSettings> {
     final theme = await database.metadataValue(_themeKey);
     final notifications = await database.metadataValue(_notificationsKey);
     final savedLocale = await database.metadataValue(_localeKey);
-    final systemLanguage =
-        WidgetsBinding.instance.platformDispatcher.locale.languageCode;
     return AppSettings(
       themeMode: switch (theme) {
         'light' => ThemeMode.light,
@@ -52,7 +64,7 @@ class AppSettingsController extends AsyncNotifier<AppSettings> {
         _ => ThemeMode.dark,
       },
       notificationsEnabled: notifications != 'false',
-      localeCode: savedLocale ?? (systemLanguage == 'en' ? 'en-US' : 'tr-TR'),
+      localeCode: savedLocale ?? _systemLocaleCode(),
     );
   }
 

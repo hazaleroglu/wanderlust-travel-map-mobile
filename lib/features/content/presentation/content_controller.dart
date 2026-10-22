@@ -26,7 +26,7 @@ class AppContentController extends AsyncNotifier<AppContent> {
   @override
   Future<AppContent> build() async {
     final repository = ref.watch(contentRepositoryProvider);
-    final locale = ref.watch(appSettingsProvider).value?.localeCode ?? 'tr-TR';
+    final locale = ref.watch(activeLocaleCodeProvider);
     final bundled = await _bundled(locale);
     final cached = await repository.cached(locale: locale);
     if (cached != null) {
@@ -39,8 +39,7 @@ class AppContentController extends AsyncNotifier<AppContent> {
   Future<void> refresh() async {
     state = await AsyncValue.guard(
       () {
-        final locale =
-            ref.read(appSettingsProvider).value?.localeCode ?? 'tr-TR';
+        final locale = ref.read(activeLocaleCodeProvider);
         return ref.read(contentRepositoryProvider).load(locale: locale).then(
               (remote) async => _merge(await _bundled(locale), remote),
             );

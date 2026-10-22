@@ -237,8 +237,9 @@ class _MapScreenState extends ConsumerState<MapScreen> {
         ),
       ),
       data: (items) {
-        _prepareMarkerIcons(items);
         if (defaultTargetPlatform == TargetPlatform.android) {
+          // Bitmap markers are only used by Google Maps; iOS draws natively.
+          _prepareMarkerIcons(items);
           return _buildGoogleMap(items);
         }
         if (defaultTargetPlatform == TargetPlatform.iOS) {
@@ -380,7 +381,9 @@ class _MapScreenState extends ConsumerState<MapScreen> {
       _selectedPlace = place;
       _markerRevision++;
     });
-    _prepareMarkerIcons([place]);
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      _prepareMarkerIcons([place]);
+    }
   }
 
   void _clearSelection() {

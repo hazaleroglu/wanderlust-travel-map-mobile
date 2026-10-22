@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:wanderlust_mobile/core/database/database_provider.dart';
 import 'package:wanderlust_mobile/core/network/network_providers.dart';
 import 'package:wanderlust_mobile/features/auth/presentation/auth_controller.dart';
 import 'package:wanderlust_mobile/features/places/domain/place.dart';
@@ -69,7 +70,6 @@ class PackingChecklistController extends AsyncNotifier<List<PackingItem>> {
   Future<List<PackingItem>> build() async {
     final userId = ref.watch(activeUserIdProvider);
     if (userId == null) return const <PackingItem>[];
-    final categories = ref.watch(packingTripCategoriesProvider);
     final response =
         await ref.read(apiClientProvider).get('/users/me/packing-checklist');
     final body = Map<String, dynamic>.from(response.data as Map);
@@ -79,9 +79,19 @@ class PackingChecklistController extends AsyncNotifier<List<PackingItem>> {
               PackingItem.fromJson(Map<String, dynamic>.from(item as Map)),
         )
         .toList(growable: false);
-    if (saved.isNotEmpty) return saved;
-    final generated = _defaults(categories);
+    final database = ref.read(databaseProvider);
+    final initializedKey = 'packing.initialized.$userId';
+    if (saved.isNotEmpty) {
+      await database.setMetadataValue(initializedKey, 'true');
+      return saved;
+    }
+    // The API returns an empty list both for a new account and for a list the
+    // user emptied on purpose; only generate suggestions for the former.
+    if (await database.metadataValue(initializedKey) != null) return saved;
+    // Read, not watch: trip changes must not refetch or regenerate the list.
+    final generated = _defaults(ref.read(packingTripCategoriesProvider));
     await _persist(generated);
+    await database.setMetadataValue(initializedKey, 'true');
     return generated;
   }
 
