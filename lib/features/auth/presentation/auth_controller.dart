@@ -24,6 +24,25 @@ final activeUserIdProvider = Provider<String?>((ref) {
   );
 });
 
+class RegistrationChallenge {
+  const RegistrationChallenge({
+    required this.email,
+    required this.expiresIn,
+    this.devCode,
+  });
+
+  final String email;
+  final int expiresIn;
+  final String? devCode;
+
+  factory RegistrationChallenge.fromJson(Map<String, dynamic> json) =>
+      RegistrationChallenge(
+        email: json['email'] as String,
+        expiresIn: json['expiresIn'] as int? ?? 900,
+        devCode: json['devCode'] as String?,
+      );
+}
+
 class AuthController extends AsyncNotifier<AuthUser?> {
   static const _cachedUserKey = 'wanderlust_cached_user';
 
@@ -127,22 +146,47 @@ class AuthController extends AsyncNotifier<AuthUser?> {
     );
   }
 
-  Future<void> register({
+  Future<RegistrationChallenge> requestRegistration({
     required String email,
     required String password,
     required String displayName,
+  }) async {
+    final response = await _api.post(
+      '/auth/register',
+      data: {
+        'email': email.trim(),
+        'password': password,
+        'displayName': displayName.trim(),
+        'avatar': '🧭',
+      },
+      authenticated: false,
+    );
+    return RegistrationChallenge.fromJson(
+      Map<String, dynamic>.from(response.data as Map),
+    );
+  }
+
+  Future<RegistrationChallenge> resendRegistrationCode(String email) async {
+    final response = await _api.post(
+      '/auth/resend-registration-code',
+      data: {'email': email.trim()},
+      authenticated: false,
+    );
+    return RegistrationChallenge.fromJson(
+      Map<String, dynamic>.from(response.data as Map),
+    );
+  }
+
+  Future<void> verifyRegistration({
+    required String email,
+    required String code,
     Uint8List? avatarBytes,
     String? avatarFilename,
   }) async {
-    state = await AsyncValue.guard(() async {
+    try {
       final response = await _api.post(
-        '/auth/register',
-        data: {
-          'email': email.trim(),
-          'password': password,
-          'displayName': displayName.trim(),
-          'avatar': '🧭',
-        },
+        '/auth/verify-registration',
+        data: {'email': email.trim(), 'code': code.trim()},
         authenticated: false,
       );
       final json = Map<String, dynamic>.from(response.data as Map);
@@ -165,12 +209,14 @@ class AuthController extends AsyncNotifier<AuthUser?> {
             Map<String, dynamic>.from(avatarResponse.data as Map),
           );
         } on ApiException {
-          // The account is already created. An optional avatar failure must not
-          // invalidate the new authenticated session.
+          // The verified account and session remain valid if an optional
+          // profile photo cannot be uploaded.
         }
       }
-      return _remember(user);
-    });
+      state = AsyncData(await _remember(user));
+    } catch (error, stackTrace) {
+      Error.throwWithStackTrace(error, stackTrace);
+    }
   }
 
   Future<void> uploadAvatar(Uint8List bytes, {required String filename}) async {

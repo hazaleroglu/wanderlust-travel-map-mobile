@@ -4,9 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:wanderlust_mobile/app/theme/app_theme.dart';
 import 'package:wanderlust_mobile/app/widgets/app_widgets.dart';
+import 'package:wanderlust_mobile/core/network/api_client.dart';
 import 'package:wanderlust_mobile/core/network/api_error_localizer.dart';
 import 'package:wanderlust_mobile/features/auth/presentation/auth_controller.dart';
+import 'package:wanderlust_mobile/features/auth/presentation/email_verification_sheet.dart';
 import 'package:wanderlust_mobile/features/auth/presentation/forgot_password_sheet.dart';
+import 'package:wanderlust_mobile/features/content/domain/app_content.dart';
 import 'package:wanderlust_mobile/features/content/presentation/content_controller.dart';
 
 class AuthScreen extends ConsumerStatefulWidget {
@@ -511,19 +514,45 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     final controller = ref.read(authControllerProvider.notifier);
     try {
       if (_register) {
-        await controller.register(
+        final challenge = await controller.requestRegistration(
           email: _email.text,
           password: _password.text,
           displayName: _name.text,
+        );
+        if (!mounted) return;
+        await showEmailVerificationSheet(
+          context,
+          challenge: challenge,
           avatarBytes: _avatarBytes,
           avatarFilename: _avatarFilename,
         );
       } else {
         await controller.login(email: _email.text, password: _password.text);
       }
+    } catch (error) {
+      if (!mounted) return;
+      final content = ref.read(appContentProvider).valueOrFallback;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(_registrationError(error, content))),
+      );
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
+  }
+
+  String _registrationError(Object error, AppContent content) {
+    if (error is ApiException) {
+      if (error.statusCode == 409) {
+        return content.text('auth.register.emailExists');
+      }
+      if (error.statusCode == 429) {
+        return content.text('auth.register.rateLimit');
+      }
+      if (error.statusCode == 503) {
+        return content.text('auth.verifyRegistration.deliveryError');
+      }
+    }
+    return localizedError(error, content);
   }
 
   Future<void> _pickAvatar() async {
