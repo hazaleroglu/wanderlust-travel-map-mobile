@@ -6,7 +6,10 @@ class ApiRoadRouteRepository {
 
   final ApiClient _api;
 
-  Future<RoadRoute> fetch(List<RoadRoutePoint> points) async {
+  Future<RoadRoute> fetch(
+    List<RoadRoutePoint> points, {
+    RouteTravelMode mode = RouteTravelMode.driving,
+  }) async {
     if (points.length < 2) {
       return const RoadRoute(
         segments: [],
@@ -16,7 +19,10 @@ class ApiRoadRouteRepository {
     }
     final response = await _api.post(
       '/routes/road-preview',
-      data: {'points': points.map((point) => point.toJson()).toList()},
+      data: {
+        'points': points.map((point) => point.toJson()).toList(),
+        'profile': mode.name,
+      },
     );
     final json = Map<String, dynamic>.from(response.data as Map);
     final rawSegments = json['segments'] as List? ?? const [];

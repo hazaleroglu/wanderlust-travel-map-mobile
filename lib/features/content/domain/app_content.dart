@@ -62,6 +62,11 @@ class AppContent {
 
   static const fallback = AppContent(
     entries: {
+      'routes.mode.driving': 'Araç',
+      'routes.mode.walking': 'Yürüyüş',
+      'routes.mode.summary': '{distance} · yaklaşık {duration}',
+      'routes.mode.minutes': '{minutes} dk',
+      'routes.mode.hours': '{hours} sa {minutes} dk',
       'forceUpdate.title': 'Güncelleme gerekiyor',
       'forceUpdate.message':
           "Wanderlust'un bu sürümü artık desteklenmiyor. Devam etmek için uygulamanın en son sürümünü yükle.",

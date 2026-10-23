@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:wanderlust_mobile/core/platform/apple_maps_support.dart';
 import 'package:wanderlust_mobile/features/places/domain/place.dart';
 import 'package:wanderlust_mobile/features/routes/application/day_navigation_uri.dart';
+import 'package:wanderlust_mobile/features/routes/domain/road_route.dart';
 import 'package:wanderlust_mobile/features/routes/domain/smart_route.dart';
 
 void main() {
@@ -86,6 +87,32 @@ void main() {
     expect(uri.queryParameters['saddr'], '38.4,27.1');
     expect(uri.queryParameters['daddr'], '38.43,27.13');
     expect(uri.queryParameters['dirflg'], 'd');
+  });
+
+  test('yürüyüş modunu tüm harita bağlantılarına taşır', () {
+    final stops = [
+      _place('ilk', 41.0054, 28.9768),
+      _place('son', 41.0084, 28.9779),
+    ];
+
+    Uri build(TargetPlatform platform, {bool modern = true}) =>
+        buildDayNavigationUri(
+          start: null,
+          stops: stops,
+          platform: platform,
+          appleDirectionsUrl: modern,
+          mode: RouteTravelMode.walking,
+        );
+
+    expect(
+      build(TargetPlatform.android).queryParameters['travelmode'],
+      'walking',
+    );
+    expect(build(TargetPlatform.iOS).queryParameters['mode'], 'walking');
+    expect(
+      build(TargetPlatform.iOS, modern: false).queryParameters['dirflg'],
+      'w',
+    );
   });
 
   test('Apple Maps çok duraklı bağlantı desteğini iOS 18.4 ile başlatır', () {

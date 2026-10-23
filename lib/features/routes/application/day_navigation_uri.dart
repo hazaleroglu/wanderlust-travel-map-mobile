@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:wanderlust_mobile/features/places/domain/place.dart';
+import 'package:wanderlust_mobile/features/routes/domain/road_route.dart';
 import 'package:wanderlust_mobile/features/routes/domain/smart_route.dart';
 
 Uri buildDayNavigationUri({
@@ -7,7 +8,9 @@ Uri buildDayNavigationUri({
   required List<Place> stops,
   TargetPlatform? platform,
   bool appleDirectionsUrl = true,
+  RouteTravelMode mode = RouteTravelMode.driving,
 }) {
+  final walking = mode == RouteTravelMode.walking;
   if (stops.isEmpty) {
     throw ArgumentError.value(stops, 'stops', 'En az bir durak gerekli.');
   }
@@ -22,7 +25,7 @@ Uri buildDayNavigationUri({
     return Uri.https('maps.apple.com', '/', {
       if (start != null) 'saddr': _startCoordinate(start),
       'daddr': _coordinate(destination),
-      'dirflg': 'd',
+      'dirflg': walking ? 'w' : 'd',
     });
   }
 
@@ -34,7 +37,7 @@ Uri buildDayNavigationUri({
         'waypoint': stops.take(stops.length - 1).map(_placeDescriptor).toList(
               growable: false,
             ),
-      'mode': 'driving',
+      'mode': walking ? 'walking' : 'driving',
     });
   }
 
@@ -43,7 +46,7 @@ Uri buildDayNavigationUri({
     if (start != null) 'origin': _startCoordinate(start),
     'destination': _coordinate(destination),
     if (waypoints.isNotEmpty) 'waypoints': waypoints,
-    'travelmode': 'driving',
+    'travelmode': walking ? 'walking' : 'driving',
   });
 }
 

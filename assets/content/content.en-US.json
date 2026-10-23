@@ -331,5 +331,10 @@
   "forceUpdate.title": "Update required",
   "forceUpdate.message": "This version of Wanderlust is no longer supported. Install the latest version to continue.",
   "forceUpdate.action": "Update the app",
-  "forceUpdate.storeHint": "You can install the new version from the App Store."
+  "forceUpdate.storeHint": "You can install the new version from the App Store.",
+  "routes.mode.driving": "Driving",
+  "routes.mode.walking": "Walking",
+  "routes.mode.summary": "{distance} · about {duration}",
+  "routes.mode.minutes": "{minutes} min",
+  "routes.mode.hours": "{hours} h {minutes} min"
 }

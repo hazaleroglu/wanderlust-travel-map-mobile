@@ -18,6 +18,7 @@ import 'package:wanderlust_mobile/features/places/presentation/places_controller
 import 'package:wanderlust_mobile/features/routes/application/day_navigation_uri.dart';
 import 'package:wanderlust_mobile/features/routes/domain/smart_route.dart';
 import 'package:wanderlust_mobile/features/routes/presentation/day_route_preview_screen.dart';
+import 'package:wanderlust_mobile/features/routes/presentation/road_route_provider.dart';
 import 'package:wanderlust_mobile/features/routes/presentation/route_start_map_picker.dart';
 import 'package:wanderlust_mobile/features/routes/presentation/routes_controller.dart';
 import 'package:wanderlust_mobile/features/routes/presentation/trip_plan_controller.dart';
@@ -1255,7 +1256,7 @@ class SmartRouteDetailScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 10),
           FilledButton.icon(
-            onPressed: () => _openDirections(context, content),
+            onPressed: () => _openDirections(context, ref, content),
             icon: const Icon(Icons.navigation_rounded),
             label: Text(content.text('routes.openMap')),
           ),
@@ -1367,12 +1368,17 @@ class SmartRouteDetailScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _openDirections(BuildContext context, AppContent content) async {
+  Future<void> _openDirections(
+    BuildContext context,
+    WidgetRef ref,
+    AppContent content,
+  ) async {
     if (route.places.isEmpty) return;
     final uri = buildDayNavigationUri(
       start: route.start,
       stops: route.places,
       appleDirectionsUrl: appleMapsSupportsDirectionsUrl(),
+      mode: ref.read(routeTravelModeProvider),
     );
     final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!opened && context.mounted) {

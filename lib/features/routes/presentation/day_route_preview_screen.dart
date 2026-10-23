@@ -144,6 +144,12 @@ class _DayRoutePreviewScreenState extends ConsumerState<DayRoutePreviewScreen> {
                       ),
                     ),
                     const SizedBox(height: 14),
+                    _TravelModeSelector(
+                      start: widget.showStartOnMap ? widget.start : null,
+                      stops: widget.stops,
+                      content: content,
+                    ),
+                    const SizedBox(height: 12),
                     SizedBox(
                       width: double.infinity,
                       child: FilledButton.icon(
@@ -170,6 +176,7 @@ class _DayRoutePreviewScreenState extends ConsumerState<DayRoutePreviewScreen> {
       start: widget.start,
       stops: widget.stops,
       appleDirectionsUrl: appleMapsSupportsDirectionsUrl(),
+      mode: ref.read(routeTravelModeProvider),
     );
     final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!opened && context.mounted) {
@@ -178,6 +185,86 @@ class _DayRoutePreviewScreenState extends ConsumerState<DayRoutePreviewScreen> {
       );
     }
   }
+}
+
+/// Driving/walking toggle with the selected mode's road distance and time.
+class _TravelModeSelector extends ConsumerWidget {
+  const _TravelModeSelector({
+    required this.start,
+    required this.stops,
+    required this.content,
+  });
+
+  final RouteStart? start;
+  final List<Place> stops;
+  final AppContent content;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mode = ref.watch(routeTravelModeProvider);
+    final route = ref
+        .watch(
+          roadRouteProvider(roadRouteRequestFor(start, stops, mode)),
+        )
+        .value;
+    final hasSummary = route != null && route.distanceMeters > 0;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: double.infinity,
+          child: SegmentedButton<RouteTravelMode>(
+            segments: [
+              ButtonSegment(
+                value: RouteTravelMode.driving,
+                icon: const Icon(Icons.directions_car_rounded),
+                label: Text(content.text('routes.mode.driving')),
+              ),
+              ButtonSegment(
+                value: RouteTravelMode.walking,
+                icon: const Icon(Icons.directions_walk_rounded),
+                label: Text(content.text('routes.mode.walking')),
+              ),
+            ],
+            selected: {mode},
+            showSelectedIcon: false,
+            onSelectionChanged: (selection) => ref
+                .read(routeTravelModeProvider.notifier)
+                .select(selection.first),
+          ),
+        ),
+        if (hasSummary) ...[
+          const SizedBox(height: 8),
+          Text(
+            content.format('routes.mode.summary', {
+              'distance': formatRouteDistance(route.distanceMeters),
+              'duration': formatRouteDuration(route.durationSeconds, content),
+            }),
+            style: AppTypography.supporting.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+@visibleForTesting
+String formatRouteDistance(int meters) => meters < 1000
+    ? '$meters m'
+    : '${(meters / 1000).toStringAsFixed(meters < 10000 ? 1 : 0)} km';
+
+@visibleForTesting
+String formatRouteDuration(int seconds, AppContent content) {
+  final minutes = (seconds / 60).ceil();
+  if (minutes < 60) {
+    return content.format('routes.mode.minutes', {'minutes': minutes});
+  }
+  return content.format('routes.mode.hours', {
+    'hours': minutes ~/ 60,
+    'minutes': minutes % 60,
+  });
 }
 
 class RouteMapPreview extends ConsumerStatefulWidget {
@@ -199,61 +286,69 @@ class RouteMapPreview extends ConsumerStatefulWidget {
 }
 
 class _RouteMapPreviewState extends ConsumerState<RouteMapPreview> {
-  late final Future<RoadRoute> _route;
   Place? _selectedPlace;
 
   @override
-  void initState() {
-    super.initState();
-    final points = [
-      if (widget.start case final value?)
-        RoadRoutePoint(latitude: value.latitude, longitude: value.longitude),
-      for (final stop in widget.stops)
-        RoadRoutePoint(
-          latitude: stop.latitude,
-          longitude: stop.longitude,
+  Widget build(BuildContext context) {
+    final route = ref.watch(
+      roadRouteProvider(
+        roadRouteRequestFor(
+          widget.start,
+          widget.stops,
+          ref.watch(routeTravelModeProvider),
         ),
-    ];
-    _route = ref.read(roadRouteRepositoryProvider).fetch(points);
-  }
-
-  @override
-  Widget build(BuildContext context) => FutureBuilder<RoadRoute>(
-        future: _route,
-        builder: (context, snapshot) => Stack(
-          children: [
-            Positioned.fill(
-              child: _RoutePreviewMap(
-                start: widget.start,
-                stops: widget.stops,
-                roadRoute: snapshot.data,
-                useFallbackLines: snapshot.hasError,
-                compact: widget.compact,
-                onPlaceTap: (place) => setState(() => _selectedPlace = place),
-                onMapTap: () => setState(() => _selectedPlace = null),
-              ),
+      ),
+    );
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: _RoutePreviewMap(
+            start: widget.start,
+            stops: widget.stops,
+            roadRoute: route.value,
+            useFallbackLines: route.hasError,
+            compact: widget.compact,
+            onPlaceTap: (place) => setState(() => _selectedPlace = place),
+            onMapTap: () => setState(() => _selectedPlace = null),
+          ),
+        ),
+        if (_selectedPlace case final place?)
+          Positioned(
+            left: 18,
+            right: 18,
+            bottom: widget.infoBottomInset,
+            child: _RoutePlaceCard(
+              place: place,
+              onTap: () => showPlaceDetailsSheet(context, place),
             ),
-            if (_selectedPlace case final place?)
-              Positioned(
-                left: 18,
-                right: 18,
-                bottom: widget.infoBottomInset,
-                child: _RoutePlaceCard(
-                  place: place,
-                  onTap: () => showPlaceDetailsSheet(context, place),
-                ),
-              ),
-            if (snapshot.connectionState == ConnectionState.waiting)
-              const Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
-                child: LinearProgressIndicator(),
-              ),
-          ],
-        ),
-      );
+          ),
+        if (route.isLoading)
+          const Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: LinearProgressIndicator(),
+          ),
+      ],
+    );
+  }
 }
+
+/// The road route request for a start point and ordered stops.
+RoadRouteRequest roadRouteRequestFor(
+  RouteStart? start,
+  List<Place> stops,
+  RouteTravelMode mode,
+) =>
+    RoadRouteRequest(
+      mode: mode,
+      points: [
+        if (start case final value?)
+          RoadRoutePoint(latitude: value.latitude, longitude: value.longitude),
+        for (final stop in stops)
+          RoadRoutePoint(latitude: stop.latitude, longitude: stop.longitude),
+      ],
+    );
 
 class _RoutePreviewMap extends StatelessWidget {
   const _RoutePreviewMap({

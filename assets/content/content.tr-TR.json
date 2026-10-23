@@ -331,5 +331,10 @@
   "forceUpdate.title": "Güncelleme gerekiyor",
   "forceUpdate.message": "Wanderlust'un bu sürümü artık desteklenmiyor. Devam etmek için uygulamanın en son sürümünü yükle.",
   "forceUpdate.action": "Uygulamayı güncelle",
-  "forceUpdate.storeHint": "Yeni sürümü App Store'dan yükleyebilirsin."
+  "forceUpdate.storeHint": "Yeni sürümü App Store'dan yükleyebilirsin.",
+  "routes.mode.driving": "Araç",
+  "routes.mode.walking": "Yürüyüş",
+  "routes.mode.summary": "{distance} · yaklaşık {duration}",
+  "routes.mode.minutes": "{minutes} dk",
+  "routes.mode.hours": "{hours} sa {minutes} dk"
 }
