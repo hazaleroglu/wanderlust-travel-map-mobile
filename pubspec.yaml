@@ -29,6 +29,7 @@ dependencies:
   # Android/Web implementations so Flutter never registers Google Maps on iOS.
   google_maps_flutter:
     path: third_party/google_maps_flutter
+  package_info_plus: ^10.2.2
 
 dev_dependencies:
   flutter_test:

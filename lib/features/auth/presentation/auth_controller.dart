@@ -11,6 +11,9 @@ import 'package:wanderlust_mobile/features/auth/domain/auth_user.dart';
 
 final authControllerProvider = AsyncNotifierProvider<AuthController, AuthUser?>(
   AuthController.new,
+  // A failed session restore (server down, no cached profile) must show the
+  // sign-in screen right away instead of retrying behind the splash screen.
+  retry: (_, __) => null,
 );
 
 /// Stable account identity used to scope all user-owned providers and caches.

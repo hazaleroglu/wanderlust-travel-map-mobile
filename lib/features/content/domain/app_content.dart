@@ -62,6 +62,11 @@ class AppContent {
 
   static const fallback = AppContent(
     entries: {
+      'forceUpdate.title': 'Güncelleme gerekiyor',
+      'forceUpdate.message':
+          "Wanderlust'un bu sürümü artık desteklenmiyor. Devam etmek için uygulamanın en son sürümünü yükle.",
+      'forceUpdate.action': 'Uygulamayı güncelle',
+      'forceUpdate.storeHint': "Yeni sürümü App Store'dan yükleyebilirsin.",
       'onboarding.page1.title': 'Dünyayı keşfet,\nanılarını biriktir',
       'onboarding.page1.subtitle': 'Yeni yerler, yeni hikâyeler, daha sen.',
       'onboarding.page2.title': 'Keşfetmeye değer\nyerleri bul',
@@ -223,9 +228,6 @@ class AppContent {
       'achievement.storyFooter':
           'Daha fazlasını keşfet · wanderlusttravelguide.com',
       'profile.accountInfo': 'Hesap Bilgileri',
-      'profile.notifications': 'Bildirimler',
-      'profile.notificationsDescription':
-          'Rota ve gezi planı hatırlatıcılarını yönet.',
       'profile.enabled': 'Açık',
       'profile.disabled': 'Kapalı',
       'profile.privacy': 'Gizlilik ve Güvenlik',

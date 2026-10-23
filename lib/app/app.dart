@@ -8,6 +8,9 @@ import 'package:wanderlust_mobile/features/auth/presentation/auth_controller.dar
 import 'package:wanderlust_mobile/features/auth/presentation/auth_screen.dart';
 import 'package:wanderlust_mobile/features/onboarding/presentation/onboarding_controller.dart';
 import 'package:wanderlust_mobile/features/onboarding/presentation/onboarding_screen.dart';
+import 'package:wanderlust_mobile/features/runtime_config/presentation/app_update_controller.dart';
+import 'package:wanderlust_mobile/features/runtime_config/presentation/force_update_screen.dart';
+import 'package:wanderlust_mobile/features/runtime_config/presentation/runtime_config_controller.dart';
 import 'package:wanderlust_mobile/features/settings/presentation/app_settings_controller.dart';
 
 class WanderlustApp extends ConsumerStatefulWidget {
@@ -19,6 +22,23 @@ class WanderlustApp extends ConsumerStatefulWidget {
 
 class _WanderlustAppState extends ConsumerState<WanderlustApp> {
   var _openRegister = false;
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    // A minimum version raised while the app sat in the background must
+    // apply as soon as the user returns to it.
+    _lifecycle = AppLifecycleListener(
+      onResume: () => ref.read(runtimeConfigProvider.notifier).refresh(),
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -26,6 +46,7 @@ class _WanderlustAppState extends ConsumerState<WanderlustApp> {
     final onboarding = ref.watch(onboardingControllerProvider);
     final settings =
         ref.watch(appSettingsProvider).value ?? const AppSettings();
+    final requiredUpdate = ref.watch(requiredUpdateProvider);
     return MaterialApp(
       title: 'Wanderlust: Travel Guide',
       debugShowCheckedModeBanner: false,
@@ -39,23 +60,26 @@ class _WanderlustAppState extends ConsumerState<WanderlustApp> {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      home: auth.when(
-        loading: () => const _SplashScreen(),
-        error: (_, __) => AuthScreen(initialRegister: _openRegister),
-        data: (user) {
-          if (user != null) return const HomeShell();
-          return onboarding.when(
-            loading: () => const _SplashScreen(),
-            error: (_, __) => AuthScreen(initialRegister: _openRegister),
-            data: (completed) => completed
-                ? AuthScreen(initialRegister: _openRegister)
-                : OnboardingScreen(
-                    onCreateAccount: () => _finishOnboarding(register: true),
-                    onLogin: () => _finishOnboarding(register: false),
-                  ),
-          );
-        },
-      ),
+      home: requiredUpdate != null
+          ? ForceUpdateScreen(storeUrl: requiredUpdate.storeUrl)
+          : auth.when(
+              loading: () => const _SplashScreen(),
+              error: (_, __) => AuthScreen(initialRegister: _openRegister),
+              data: (user) {
+                if (user != null) return const HomeShell();
+                return onboarding.when(
+                  loading: () => const _SplashScreen(),
+                  error: (_, __) => AuthScreen(initialRegister: _openRegister),
+                  data: (completed) => completed
+                      ? AuthScreen(initialRegister: _openRegister)
+                      : OnboardingScreen(
+                          onCreateAccount: () =>
+                              _finishOnboarding(register: true),
+                          onLogin: () => _finishOnboarding(register: false),
+                        ),
+                );
+              },
+            ),
     );
   }
 

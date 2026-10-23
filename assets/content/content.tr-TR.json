@@ -152,8 +152,6 @@
   "profile.saveChanges": "Değişiklikleri kaydet",
   "profile.nameUpdated": "Hesap adın güncellendi.",
   "profile.nameUpdateError": "Hesap adı güncellenemedi. Tekrar dene.",
-  "profile.notifications": "Bildirimler",
-  "profile.notificationsDescription": "Rota ve gezi planı hatırlatıcılarını yönet.",
   "profile.enabled": "Açık",
   "profile.disabled": "Kapalı",
   "profile.privacy": "Gizlilik ve Güvenlik",
@@ -329,5 +327,9 @@
   "category.diving": "Dalış & Su Altı",
   "category.boat": "Tekne & Mavi Tur",
   "category.trekking": "Trekking & Yürüyüş",
-  "category.adventure": "Diğer Macera"
+  "category.adventure": "Diğer Macera",
+  "forceUpdate.title": "Güncelleme gerekiyor",
+  "forceUpdate.message": "Wanderlust'un bu sürümü artık desteklenmiyor. Devam etmek için uygulamanın en son sürümünü yükle.",
+  "forceUpdate.action": "Uygulamayı güncelle",
+  "forceUpdate.storeHint": "Yeni sürümü App Store'dan yükleyebilirsin."
 }

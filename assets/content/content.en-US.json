@@ -152,8 +152,6 @@
   "profile.saveChanges": "Save changes",
   "profile.nameUpdated": "Your account name has been updated.",
   "profile.nameUpdateError": "Couldn't update your account name. Try again.",
-  "profile.notifications": "Notifications",
-  "profile.notificationsDescription": "Manage route and trip-plan reminders.",
   "profile.enabled": "On",
   "profile.disabled": "Off",
   "profile.privacy": "Privacy & Security",
@@ -329,5 +327,9 @@
   "category.diving": "Diving & Underwater",
   "category.boat": "Boat & Blue Cruise",
   "category.trekking": "Trekking & Hiking",
-  "category.adventure": "Other Adventures"
+  "category.adventure": "Other Adventures",
+  "forceUpdate.title": "Update required",
+  "forceUpdate.message": "This version of Wanderlust is no longer supported. Install the latest version to continue.",
+  "forceUpdate.action": "Update the app",
+  "forceUpdate.storeHint": "You can install the new version from the App Store."
 }

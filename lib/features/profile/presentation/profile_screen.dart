@@ -226,15 +226,6 @@ class ProfileScreen extends ConsumerWidget {
               ),
             ),
             _ProfileTile(
-              icon: Icons.notifications_none,
-              title: content.text('profile.notifications'),
-              value: settings.notificationsEnabled
-                  ? content.text('profile.enabled')
-                  : content.text('profile.disabled'),
-              onTap: () =>
-                  _notificationSettings(context, ref, settings, content),
-            ),
-            _ProfileTile(
               icon: Icons.shield_outlined,
               title: content.text('profile.privacy'),
               onTap: () => _privacy(context, ref, content),
@@ -274,31 +265,6 @@ class ProfileScreen extends ConsumerWidget {
       ),
     );
   }
-
-  Future<void> _notificationSettings(
-    BuildContext context,
-    WidgetRef ref,
-    AppSettings settings,
-    AppContent content,
-  ) =>
-      showModalBottomSheet<void>(
-        context: context,
-        backgroundColor: Theme.of(context).colorScheme.surface,
-        showDragHandle: true,
-        builder: (_) => SafeArea(
-          child: SwitchListTile.adaptive(
-            value: settings.notificationsEnabled,
-            onChanged: (value) {
-              ref
-                  .read(appSettingsProvider.notifier)
-                  .setNotificationsEnabled(value);
-              Navigator.pop(context);
-            },
-            title: Text(content.text('profile.notifications')),
-            subtitle: Text(content.text('profile.notificationsDescription')),
-          ),
-        ),
-      );
 
   Future<void> _themeSettings(
     BuildContext context,
