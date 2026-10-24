@@ -94,15 +94,16 @@ class SharedTripPlanDay {
     return DateTime(parts[0]!, parts[1]!, parts[2]!);
   }
 
-  /// Automatic names ("1. Gün", "Day 1") follow the reader's language.
-  String displayName(AppContent content) {
-    final match =
-        RegExp(r'^(\d+)\.\s*(Gün|Day)$|^Day\s+(\d+)$', caseSensitive: false)
-            .firstMatch(name.trim());
-    final number = match?.group(1) ?? match?.group(3);
-    return number == null
-        ? name
-        : content.format('routes.myPlan.dayName', {'day': number});
+  /// Automatic names ("4. Gün") count the owner's days, including empty
+  /// ones that are not shared, so they are renumbered by [position] in the
+  /// reader's language.
+  String displayName(AppContent content, int position) {
+    final automatic =
+        RegExp(r'^\d+\.\s*(Gün|Day)$|^Day\s+\d+$', caseSensitive: false)
+            .hasMatch(name.trim());
+    return automatic
+        ? content.format('routes.myPlan.dayName', {'day': position + 1})
+        : name;
   }
 }
 
@@ -396,9 +397,10 @@ class SharedTripPlanScreen extends ConsumerWidget {
                   title: content.text('routes.shared.emptyTitle'),
                   message: content.text('routes.shared.emptyMessage'),
                 ),
-              for (final day in plan.days) ...[
+              for (final (index, day) in plan.days.indexed) ...[
                 _SharedDayCard(
                   day: day,
+                  position: index,
                   content: content,
                   localPlaces: localPlaces,
                 ),
@@ -415,11 +417,13 @@ class SharedTripPlanScreen extends ConsumerWidget {
 class _SharedDayCard extends StatelessWidget {
   const _SharedDayCard({
     required this.day,
+    required this.position,
     required this.content,
     required this.localPlaces,
   });
 
   final SharedTripPlanDay day;
+  final int position;
   final AppContent content;
   final Map<String, Place> localPlaces;
 
@@ -434,7 +438,10 @@ class _SharedDayCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(day.displayName(content), style: AppTypography.cardTitle),
+            Text(
+              day.displayName(content, position),
+              style: AppTypography.cardTitle,
+            ),
             if (date != null) ...[
               const SizedBox(height: 2),
               Text(

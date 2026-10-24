@@ -51,15 +51,15 @@ void main() {
     });
   });
 
-  test('automatic day names follow the reader language', () {
+  test('automatic day names are renumbered in the reader language', () {
     const english = AppContent(
       entries: {'routes.myPlan.dayName': 'Day {day}'},
       locale: 'en-US',
     );
-    const day = SharedTripPlanDay(name: '2. Gün', stops: []);
+    const day = SharedTripPlanDay(name: '4. Gün', stops: []);
     const custom = SharedTripPlanDay(name: 'Kapadokya', stops: []);
-    expect(day.displayName(english), 'Day 2');
-    expect(custom.displayName(english), 'Kapadokya');
+    expect(day.displayName(english, 0), 'Day 1');
+    expect(custom.displayName(english, 0), 'Kapadokya');
   });
 
   testWidgets('shows the owner, days and stops of a shared plan', (
