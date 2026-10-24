@@ -5,11 +5,14 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:wanderlust_mobile/app/theme/app_theme.dart';
 import 'package:wanderlust_mobile/app/widgets/app_notice.dart';
+import 'package:wanderlust_mobile/core/network/api_error_localizer.dart';
+import 'package:wanderlust_mobile/features/content/domain/app_content.dart';
 import 'package:wanderlust_mobile/features/content/presentation/content_controller.dart';
 import 'package:wanderlust_mobile/features/places/domain/place.dart';
 import 'package:wanderlust_mobile/features/places/presentation/place_category_ui.dart';
 import 'package:wanderlust_mobile/features/places/presentation/place_rating_badge.dart';
 import 'package:wanderlust_mobile/features/places/presentation/places_controller.dart';
+import 'package:wanderlust_mobile/features/routes/presentation/plan_day_picker_sheet.dart';
 import 'package:wanderlust_mobile/features/routes/presentation/trip_plan_controller.dart';
 
 Future<void> showPlaceDetailsSheet(BuildContext context, Place place) =>
@@ -237,31 +240,14 @@ class _PlaceDetailsSheet extends ConsumerWidget {
                       const SizedBox(width: 10),
                       Expanded(
                         child: FilledButton.icon(
-                          onPressed: () async {
-                            final controller =
-                                ref.read(tripPlanProvider.notifier);
-                            if (isPlanned) {
-                              await controller.remove(
-                                plannedDay.first.id,
-                                place.id,
-                              );
-                            } else {
-                              await controller.add(place.id);
-                            }
-                            if (!context.mounted) return;
-                            showAppNotice(
-                              context,
-                              content.format(
-                                isPlanned
-                                    ? 'place.removedFromRoute'
-                                    : 'place.routeReady',
-                                {'name': place.name},
-                              ),
-                              tone: isPlanned
-                                  ? AppNoticeTone.info
-                                  : AppNoticeTone.success,
-                            );
-                          },
+                          onPressed: () => isPlanned
+                              ? _removeFromPlan(
+                                  context,
+                                  ref,
+                                  place,
+                                  plannedDay.first.id,
+                                )
+                              : _addToPlan(context, ref, place, tripPlan),
                           icon: Icon(
                             isPlanned
                                 ? Icons.playlist_remove
@@ -285,6 +271,76 @@ class _PlaceDetailsSheet extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _addToPlan(
+    BuildContext context,
+    WidgetRef ref,
+    Place place,
+    List<TripPlanDay> days,
+  ) async {
+    final content = ref.read(appContentProvider).valueOrFallback;
+    final day = await showPlanDayPicker(
+      context,
+      days: days,
+      content: content,
+      subtitle: content.format(
+        'place.choosePlanDaySubtitle',
+        {'name': place.name},
+      ),
+    );
+    if (day == null || !context.mounted) return;
+    try {
+      await ref.read(tripPlanProvider.notifier).add(place.id, dayId: day.id);
+      if (!context.mounted) return;
+      showAppNotice(
+        context,
+        content.format('place.addedToPlan', {
+          'name': place.name,
+          'day': _dayLabel(context, day, content),
+        }),
+        tone: AppNoticeTone.success,
+      );
+    } catch (error) {
+      if (!context.mounted) return;
+      showAppNotice(
+        context,
+        localizedError(error, content),
+        tone: AppNoticeTone.error,
+      );
+    }
+  }
+
+  Future<void> _removeFromPlan(
+    BuildContext context,
+    WidgetRef ref,
+    Place place,
+    String dayId,
+  ) async {
+    final content = ref.read(appContentProvider).valueOrFallback;
+    try {
+      await ref.read(tripPlanProvider.notifier).remove(dayId, place.id);
+      if (!context.mounted) return;
+      showAppNotice(
+        context,
+        content.format('place.removedFromRoute', {'name': place.name}),
+      );
+    } catch (error) {
+      if (!context.mounted) return;
+      showAppNotice(
+        context,
+        localizedError(error, content),
+        tone: AppNoticeTone.error,
+      );
+    }
+  }
+
+  /// Days are known by their date in the plan; undated days by their name.
+  String _dayLabel(BuildContext context, TripPlanDay day, AppContent content) {
+    final date = day.plannedDate;
+    return date == null
+        ? day.displayName(content)
+        : MaterialLocalizations.of(context).formatMediumDate(date);
   }
 }
 

@@ -291,11 +291,12 @@ class AppContent {
       'place.experience': 'Özel deneyim',
       'place.travelerTip': 'Gezgin ipucu',
       'place.markVisited': 'Ziyaret Ettim',
-      'place.addToRoute': 'Rotaya Ekle',
-      'place.removeFromRoute': 'Rotadan Çıkar',
+      'place.addToRoute': 'Plana Ekle',
+      'place.removeFromRoute': 'Plandan Çıkar',
+      'place.addedToPlan': '{name}, {day} planına eklendi.',
+      'place.choosePlanDaySubtitle':
+          '{name} için bir gezi günü seç ya da yeni bir gün ekle.',
       'place.removedFromRoute': '{name} gezi planından çıkarıldı.',
-      'place.routeReady':
-          '{name} rotaya eklenmeye hazır. Rotalar sekmesinden rotanı seçebilirsin.',
       'place.share': '{name}, {city} — Wanderlust ile keşfet!',
       'routes.loadError': 'Rotalar oluşturulamadı',
       'routes.myPlan.title': 'Gezi Planım',
@@ -398,6 +399,9 @@ class AppContent {
           'Duraklar ziyaret sırasına göre haritada gösteriliyor.',
       'routes.preview.openFullscreen': 'Haritayı Tam Ekran Aç',
       'routes.addAllToPlan': 'Tüm Durakları Planıma Ekle',
+      'routes.choosePlanDay': 'Hangi güne ekleyelim?',
+      'routes.choosePlanDaySubtitle':
+          'Rotadaki tüm durakların ekleneceği gezi gününü seç.',
       'routes.addedAllToPlan': '{count} durak gezi planına eklendi.',
       'routes.addedAllToPlan.one': '{count} durak gezi planına eklendi.',
       'routes.addedAllToPlan.other': '{count} durak gezi planına eklendi.',
