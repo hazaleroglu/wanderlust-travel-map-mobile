@@ -240,7 +240,7 @@ class _TravelModeSelector extends ConsumerWidget {
           const SizedBox(height: 8),
           Text(
             content.format('routes.mode.summary', {
-              'distance': formatRouteDistance(route.distanceMeters, content),
+              'distance': content.distance(route.distanceMeters),
               'duration': formatRouteDuration(route.durationSeconds, content),
             }),
             style: AppTypography.supporting.copyWith(
@@ -252,11 +252,6 @@ class _TravelModeSelector extends ConsumerWidget {
     );
   }
 }
-
-@visibleForTesting
-String formatRouteDistance(int meters, AppContent content) => meters < 1000
-    ? '${content.number(meters)} m'
-    : '${content.number(meters / 1000, decimalDigits: meters < 10000 ? 1 : 0)} km';
 
 @visibleForTesting
 String formatRouteDuration(int seconds, AppContent content) {

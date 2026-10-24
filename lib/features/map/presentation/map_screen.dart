@@ -16,6 +16,7 @@ import 'package:wanderlust_mobile/features/content/presentation/content_controll
 import 'package:wanderlust_mobile/features/map/presentation/marker_icon_factory.dart';
 import 'package:wanderlust_mobile/features/map/presentation/native_apple_map.dart';
 import 'package:wanderlust_mobile/features/places/domain/place.dart';
+import 'package:wanderlust_mobile/features/places/presentation/nearby_places_sheet.dart';
 import 'package:wanderlust_mobile/features/places/presentation/place_category_ui.dart';
 import 'package:wanderlust_mobile/features/places/presentation/place_details_sheet.dart';
 import 'package:wanderlust_mobile/features/places/presentation/place_rating_badge.dart';
@@ -47,6 +48,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   var _markerRevision = 0;
   var _cachedGoogleMarkerRevision = -1;
   var _locating = false;
+  var _locatingNearby = false;
   Place? _selectedPlace;
 
   @override
@@ -135,6 +137,12 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                                 selected: !filters.favoritesOnly &&
                                     !filters.visitedOnly,
                                 onTap: () => _showAll(filters),
+                              ),
+                              _QuickChip(
+                                icon: '📍',
+                                label: content.text('map.nearby'),
+                                selected: _locatingNearby,
+                                onTap: _locatingNearby ? null : _showNearby,
                               ),
                               _QuickChip(
                                 icon: '❤️',
@@ -617,8 +625,54 @@ class _MapScreenState extends ConsumerState<MapScreen> {
       );
 
   Future<void> _findMe() async {
-    final content = ref.read(appContentProvider).valueOrFallback;
     setState(() => _locating = true);
+    try {
+      final position = await _locateUser();
+      if (position == null) return;
+      await _moveCamera(position.latitude, position.longitude, 13).timeout(
+        const Duration(seconds: 4),
+      );
+    } finally {
+      if (mounted) setState(() => _locating = false);
+    }
+  }
+
+  /// Lists the places matching the current filters, nearest first.
+  Future<void> _showNearby() async {
+    final content = ref.read(appContentProvider).valueOrFallback;
+    setState(() => _locatingNearby = true);
+    Position? position;
+    try {
+      position = await _locateUser();
+    } finally {
+      if (mounted) setState(() => _locatingNearby = false);
+    }
+    if (position == null || !mounted) return;
+    final nearby = sortPlacesByDistance(
+      ref.read(filteredPlacesProvider).value ?? const <Place>[],
+      latitude: position.latitude,
+      longitude: position.longitude,
+    );
+    unawaited(
+      _moveCamera(position.latitude, position.longitude, 12)
+          .timeout(const Duration(seconds: 4), onTimeout: () {}),
+    );
+    await showNearbyPlacesSheet(
+      context,
+      places: nearby,
+      content: content,
+      onSelect: (place) {
+        setState(() => _selectedPlace = place);
+        unawaited(_moveCamera(place.latitude, place.longitude, 14));
+        showPlaceDetailsSheet(context, place);
+      },
+    );
+  }
+
+  /// Asks for permission when needed and returns the user's position, or null
+  /// after telling the user why it is unavailable.
+  Future<Position?> _locateUser() async {
+    final content = ref.read(appContentProvider).valueOrFallback;
     try {
       if (!await Geolocator.isLocationServiceEnabled()) {
         if (mounted) {
@@ -628,7 +682,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
             action: Geolocator.openLocationSettings,
           );
         }
-        return;
+        return null;
       }
       var permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) {
@@ -642,7 +696,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
             action: Geolocator.openAppSettings,
           );
         }
-        return;
+        return null;
       }
       if (permission == LocationPermission.denied) {
         throw _LocationMessage(content.text('map.permissionDenied'));
@@ -651,16 +705,13 @@ class _MapScreenState extends ConsumerState<MapScreen> {
       if (position == null) {
         throw _LocationMessage(content.text('map.locationUnavailable'));
       }
-      await _moveCamera(position.latitude, position.longitude, 13).timeout(
-        const Duration(seconds: 4),
-      );
+      return position;
     } on _LocationMessage catch (error) {
       if (mounted) _showMessage(error.message);
     } catch (_) {
       if (mounted) _showMessage(content.text('map.locationUnavailable'));
-    } finally {
-      if (mounted) setState(() => _locating = false);
     }
+    return null;
   }
 
   Future<Position?> _currentOrLastKnownPosition() async {
@@ -986,7 +1037,7 @@ class _QuickChip extends StatelessWidget {
   final String icon;
   final String label;
   final bool selected;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) => Padding(

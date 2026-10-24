@@ -45,10 +45,10 @@ void main() {
 
   test('formats distance and duration for the route summary', () {
     const english = AppContent(entries: {}, version: 'test', locale: 'en-US');
-    expect(formatRouteDistance(941, AppContent.fallback), '941 m');
-    expect(formatRouteDistance(10307, AppContent.fallback), '10 km');
-    expect(formatRouteDistance(4324, AppContent.fallback), '4,3 km');
-    expect(formatRouteDistance(4324, english), '4.3 km');
+    expect(AppContent.fallback.distance(941), '941 m');
+    expect(AppContent.fallback.distance(10307), '10 km');
+    expect(AppContent.fallback.distance(4324), '4,3 km');
+    expect(english.distance(4324), '4.3 km');
     expect(formatRouteDuration(678, AppContent.fallback), '12 dk');
     expect(formatRouteDuration(4980, AppContent.fallback), '1 sa 23 dk');
   });

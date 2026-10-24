@@ -53,6 +53,11 @@ class AppContent {
     return selected.replaceAll('{count}', number(count));
   }
 
+  /// A distance in the content locale: "941 m", "4,3 km", "10 km".
+  String distance(int meters) => meters < 1000
+      ? '${number(meters)} m'
+      : '${number(meters / 1000, decimalDigits: meters < 10000 ? 1 : 0)} km';
+
   String number(num value, {int decimalDigits = 0}) {
     final formatter = NumberFormat.decimalPattern(locale)
       ..minimumFractionDigits = decimalDigits
@@ -170,6 +175,11 @@ class AppContent {
       'map.all': 'Tümü',
       'map.favorites': 'Favoriler',
       'map.visited': 'Gezdiklerim',
+      'map.nearby': 'Yakınımdakiler',
+      'map.nearbyTitle': 'Yakınımdakiler',
+      'map.nearbySubtitle':
+          '{count} yer, sana en yakından uzağa doğru sıralandı.',
+      'map.nearbyEmpty': 'Seçili filtrelere uyan yer bulunamadı.',
       'map.findLocation': 'Konumumu bul',
       'map.reset': 'Haritayı sıfırla',
       'map.reload': 'Yerleri tekrar yükle',
