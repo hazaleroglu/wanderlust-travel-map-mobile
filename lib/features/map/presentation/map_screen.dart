@@ -81,117 +81,112 @@ class _MapScreenState extends ConsumerState<MapScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _WelcomeHeader(onAvatarTap: widget.onOpenProfile),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
-                  child: _GlassPanel(
-                    borderRadius: 18,
-                    padding: const EdgeInsets.all(10),
-                    child: Column(
-                      children: [
-                        TextField(
-                          controller: _searchController,
-                          readOnly: true,
-                          onTap: _openSearch,
-                          style: AppTypography.body.copyWith(
-                            color: Theme.of(context).colorScheme.onSurface,
-                          ),
-                          decoration: InputDecoration(
-                            hintText: content.text('map.searchHint'),
-                            prefixIcon: const Icon(Icons.search_rounded),
-                            suffixIcon: _searchController.text.isEmpty
-                                ? null
-                                : IconButton(
-                                    tooltip: content.text('map.clearSearch'),
-                                    onPressed: () {
-                                      _searchController.clear();
-                                      ref
-                                          .read(placeFiltersProvider.notifier)
-                                          .clear();
-                                      setState(() => _selectedPlace = null);
-                                    },
-                                    icon: const Icon(Icons.close_rounded),
-                                  ),
-                            isDense: true,
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 13,
+                  padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: _GlassPanel(
+                          borderRadius: 24,
+                          padding: const EdgeInsets.all(4),
+                          child: TextField(
+                            controller: _searchController,
+                            readOnly: true,
+                            onTap: _openSearch,
+                            style: AppTypography.body.copyWith(
+                              color: Theme.of(context).colorScheme.onSurface,
+                            ),
+                            decoration: InputDecoration(
+                              hintText: content.text('map.searchHint'),
+                              prefixIcon: const Icon(Icons.search_rounded),
+                              suffixIcon: _searchController.text.isEmpty
+                                  ? null
+                                  : IconButton(
+                                      tooltip: content.text('map.clearSearch'),
+                                      onPressed: () {
+                                        _searchController.clear();
+                                        ref
+                                            .read(placeFiltersProvider.notifier)
+                                            .clear();
+                                        setState(() => _selectedPlace = null);
+                                      },
+                                      icon: const Icon(Icons.close_rounded),
+                                    ),
+                              isDense: true,
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              filled: false,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 12,
+                              ),
                             ),
                           ),
                         ),
-                        const SizedBox(height: 9),
-                        SizedBox(
-                          height: 34,
-                          child: ListView(
-                            scrollDirection: Axis.horizontal,
-                            children: [
-                              _QuickChip(
-                                icon: '⚙️',
-                                label: content.text('map.filters'),
-                                selected: filters.categories.isNotEmpty ||
-                                    filters.favoritesOnly ||
-                                    filters.visitedOnly,
-                                onTap: _showFilters,
-                              ),
-                              _QuickChip(
-                                icon: '🌐',
-                                label: content.text('map.all'),
-                                selected: !filters.favoritesOnly &&
-                                    !filters.visitedOnly,
-                                onTap: () => _showAll(filters),
-                              ),
-                              _QuickChip(
-                                icon: '📍',
-                                label: content.text('map.nearby'),
-                                selected: _locatingNearby,
-                                onTap: _locatingNearby ? null : _showNearby,
-                              ),
-                              _QuickChip(
-                                icon: '✨',
-                                label: content.text('recommend.chip'),
-                                selected: false,
-                                onTap: _showRecommendations,
-                              ),
-                              _QuickChip(
-                                icon: '❤️',
-                                label: content.text('map.favorites'),
-                                selected: filters.favoritesOnly,
-                                onTap: () => ref
-                                    .read(placeFiltersProvider.notifier)
-                                    .toggleFavorites(),
-                              ),
-                              _QuickChip(
-                                icon: '✅',
-                                label: content.text('map.visited'),
-                                selected: filters.visitedOnly,
-                                onTap: () => ref
-                                    .read(placeFiltersProvider.notifier)
-                                    .toggleVisited(),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(width: 10),
+                      _ProfileButton(onTap: widget.onOpenProfile),
+                    ],
                   ),
                 ),
+                // Quick filters and categories share one scrolling row so the
+                // map keeps most of the screen.
                 SizedBox(
-                  height: 56,
+                  height: 52,
                   child: ListView(
-                    padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
+                    padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
                     scrollDirection: Axis.horizontal,
-                    children: PlaceCategory.values
-                        .map(
-                          (category) => _CategoryChip(
-                            category: category,
-                            label: category.label(content),
-                            selected: filters.categories.contains(category),
-                            onTap: () => ref
-                                .read(placeFiltersProvider.notifier)
-                                .toggleCategory(category),
-                          ),
-                        )
-                        .toList(growable: false),
+                    children: [
+                      _QuickChip(
+                        icon: Icons.tune_rounded,
+                        tooltip: content.text('map.filters'),
+                        selected: filters.categories.isNotEmpty ||
+                            filters.favoritesOnly ||
+                            filters.visitedOnly,
+                        onTap: _showFilters,
+                      ),
+                      _QuickChip(
+                        label: content.text('map.all'),
+                        selected:
+                            !filters.favoritesOnly && !filters.visitedOnly,
+                        onTap: () => _showAll(filters),
+                      ),
+                      _QuickChip(
+                        label: '📍 ${content.text('map.nearby')}',
+                        selected: _locatingNearby,
+                        onTap: _locatingNearby ? null : _showNearby,
+                      ),
+                      _QuickChip(
+                        label: '✨ ${content.text('recommend.chip')}',
+                        selected: false,
+                        onTap: _showRecommendations,
+                      ),
+                      _QuickChip(
+                        label: '❤️ ${content.text('map.favorites')}',
+                        selected: filters.favoritesOnly,
+                        onTap: () => ref
+                            .read(placeFiltersProvider.notifier)
+                            .toggleFavorites(),
+                      ),
+                      _QuickChip(
+                        label: '✅ ${content.text('map.visited')}',
+                        selected: filters.visitedOnly,
+                        onTap: () => ref
+                            .read(placeFiltersProvider.notifier)
+                            .toggleVisited(),
+                      ),
+                      const _ChipDivider(),
+                      for (final category in PlaceCategory.values)
+                        _CategoryChip(
+                          category: category,
+                          label: category.label(content),
+                          selected: filters.categories.contains(category),
+                          onTap: () => ref
+                              .read(placeFiltersProvider.notifier)
+                              .toggleCategory(category),
+                        ),
+                    ],
                   ),
                 ),
               ],
@@ -783,70 +778,34 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   }
 }
 
-class _WelcomeHeader extends ConsumerWidget {
-  const _WelcomeHeader({this.onAvatarTap});
+class _ProfileButton extends ConsumerWidget {
+  const _ProfileButton({this.onTap});
 
-  final VoidCallback? onAvatarTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authControllerProvider).value;
     final avatarUrl = ref.watch(apiClientProvider).absoluteUrl(user?.avatarUrl);
     final content = ref.watch(appContentProvider).valueOrFallback;
-    final displayName = user?.displayName.trim();
-    final name = displayName == null || displayName.isEmpty
-        ? content.text('profile.defaultName')
-        : displayName;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 6, 14, 2),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Expanded(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                content.format('map.welcome', {'name': name}),
-                maxLines: 1,
-                style: AppTypography.sectionTitle.copyWith(
-                  color: isDark ? Colors.white : AppColors.cyan,
-                  shadows: isDark
-                      ? const [
-                          Shadow(
-                            color: Color(0xB3061525),
-                            blurRadius: 10,
-                            offset: Offset(0, 2),
-                          ),
-                        ]
-                      : null,
-                ),
-              ),
+    return Tooltip(
+      message: content.text('map.myAccount'),
+      child: Semantics(
+        button: true,
+        label: content.text('map.openProfile'),
+        child: InkWell(
+          onTap: onTap,
+          customBorder: const CircleBorder(),
+          child: _GlassPanel(
+            borderRadius: 26,
+            padding: const EdgeInsets.all(3),
+            child: UserAvatar(
+              radius: 21,
+              imageUrl: avatarUrl,
+              fallback: user?.avatar ?? '🧭',
             ),
           ),
-          const SizedBox(width: 12),
-          Tooltip(
-            message: content.text('map.myAccount'),
-            child: Semantics(
-              button: true,
-              label: content.text('map.openProfile'),
-              child: InkWell(
-                onTap: onAvatarTap,
-                customBorder: const CircleBorder(),
-                child: _GlassPanel(
-                  borderRadius: 24,
-                  padding: const EdgeInsets.all(3),
-                  child: UserAvatar(
-                    radius: 18,
-                    imageUrl: avatarUrl,
-                    fallback: user?.avatar ?? '🧭',
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -1054,45 +1013,73 @@ class _GlassPanel extends StatelessWidget {
 
 class _QuickChip extends StatelessWidget {
   const _QuickChip({
-    required this.icon,
-    required this.label,
     required this.selected,
     required this.onTap,
+    this.label,
+    this.icon,
+    this.tooltip,
   });
 
-  final String icon;
-  final String label;
+  final String? label;
+  final IconData? icon;
+  final String? tooltip;
   final bool selected;
   final VoidCallback? onTap;
 
   @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final foreground = selected ? scheme.primary : scheme.onSurfaceVariant;
+    final chip = Material(
+      color: selected
+          ? Color.alphaBlend(
+              scheme.primary.withValues(alpha: .18),
+              scheme.surfaceContainerHighest,
+            )
+          : scheme.surfaceContainerHighest,
+      shape: StadiumBorder(
+        side: BorderSide(
+          color: selected ? scheme.primary : scheme.outlineVariant,
+        ),
+      ),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: icon == null ? 12 : 9,
+            vertical: 6,
+          ),
+          child: icon == null
+              ? Text(
+                  label ?? '',
+                  style: AppTypography.label.copyWith(color: foreground),
+                )
+              : Icon(icon, size: 18, color: foreground),
+        ),
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(right: 7),
+      child: Center(
+        child: tooltip == null ? chip : Tooltip(message: tooltip, child: chip),
+      ),
+    );
+  }
+}
+
+/// Separates the quick filters from the category chips in the shared row.
+class _ChipDivider extends StatelessWidget {
+  const _ChipDivider();
+
+  @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(right: 7),
-        child: Material(
-          color: selected
-              ? Theme.of(context).colorScheme.primary.withValues(alpha: .16)
-              : Theme.of(context).colorScheme.surfaceContainerHighest,
-          shape: StadiumBorder(
-            side: BorderSide(
-              color: selected
-                  ? Theme.of(context).colorScheme.primary
-                  : Theme.of(context).colorScheme.outlineVariant,
-            ),
-          ),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(20),
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-              child: Text(
-                '$icon $label',
-                style: AppTypography.label.copyWith(
-                  color: selected
-                      ? Theme.of(context).colorScheme.primary
-                      : Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ),
+        child: Center(
+          child: Container(
+            width: 1,
+            height: 20,
+            color: Theme.of(context).colorScheme.outlineVariant,
           ),
         ),
       );
@@ -1113,39 +1100,46 @@ class _CategoryChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final color = Color(category.colorValue);
     return Padding(
       padding: const EdgeInsets.only(right: 7),
-      child: Material(
-        color: selected
-            ? color.withValues(alpha: .9)
-            : Theme.of(context)
-                .colorScheme
-                .surfaceContainerHighest
-                .withValues(alpha: .9),
-        elevation: selected ? 5 : 1,
-        shadowColor: color,
-        shape: StadiumBorder(
-          side: BorderSide(
-            color: selected ? Colors.white54 : color.withValues(alpha: .65),
+      child: Center(
+        child: Material(
+          color: selected
+              ? Color.alphaBlend(
+                  color.withValues(alpha: .28),
+                  scheme.surfaceContainerHighest,
+                )
+              : scheme.surfaceContainerHighest,
+          shape: StadiumBorder(
+            side: BorderSide(color: selected ? color : scheme.outlineVariant),
           ),
-        ),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(20),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-            child: Row(
-              children: [
-                Text(category.emoji),
-                const SizedBox(width: 5),
-                Text(
-                  label,
-                  style: AppTypography.caption.copyWith(
-                    color: Theme.of(context).colorScheme.onSurface,
+          child: InkWell(
+            onTap: onTap,
+            customBorder: const StadiumBorder(),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+              child: Row(
+                children: [
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: color,
+                      shape: BoxShape.circle,
+                    ),
                   ),
-                ),
-              ],
+                  const SizedBox(width: 6),
+                  Text(
+                    label,
+                    style: AppTypography.label.copyWith(
+                      color:
+                          selected ? scheme.onSurface : scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

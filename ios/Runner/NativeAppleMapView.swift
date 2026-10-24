@@ -238,13 +238,11 @@ final class NativeAppleMapView: NSObject, FlutterPlatformView, MKMapViewDelegate
     if let cluster = annotation as? MKClusterAnnotation {
       let identifier = "wanderlust-cluster"
       let view = (mapView.dequeueReusableAnnotationView(withIdentifier: identifier)
-        as? MKMarkerAnnotationView) ?? MKMarkerAnnotationView(annotation: cluster, reuseIdentifier: identifier)
+        as? WanderlustClusterView) ?? WanderlustClusterView(annotation: cluster, reuseIdentifier: identifier)
       view.annotation = cluster
       view.canShowCallout = false
-      view.markerTintColor = UIColor(red: 0.31, green: 0.27, blue: 0.90, alpha: 1)
-      view.glyphTintColor = .white
-      view.glyphText = "\(cluster.memberAnnotations.count)"
       view.displayPriority = .required
+      view.configure(with: cluster)
       return view
     }
     guard let annotation = annotation as? WanderlustAnnotation else { return nil }
@@ -379,5 +377,99 @@ final class NativeAppleMapView: NSObject, FlutterPlatformView, MKMapViewDelegate
     shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer
   ) -> Bool {
     true
+  }
+}
+
+/// A cluster bubble tinted with its most common category and sized by how
+/// many places it holds. The label underneath keeps MapKit's own cluster title
+/// and subtitle ("Yuvarlakçay Doğa Parkı", "+13 tane daha").
+private final class WanderlustClusterView: MKAnnotationView {
+  private let titleLabel = UILabel()
+  private let subtitleLabel = UILabel()
+
+  override init(annotation: MKAnnotation?, reuseIdentifier: String?) {
+    super.init(annotation: annotation, reuseIdentifier: reuseIdentifier)
+    clipsToBounds = false
+    // One line each, so a long title is shortened instead of pushing the
+    // "+N tane daha" line out.
+    for label in [titleLabel, subtitleLabel] {
+      label.numberOfLines = 1
+      label.lineBreakMode = .byTruncatingTail
+      label.textAlignment = .center
+      addSubview(label)
+    }
+  }
+
+  required init?(coder: NSCoder) {
+    fatalError("init(coder:) has not been implemented")
+  }
+
+  func configure(with cluster: MKClusterAnnotation) {
+    let members = cluster.memberAnnotations.compactMap { $0 as? WanderlustAnnotation }
+    let count = cluster.memberAnnotations.count
+    // log2 keeps big clusters from swallowing the map: 2 → 34pt, 10 → 45pt,
+    // 100 → 60pt, capped at 64pt.
+    let diameter = min(64, 28 + 6.5 * log2(CGFloat(max(count, 2))))
+    image = Self.bubble(count: count, diameter: diameter, color: Self.dominantColor(of: members))
+    centerOffset = .zero
+
+    titleLabel.attributedText = NSAttributedString(
+      string: cluster.title ?? "",
+      attributes: Self.labelAttributes(weight: .semibold)
+    )
+    subtitleLabel.attributedText = NSAttributedString(
+      string: cluster.subtitle ?? "",
+      attributes: Self.labelAttributes(weight: .medium)
+    )
+    let width: CGFloat = 150
+    let lineHeight: CGFloat = 14
+    titleLabel.frame = CGRect(x: (diameter - width) / 2, y: diameter + 2, width: width, height: lineHeight)
+    subtitleLabel.frame = titleLabel.frame.offsetBy(dx: 0, dy: lineHeight)
+  }
+
+  private static func labelAttributes(weight: UIFont.Weight) -> [NSAttributedString.Key: Any] {
+    [
+      .font: UIFont.systemFont(ofSize: 11, weight: weight),
+      .foregroundColor: UIColor.label,
+      // A halo in the background colour keeps the text readable on any tile.
+      .strokeColor: UIColor.systemBackground,
+      .strokeWidth: -3.0,
+    ]
+  }
+
+  private static func dominantColor(of members: [WanderlustAnnotation]) -> UIColor {
+    var counts: [Int: Int] = [:]
+    for member in members {
+      counts[Int((member.hue * 360).rounded()), default: 0] += 1
+    }
+    guard let hue = counts.max(by: { $0.value < $1.value })?.key else {
+      return UIColor(red: 0.31, green: 0.27, blue: 0.90, alpha: 1)
+    }
+    return UIColor(hue: CGFloat(hue) / 360, saturation: 0.82, brightness: 0.92, alpha: 1)
+  }
+
+  private static func bubble(count: Int, diameter: CGFloat, color: UIColor) -> UIImage {
+    let size = CGSize(width: diameter, height: diameter)
+    return UIGraphicsImageRenderer(size: size).image { context in
+      let graphics = context.cgContext
+      let rect = CGRect(origin: .zero, size: size)
+      graphics.setShadow(offset: CGSize(width: 0, height: 2), blur: 4, color: UIColor.black.withAlphaComponent(0.3).cgColor)
+      UIColor.white.setFill()
+      UIBezierPath(ovalIn: rect.insetBy(dx: 2, dy: 2)).fill()
+      graphics.setShadow(offset: .zero, blur: 0, color: nil)
+      color.setFill()
+      UIBezierPath(ovalIn: rect.insetBy(dx: 5, dy: 5)).fill()
+
+      let text = "\(count)" as NSString
+      let attributes: [NSAttributedString.Key: Any] = [
+        .font: UIFont.systemFont(ofSize: max(12, diameter * 0.32), weight: .bold),
+        .foregroundColor: UIColor.white,
+      ]
+      let textSize = text.size(withAttributes: attributes)
+      text.draw(
+        at: CGPoint(x: (diameter - textSize.width) / 2, y: (diameter - textSize.height) / 2),
+        withAttributes: attributes
+      )
+    }
   }
 }
