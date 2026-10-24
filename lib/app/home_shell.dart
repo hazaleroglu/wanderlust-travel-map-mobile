@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wanderlust_mobile/app/theme/app_theme.dart';
 import 'package:wanderlust_mobile/core/network/network_providers.dart';
+import 'package:wanderlust_mobile/features/achievements/application/store_review_prompter.dart';
 import 'package:wanderlust_mobile/features/achievements/domain/achievement.dart';
 import 'package:wanderlust_mobile/features/achievements/presentation/achievement_celebration_screen.dart';
 import 'package:wanderlust_mobile/features/auth/presentation/auth_controller.dart';
@@ -161,6 +162,11 @@ class _HomeShellState extends ConsumerState<HomeShell> {
             ),
           ),
         );
+      }
+      // Right after the user closes a fresh badge celebration is the happiest
+      // moment to ask for a store rating; the prompter throttles repeats.
+      if (newlyUnlocked.isNotEmpty && mounted) {
+        await ref.read(storeReviewPrompterProvider).maybeRequestAfterBadge();
       }
     } on FormatException {
       // Corrupt local state is safely replaced on the next achievement update.
