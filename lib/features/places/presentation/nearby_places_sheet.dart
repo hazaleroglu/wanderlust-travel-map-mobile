@@ -117,7 +117,7 @@ class _NearbyPlacesList extends StatelessWidget {
                   borderRadius: BorderRadius.circular(12),
                   child: SizedBox.square(
                     dimension: 48,
-                    child: _Thumbnail(place: place),
+                    child: PlaceThumbnail(place: place),
                   ),
                 ),
                 title: Text(
@@ -156,8 +156,9 @@ class _NearbyPlacesList extends StatelessWidget {
   }
 }
 
-class _Thumbnail extends StatelessWidget {
-  const _Thumbnail({required this.place});
+/// A square place photo, or its category emoji when there is none.
+class PlaceThumbnail extends StatelessWidget {
+  const PlaceThumbnail({required this.place, super.key});
 
   final Place place;
 

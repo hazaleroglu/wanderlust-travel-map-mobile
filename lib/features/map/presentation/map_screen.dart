@@ -15,6 +15,7 @@ import 'package:wanderlust_mobile/features/content/domain/app_content.dart';
 import 'package:wanderlust_mobile/features/content/presentation/content_controller.dart';
 import 'package:wanderlust_mobile/features/map/presentation/marker_icon_factory.dart';
 import 'package:wanderlust_mobile/features/map/presentation/native_apple_map.dart';
+import 'package:wanderlust_mobile/features/places/application/place_recommendations.dart';
 import 'package:wanderlust_mobile/features/places/domain/place.dart';
 import 'package:wanderlust_mobile/features/places/presentation/nearby_places_sheet.dart';
 import 'package:wanderlust_mobile/features/places/presentation/place_category_ui.dart';
@@ -22,6 +23,7 @@ import 'package:wanderlust_mobile/features/places/presentation/place_details_she
 import 'package:wanderlust_mobile/features/places/presentation/place_rating_badge.dart';
 import 'package:wanderlust_mobile/features/places/presentation/place_search_screen.dart';
 import 'package:wanderlust_mobile/features/places/presentation/places_controller.dart';
+import 'package:wanderlust_mobile/features/places/presentation/recommendations_sheet.dart';
 
 class MapScreen extends ConsumerStatefulWidget {
   const MapScreen({this.onOpenProfile, super.key});
@@ -143,6 +145,12 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                                 label: content.text('map.nearby'),
                                 selected: _locatingNearby,
                                 onTap: _locatingNearby ? null : _showNearby,
+                              ),
+                              _QuickChip(
+                                icon: '✨',
+                                label: content.text('recommend.chip'),
+                                selected: false,
+                                onTap: _showRecommendations,
                               ),
                               _QuickChip(
                                 icon: '❤️',
@@ -660,6 +668,24 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     await showNearbyPlacesSheet(
       context,
       places: nearby,
+      content: content,
+      onSelect: (place) {
+        setState(() => _selectedPlace = place);
+        unawaited(_moveCamera(place.latitude, place.longitude, 14));
+        showPlaceDetailsSheet(context, place);
+      },
+    );
+  }
+
+  /// Suggests places in the categories the user visits and saves most.
+  Future<void> _showRecommendations() async {
+    final content = ref.read(appContentProvider).valueOrFallback;
+    final groups = recommendPlaces(
+      ref.read(allPlacesProvider).value ?? const <Place>[],
+    );
+    await showRecommendationsSheet(
+      context,
+      groups: groups,
       content: content,
       onSelect: (place) {
         setState(() => _selectedPlace = place);
