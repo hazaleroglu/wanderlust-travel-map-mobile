@@ -314,6 +314,28 @@ class AppContent {
       'routes.myPlan.deleteDay': 'Günü sil',
       'routes.myPlan.moveToDay': 'Başka güne taşı',
       'routes.myPlan.navigateDay': 'Günün rotasını aç',
+      'routes.share.button': 'Planımı paylaş',
+      'routes.share.title': 'Planını paylaş',
+      'routes.share.description':
+          'Bağlantıyı açan herkes planını uygulama olmadan da web\'de haritayla görebilir. Planında yaptığın değişiklikler bağlantıya otomatik yansır.',
+      'routes.share.message': 'Gezi planıma göz at: {url}',
+      'routes.share.action': 'Bağlantıyı paylaş',
+      'routes.share.copy': 'Bağlantıyı kopyala',
+      'routes.share.copied': 'Bağlantı kopyalandı.',
+      'routes.share.revoke': 'Paylaşımı durdur',
+      'routes.share.revoked':
+          'Paylaşım durduruldu. Eski bağlantı artık açılmayacak.',
+      'routes.share.retry': 'Tekrar dene',
+      'routes.shared.screenTitle': 'Paylaşılan plan',
+      'routes.shared.title': '{name} bir gezi planı paylaştı',
+      'routes.shared.titleAnonymous': 'Paylaşılan gezi planı',
+      'routes.shared.summary': '{days} gün · {stops} durak',
+      'routes.shared.emptyTitle': 'Bu plan şimdilik boş',
+      'routes.shared.emptyMessage':
+          'Henüz durak eklenmemiş. Daha sonra tekrar bak.',
+      'routes.shared.notFoundTitle': 'Bu bağlantı artık geçerli değil',
+      'routes.shared.notFoundMessage':
+          'Plan paylaşımdan kaldırılmış olabilir. Plan sahibinden yeni bir bağlantı iste.',
       'packing.title': 'Akıllı Bavul',
       'packing.subtitle':
           'Gezi planındaki duraklara göre hazırlanan kişisel kontrol listen.',

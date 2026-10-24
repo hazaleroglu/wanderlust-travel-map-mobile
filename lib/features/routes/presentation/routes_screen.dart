@@ -22,6 +22,7 @@ import 'package:wanderlust_mobile/features/routes/presentation/day_route_preview
 import 'package:wanderlust_mobile/features/routes/presentation/road_route_provider.dart';
 import 'package:wanderlust_mobile/features/routes/presentation/route_start_map_picker.dart';
 import 'package:wanderlust_mobile/features/routes/presentation/routes_controller.dart';
+import 'package:wanderlust_mobile/features/routes/presentation/shared_trip_plan.dart';
 import 'package:wanderlust_mobile/features/routes/presentation/trip_plan_controller.dart';
 
 class RoutesScreen extends ConsumerStatefulWidget {
@@ -372,6 +373,12 @@ class _TripPlanTab extends ConsumerWidget {
                       ],
                     ),
                   ),
+                  IconButton.filledTonal(
+                    tooltip: content.text('routes.share.button'),
+                    onPressed: () => showTripPlanShareSheet(context),
+                    icon: const Icon(Icons.ios_share_rounded),
+                  ),
+                  const SizedBox(width: 6),
                   IconButton.filled(
                     tooltip: content.text('routes.myPlan.addDay'),
                     onPressed: () => _addDay(context, ref, days),
