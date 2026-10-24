@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:wanderlust_mobile/app/theme/app_theme.dart';
+import 'package:wanderlust_mobile/app/widgets/app_notice.dart';
 import 'package:wanderlust_mobile/app/widgets/app_widgets.dart';
 import 'package:wanderlust_mobile/core/network/api_error_localizer.dart';
 import 'package:wanderlust_mobile/core/platform/apple_maps_support.dart';
@@ -265,10 +266,10 @@ class _RoutesScreenState extends ConsumerState<RoutesScreen> {
       _selectCurrentPosition(position, content);
     } catch (error) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(error.toString().replaceFirst('Exception: ', '')),
-        ),
+      showAppNotice(
+        context,
+        error.toString().replaceFirst('Exception: ', ''),
+        tone: AppNoticeTone.error,
       );
     }
   }
@@ -526,8 +527,10 @@ class _TripPlanTab extends ConsumerWidget {
       await ref.read(tripPlanProvider.notifier).addDay(selected);
     } catch (error) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(localizedError(error, content))),
+      showAppNotice(
+        context,
+        localizedError(error, content),
+        tone: AppNoticeTone.error,
       );
     }
   }
@@ -549,8 +552,10 @@ class _TripPlanTab extends ConsumerWidget {
       await ref.read(tripPlanProvider.notifier).updateDate(day.id, selected);
     } catch (error) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(localizedError(error, content))),
+      showAppNotice(
+        context,
+        localizedError(error, content),
+        tone: AppNoticeTone.error,
       );
     }
   }
@@ -584,8 +589,10 @@ class _TripPlanTab extends ConsumerWidget {
           DateUtils.isSameDay(day.plannedDate, selected),
     );
     if (!isUsed) return selected;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(content.text('routes.myPlan.dateAlreadyUsed'))),
+    showAppNotice(
+      context,
+      content.text('routes.myPlan.dateAlreadyUsed'),
+      tone: AppNoticeTone.warning,
     );
     return null;
   }
@@ -1296,8 +1303,10 @@ class SmartRouteDetailScreen extends ConsumerWidget {
       );
     } catch (error) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(localizedError(error, content))),
+      showAppNotice(
+        context,
+        localizedError(error, content),
+        tone: AppNoticeTone.error,
       );
     }
   }
@@ -1307,64 +1316,11 @@ class SmartRouteDetailScreen extends ConsumerWidget {
     required String title,
     required String message,
   }) {
-    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
-    messenger.showSnackBar(
-      SnackBar(
-        elevation: 0,
-        backgroundColor: Colors.transparent,
-        behavior: SnackBarBehavior.floating,
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 18),
-        padding: EdgeInsets.zero,
-        content: Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [AppColors.cyan, AppColors.green],
-            ),
-            borderRadius: BorderRadius.circular(18),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x4008CFE8),
-                blurRadius: 18,
-                offset: Offset(0, 8),
-              ),
-            ],
-          ),
-          child: Row(
-            children: [
-              const CircleAvatar(
-                backgroundColor: Colors.white,
-                foregroundColor: AppColors.background,
-                child: Icon(Icons.check_rounded),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: AppTypography.cardTitle.copyWith(
-                        color: AppColors.background,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      message,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.supporting.copyWith(
-                        color: AppColors.background,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+    showAppNotice(
+      context,
+      message,
+      title: title,
+      tone: AppNoticeTone.success,
     );
   }
 
@@ -1382,8 +1338,10 @@ class SmartRouteDetailScreen extends ConsumerWidget {
     );
     final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!opened && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(content.text('routes.mapOpenError'))),
+      showAppNotice(
+        context,
+        content.text('routes.mapOpenError'),
+        tone: AppNoticeTone.error,
       );
     }
   }
@@ -1542,10 +1500,10 @@ class _PlanDayPickerSheetState extends ConsumerState<_PlanDayPickerSheet> {
     } catch (error) {
       if (!mounted) return;
       setState(() => _creating = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(localizedError(error, widget.content)),
-        ),
+      showAppNotice(
+        context,
+        localizedError(error, widget.content),
+        tone: AppNoticeTone.error,
       );
     }
   }

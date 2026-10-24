@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart' as google;
 import 'package:wanderlust_mobile/app/theme/app_theme.dart';
+import 'package:wanderlust_mobile/app/widgets/app_notice.dart';
 import 'package:wanderlust_mobile/app/widgets/app_widgets.dart';
 import 'package:wanderlust_mobile/core/network/network_providers.dart';
 import 'package:wanderlust_mobile/features/auth/presentation/auth_controller.dart';
@@ -687,8 +688,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+    showAppNotice(context, message, tone: AppNoticeTone.warning);
   }
 
   void _showLocationAction(
@@ -696,11 +696,12 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     required String label,
     required Future<bool> Function() action,
   }) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        action: SnackBarAction(label: label, onPressed: action),
-      ),
+    showAppNotice(
+      context,
+      message,
+      tone: AppNoticeTone.warning,
+      actionLabel: label,
+      onAction: action,
     );
   }
 }

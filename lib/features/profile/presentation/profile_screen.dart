@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:wanderlust_mobile/app/theme/app_theme.dart';
+import 'package:wanderlust_mobile/app/widgets/app_notice.dart';
 import 'package:wanderlust_mobile/app/widgets/app_widgets.dart';
 import 'package:wanderlust_mobile/core/network/network_providers.dart';
 import 'package:wanderlust_mobile/features/auth/presentation/auth_controller.dart';
@@ -402,8 +403,10 @@ class ProfileScreen extends ConsumerWidget {
       mode: LaunchMode.externalApplication,
     );
     if (!opened && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(content.text('profile.linkOpenError'))),
+      showAppNotice(
+        context,
+        content.text('profile.linkOpenError'),
+        tone: AppNoticeTone.error,
       );
     }
   }
@@ -454,15 +457,13 @@ class ProfileScreen extends ConsumerWidget {
       );
     } on PlatformException {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            ref
-                .read(appContentProvider)
-                .valueOrFallback
-                .text('profile.photoPickerError'),
-          ),
-        ),
+      showAppNotice(
+        context,
+        ref
+            .read(appContentProvider)
+            .valueOrFallback
+            .text('profile.photoPickerError'),
+        tone: AppNoticeTone.error,
       );
       return;
     }
@@ -471,15 +472,13 @@ class ProfileScreen extends ConsumerWidget {
     final bytes = await selectedImage.readAsBytes();
     if (!context.mounted) return;
     if (bytes.length > 5 * 1024 * 1024) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            ref
-                .read(appContentProvider)
-                .valueOrFallback
-                .text('profile.photoTooLarge'),
-          ),
-        ),
+      showAppNotice(
+        context,
+        ref
+            .read(appContentProvider)
+            .valueOrFallback
+            .text('profile.photoTooLarge'),
+        tone: AppNoticeTone.warning,
       );
       return;
     }
@@ -489,27 +488,23 @@ class ProfileScreen extends ConsumerWidget {
             filename: selectedImage.name,
           );
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            ref
-                .read(appContentProvider)
-                .valueOrFallback
-                .text('profile.photoUpdated'),
-          ),
-        ),
+      showAppNotice(
+        context,
+        ref
+            .read(appContentProvider)
+            .valueOrFallback
+            .text('profile.photoUpdated'),
+        tone: AppNoticeTone.success,
       );
     } catch (error) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            ref.read(appContentProvider).valueOrFallback.format(
-              'profile.photoUploadError',
-              {'error': error},
-            ),
-          ),
+      showAppNotice(
+        context,
+        ref.read(appContentProvider).valueOrFallback.format(
+          'profile.photoUploadError',
+          {'error': error},
         ),
+        tone: AppNoticeTone.error,
       );
     }
   }
@@ -710,23 +705,19 @@ class ProfileScreen extends ConsumerWidget {
                                 if (!sheetContext.mounted) return;
                                 Navigator.pop(sheetContext);
                                 if (!rootContext.mounted) return;
-                                ScaffoldMessenger.of(rootContext).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      content.text('profile.nameUpdated'),
-                                    ),
-                                  ),
+                                showAppNotice(
+                                  rootContext,
+                                  content.text('profile.nameUpdated'),
+                                  tone: AppNoticeTone.success,
                                 );
                               } catch (_) {
                                 if (!sheetContext.mounted) return;
                                 setSheetState(() => saving = false);
                                 if (!rootContext.mounted) return;
-                                ScaffoldMessenger.of(rootContext).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      content.text('profile.nameUpdateError'),
-                                    ),
-                                  ),
+                                showAppNotice(
+                                  rootContext,
+                                  content.text('profile.nameUpdateError'),
+                                  tone: AppNoticeTone.error,
                                 );
                               }
                             },

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:wanderlust_mobile/app/theme/app_theme.dart';
+import 'package:wanderlust_mobile/app/widgets/app_notice.dart';
 import 'package:wanderlust_mobile/app/widgets/app_widgets.dart';
 import 'package:wanderlust_mobile/core/network/api_client.dart';
 import 'package:wanderlust_mobile/core/network/api_error_localizer.dart';
@@ -72,8 +73,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     final content = ref.watch(appContentProvider).valueOrFallback;
     ref.listen(authControllerProvider, (_, next) {
       next.whenOrNull(
-        error: (error, _) => ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(localizedError(error, content))),
+        error: (error, _) => showAppNotice(
+          context,
+          localizedError(error, content),
+          tone: AppNoticeTone.error,
         ),
       );
     });
@@ -532,8 +535,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     } catch (error) {
       if (!mounted) return;
       final content = ref.read(appContentProvider).valueOrFallback;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_registrationError(error, content))),
+      showAppNotice(
+        context,
+        _registrationError(error, content),
+        tone: AppNoticeTone.error,
       );
     } finally {
       if (mounted) setState(() => _submitting = false);
@@ -566,15 +571,13 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       );
     } on PlatformException {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            ref
-                .read(appContentProvider)
-                .valueOrFallback
-                .text('auth.photoPickerError'),
-          ),
-        ),
+      showAppNotice(
+        context,
+        ref
+            .read(appContentProvider)
+            .valueOrFallback
+            .text('auth.photoPickerError'),
+        tone: AppNoticeTone.error,
       );
       return;
     }
@@ -583,15 +586,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     final bytes = await selectedImage.readAsBytes();
     if (!mounted) return;
     if (bytes.length > 5 * 1024 * 1024) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            ref
-                .read(appContentProvider)
-                .valueOrFallback
-                .text('auth.photoTooLarge'),
-          ),
-        ),
+      showAppNotice(
+        context,
+        ref.read(appContentProvider).valueOrFallback.text('auth.photoTooLarge'),
+        tone: AppNoticeTone.warning,
       );
       return;
     }

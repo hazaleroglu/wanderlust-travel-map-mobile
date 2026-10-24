@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:wanderlust_mobile/app/theme/app_theme.dart';
+import 'package:wanderlust_mobile/app/widgets/app_notice.dart';
 import 'package:wanderlust_mobile/features/content/presentation/content_controller.dart';
 import 'package:wanderlust_mobile/features/places/domain/place.dart';
 import 'package:wanderlust_mobile/features/places/presentation/place_category_ui.dart';
@@ -248,17 +249,17 @@ class _PlaceDetailsSheet extends ConsumerWidget {
                               await controller.add(place.id);
                             }
                             if (!context.mounted) return;
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  content.format(
-                                    isPlanned
-                                        ? 'place.removedFromRoute'
-                                        : 'place.routeReady',
-                                    {'name': place.name},
-                                  ),
-                                ),
+                            showAppNotice(
+                              context,
+                              content.format(
+                                isPlanned
+                                    ? 'place.removedFromRoute'
+                                    : 'place.routeReady',
+                                {'name': place.name},
                               ),
+                              tone: isPlanned
+                                  ? AppNoticeTone.info
+                                  : AppNoticeTone.success,
                             );
                           },
                           icon: Icon(

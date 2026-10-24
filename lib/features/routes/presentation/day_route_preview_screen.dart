@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart' as google;
 import 'package:url_launcher/url_launcher.dart';
 import 'package:wanderlust_mobile/app/theme/app_theme.dart';
+import 'package:wanderlust_mobile/app/widgets/app_notice.dart';
 import 'package:wanderlust_mobile/app/widgets/app_widgets.dart';
 import 'package:wanderlust_mobile/core/platform/apple_maps_support.dart';
 import 'package:wanderlust_mobile/features/content/domain/app_content.dart';
@@ -180,8 +181,10 @@ class _DayRoutePreviewScreenState extends ConsumerState<DayRoutePreviewScreen> {
     );
     final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!opened && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(content.text('routes.mapOpenError'))),
+      showAppNotice(
+        context,
+        content.text('routes.mapOpenError'),
+        tone: AppNoticeTone.error,
       );
     }
   }

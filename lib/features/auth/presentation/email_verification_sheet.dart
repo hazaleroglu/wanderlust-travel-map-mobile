@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wanderlust_mobile/app/theme/app_theme.dart';
+import 'package:wanderlust_mobile/app/widgets/app_notice.dart';
 import 'package:wanderlust_mobile/core/network/api_client.dart';
 import 'package:wanderlust_mobile/core/network/api_error_localizer.dart';
 import 'package:wanderlust_mobile/features/auth/presentation/auth_controller.dart';
@@ -209,8 +210,10 @@ class _EmailVerificationSheetState
         _devCode = challenge.devCode;
         _code.clear();
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(content.text('auth.verifyRegistration.sent'))),
+      showAppNotice(
+        context,
+        content.text('auth.verifyRegistration.sent'),
+        tone: AppNoticeTone.success,
       );
     } catch (error) {
       if (mounted) setState(() => _error = _verificationError(error, content));

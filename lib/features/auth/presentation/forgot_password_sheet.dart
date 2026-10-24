@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wanderlust_mobile/app/theme/app_theme.dart';
+import 'package:wanderlust_mobile/app/widgets/app_notice.dart';
 import 'package:wanderlust_mobile/features/auth/presentation/auth_controller.dart';
 import 'package:wanderlust_mobile/features/content/domain/app_content.dart';
 import 'package:wanderlust_mobile/features/content/presentation/content_controller.dart';
@@ -221,11 +222,13 @@ class _ForgotPasswordSheetState extends ConsumerState<_ForgotPasswordSheet> {
             password: _password.text,
           );
       if (!mounted) return;
-      final messenger = ScaffoldMessenger.of(context);
-      Navigator.pop(context);
-      messenger.showSnackBar(
-        SnackBar(content: Text(content.text('auth.reset.success'))),
+      // The notice lives in the root overlay, so it outlives this sheet.
+      showAppNotice(
+        context,
+        content.text('auth.reset.success'),
+        tone: AppNoticeTone.success,
       );
+      Navigator.pop(context);
     } catch (_) {
       if (mounted) setState(() => _error = content.text('auth.reset.error'));
     } finally {
