@@ -90,6 +90,7 @@ abstract final class AppTypography {
     height: 1.2,
     fontWeight: FontWeight.w800,
   );
+  static const emojiSmall = TextStyle(fontSize: 20);
   static const emojiMedium = TextStyle(fontSize: 24);
   static const emojiLarge = TextStyle(fontSize: 40);
   static const emojiHero = TextStyle(fontSize: 80);

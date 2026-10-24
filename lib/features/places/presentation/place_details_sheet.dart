@@ -8,6 +8,8 @@ import 'package:wanderlust_mobile/app/widgets/app_notice.dart';
 import 'package:wanderlust_mobile/core/network/api_error_localizer.dart';
 import 'package:wanderlust_mobile/features/content/domain/app_content.dart';
 import 'package:wanderlust_mobile/features/content/presentation/content_controller.dart';
+import 'package:wanderlust_mobile/features/lists/presentation/place_list_picker_sheet.dart';
+import 'package:wanderlust_mobile/features/lists/presentation/place_lists_controller.dart';
 import 'package:wanderlust_mobile/features/places/domain/place.dart';
 import 'package:wanderlust_mobile/features/places/presentation/place_category_ui.dart';
 import 'package:wanderlust_mobile/features/places/presentation/place_rating_badge.dart';
@@ -43,6 +45,9 @@ class _PlaceDetailsSheet extends ConsumerWidget {
     final tripPlan = ref.watch(tripPlanProvider).value ?? const <TripPlanDay>[];
     final plannedDay = tripPlan.where((day) => day.placeIds.contains(place.id));
     final isPlanned = plannedDay.isNotEmpty;
+    final listCount = (ref.watch(placeListsProvider).value ?? const [])
+        .where((list) => list.placeIds.contains(place.id))
+        .length;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final sheetColor = isDark ? AppColors.background : Colors.white;
     return DraggableScrollableSheet(
@@ -118,6 +123,15 @@ class _PlaceDetailsSheet extends ConsumerWidget {
                         ),
                         const SizedBox(width: 9),
                         _RoundAction(
+                          icon: listCount > 0
+                              ? Icons.bookmark_rounded
+                              : Icons.bookmark_add_outlined,
+                          color: listCount > 0 ? AppColors.cyan : Colors.white,
+                          tooltip: content.text('place.addToList'),
+                          onPressed: () => showPlaceListPicker(context, place),
+                        ),
+                        const SizedBox(width: 9),
+                        _RoundAction(
                           icon: Icons.ios_share_rounded,
                           onPressed: () => SharePlus.instance.share(
                             ShareParams(
@@ -183,6 +197,15 @@ class _PlaceDetailsSheet extends ConsumerWidget {
                           icon: '♥',
                           label: content.text('place.favorite'),
                           color: AppColors.coral,
+                        ),
+                      if (listCount > 0)
+                        _Tag(
+                          icon: '🔖',
+                          label: content.format(
+                            'place.inLists',
+                            {'count': content.number(listCount)},
+                          ),
+                          color: AppColors.cyan,
                         ),
                     ],
                   ),
@@ -482,10 +505,12 @@ class _RoundAction extends StatelessWidget {
     required this.icon,
     required this.onPressed,
     this.color = Colors.white,
+    this.tooltip,
   });
   final IconData icon;
   final VoidCallback onPressed;
   final Color color;
+  final String? tooltip;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -495,6 +520,7 @@ class _RoundAction extends StatelessWidget {
         ),
         child: IconButton(
           onPressed: onPressed,
+          tooltip: tooltip,
           icon: Icon(icon, color: color),
         ),
       );
