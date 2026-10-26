@@ -5,6 +5,7 @@ import 'package:wanderlust_mobile/features/places/domain/place.dart';
 import 'package:wanderlust_mobile/features/profile/application/passport_stamps.dart';
 import 'package:wanderlust_mobile/features/profile/presentation/passport_stamp_view.dart';
 import 'package:wanderlust_mobile/features/profile/presentation/passport_stamps_screen.dart';
+import 'package:wanderlust_mobile/features/profile/presentation/passport_story_screen.dart';
 
 Place _place(
   String id,
@@ -28,31 +29,19 @@ Place _place(
     );
 
 void main() {
-  test('every province belongs to exactly one region', () {
-    final total = TurkeyRegion.values.fold<int>(
-      0,
-      (sum, region) => sum + provinceCountInRegion(region),
-    );
-    expect(total, 81);
-    expect(regionOfProvince('TR-48'), TurkeyRegion.ege);
-    expect(regionOfProvince('TR-34'), TurkeyRegion.marmara);
-    expect(regionOfProvince('TR-21'), TurkeyRegion.guneydogu);
-  });
-
   test('uses Turkish casing for Turkish names', () {
     expect(stampCase('Diyarbakır', 'tr-TR'), 'DİYARBAKIR');
     expect(stampCase('İzmir', 'tr-TR'), 'İZMİR');
     expect(stampCase('Italy', 'en-US'), 'ITALY');
   });
 
-  test('earns one stamp per province and country, dated by the first visit',
-      () {
+  test('earns one stamp per country, dated by the first visit', () {
     final stamps = earnedStamps(
       [
         _place('bodrum', 37.03, 27.43, city: 'Bodrum, Muğla'),
         _place('fethiye', 36.62, 29.11, city: 'Fethiye, Muğla'),
         _place('roma', 41.89, 12.49, country: 'IT'),
-        _place('kas', 36.2, 29.64, city: 'Kaş, Antalya', visited: false),
+        _place('paris', 48.85, 2.35, country: 'FR', visited: false),
       ],
       locale: 'tr-TR',
       visitedDates: {
@@ -62,32 +51,56 @@ void main() {
       },
     );
 
-    // Newest first; TR and TR-48 share Fethiye's date, so only IT's place is fixed.
-    expect(stamps.first.key, 'IT');
-    expect(stamps.map((stamp) => stamp.key).toSet(), {'IT', 'TR', 'TR-48'});
-    final mugla = stamps.firstWhere((stamp) => stamp.key == 'TR-48');
-    expect(mugla.label, 'MUĞLA');
-    expect(mugla.badge, '48');
-    expect(mugla.firstVisit, DateTime(2026, 5, 3));
-    expect(mugla.firstPlace, 'fethiye');
-    expect(stamps.firstWhere((stamp) => stamp.key == 'IT').label, 'İTALYA');
+    // No province stamps; newest first.
+    expect(stamps.map((stamp) => stamp.key), ['IT', 'TR']);
+    final turkey = stamps.last;
+    expect(turkey.label, 'TÜRKİYE');
+    expect(turkey.firstVisit, DateTime(2026, 5, 3));
+    expect(turkey.firstPlace, 'fethiye');
+    expect(stamps.first.label, 'İTALYA');
+    // Each country keeps its own ink.
+    expect(stamps.first.colorValue, stampInk('IT'));
   });
 
-  test('lists all 81 province slots, keeping earned ones', () {
-    final earned = earnedStamps(
-      [_place('bodrum', 37.03, 27.43, city: 'Bodrum, Muğla')],
+  testWidgets('story card fits up to nine stamps and counts the rest',
+      (tester) async {
+    final stamps = earnedStamps(
+      [
+        for (final code in [
+          'TR', 'IT', 'FR', 'ES', 'DE', 'GR', 'PT', 'NL', 'AT', 'CH', 'JP', //
+        ])
+          _place(code, 0, 0, country: code),
+      ],
       locale: 'tr-TR',
     );
-    final slots = provinceSlots(earned);
-    expect(slots, hasLength(81));
-    expect(slots.where((slot) => slot.firstPlace != null), hasLength(1));
+    tester.view
+      ..physicalSize = const Size(1080, 1920)
+      ..devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Center(
+          child: PassportStoryCard(
+            stamps: stamps,
+            name: 'Gezgin',
+            content: AppContent.fallback,
+          ),
+        ),
+      ),
+    );
+
+    expect(tester.getSize(find.byType(PassportStoryCard)), storySize);
+    expect(find.byType(PassportStampView), findsNWidgets(9));
+    expect(find.text('11 ülke'), findsOneWidget);
+    expect(find.text('+2 damga daha'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('celebration shows the new stamp', (tester) async {
     final stamp = earnedStamps(
       [_place('bodrum', 37.03, 27.43, city: 'Bodrum, Muğla')],
       locale: 'tr-TR',
-    ).firstWhere((item) => item.kind == StampKind.province);
+    ).single;
     await tester.pumpWidget(
       MaterialApp(
         home: Builder(
@@ -107,7 +120,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Yeni damga!'), findsOneWidget);
-    expect(find.text('MUĞLA pasaportuna eklendi'), findsOneWidget);
+    expect(find.text('TÜRKİYE pasaportuna eklendi'), findsOneWidget);
     expect(find.text('2. damgan'), findsOneWidget);
     expect(find.byType(PassportStampView), findsOneWidget);
   });

@@ -9,19 +9,19 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:wanderlust_mobile/app/theme/app_theme.dart';
 import 'package:wanderlust_mobile/app/widgets/app_notice.dart';
-import 'package:wanderlust_mobile/features/auth/presentation/auth_controller.dart';
 import 'package:wanderlust_mobile/features/content/domain/app_content.dart';
 import 'package:wanderlust_mobile/features/content/presentation/content_controller.dart';
 import 'package:wanderlust_mobile/features/places/presentation/places_controller.dart';
 import 'package:wanderlust_mobile/features/profile/application/passport_stamps.dart';
 import 'package:wanderlust_mobile/features/profile/presentation/passport_stamp_view.dart';
+import 'package:wanderlust_mobile/features/profile/presentation/passport_story_screen.dart';
 import 'package:wanderlust_mobile/features/profile/presentation/visited_dates_provider.dart';
 
 /// Passport paper: the same warm cream in light and dark themes.
 const passportPaper = Color(0xFFEFE6D2);
-const _paperInk = Color(0xFF5B4A2E);
+const paperInk = Color(0xFF5B4A2E);
 
-/// Every stamp: earned countries, then Türkiye's provinces by region.
+/// Every earned country stamp, with a story-sized share.
 class PassportStampsScreen extends ConsumerWidget {
   const PassportStampsScreen({super.key});
 
@@ -30,31 +30,34 @@ class PassportStampsScreen extends ConsumerWidget {
     final content = ref.watch(appContentProvider).valueOrFallback;
     final places = ref.watch(allPlacesProvider).value ?? const [];
     final dates = ref.watch(visitedDatesProvider).value ?? const {};
-    final homeCountry = ref.watch(authControllerProvider).value?.homeCountry;
-    final earned = earnedStamps(
+    final stamps = earnedStamps(
       places,
       locale: content.locale,
       visitedDates: dates,
     );
-    final earnedKeys = {for (final stamp in earned) stamp.key};
-    final countries =
-        earned.where((stamp) => stamp.kind == StampKind.country).toList();
-    final provinces =
-        earned.where((stamp) => stamp.kind == StampKind.province).toList();
-    // Residents of Türkiye collect all 81; visitors see the ones they earned.
-    final showAllProvinces = homeCountry == null || homeCountry == 'TR';
-    final slots = showAllProvinces ? provinceSlots(earned) : provinces;
 
     return Scaffold(
-      appBar: AppBar(title: Text(content.text('stamps.title'))),
+      appBar: AppBar(
+        title: Text(content.text('stamps.title')),
+        actions: [
+          if (stamps.isNotEmpty)
+            IconButton(
+              tooltip: content.text('stamps.shareStory'),
+              icon: const Icon(Icons.ios_share_rounded),
+              onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute(
+                  fullscreenDialog: true,
+                  builder: (_) => PassportStoryScreen(stamps: stamps),
+                ),
+              ),
+            ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(14, 8, 14, 32),
         children: [
           Text(
-            content.format('stamps.summary', {
-              'provinces': provinces.length,
-              'countries': countries.length,
-            }),
+            content.format('stamps.countrySummary', {'count': stamps.length}),
             style: AppTypography.body.copyWith(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
@@ -62,53 +65,12 @@ class PassportStampsScreen extends ConsumerWidget {
           const SizedBox(height: 12),
           _PaperPage(
             title: content.text('stamps.countries'),
-            child: countries.isEmpty
+            child: stamps.isEmpty
                 ? Text(
                     content.text('stamps.empty'),
-                    style: AppTypography.supporting.copyWith(color: _paperInk),
+                    style: AppTypography.supporting.copyWith(color: paperInk),
                   )
-                : _StampWrap(
-                    stamps: countries,
-                    earnedKeys: earnedKeys,
-                    content: content,
-                  ),
-          ),
-          const SizedBox(height: 12),
-          _PaperPage(
-            title: content.text('stamps.turkey'),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (final region in TurkeyRegion.values)
-                  if (slots.any((stamp) => stamp.region == region)) ...[
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6, bottom: 8),
-                      child: Text(
-                        content.format('stamps.regionProgress', {
-                          'region':
-                              content.text('stamps.region.${region.name}'),
-                          'done': provinces
-                              .where((stamp) => stamp.region == region)
-                              .length,
-                          'total': provinceCountInRegion(region),
-                        }),
-                        style: AppTypography.label.copyWith(
-                          color: Color(region.colorValue),
-                        ),
-                      ),
-                    ),
-                    _StampWrap(
-                      stamps: [
-                        for (final stamp in slots)
-                          if (stamp.region == region) stamp,
-                      ],
-                      earnedKeys: earnedKeys,
-                      content: content,
-                    ),
-                    const SizedBox(height: 8),
-                  ],
-              ],
-            ),
+                : _StampWrap(stamps: stamps, content: content),
           ),
         ],
       ),
@@ -134,7 +96,7 @@ class _PaperPage extends StatelessWidget {
           children: [
             Text(
               title,
-              style: AppTypography.cardTitle.copyWith(color: _paperInk),
+              style: AppTypography.cardTitle.copyWith(color: paperInk),
             ),
             const SizedBox(height: 10),
             child,
@@ -144,14 +106,9 @@ class _PaperPage extends StatelessWidget {
 }
 
 class _StampWrap extends StatelessWidget {
-  const _StampWrap({
-    required this.stamps,
-    required this.earnedKeys,
-    required this.content,
-  });
+  const _StampWrap({required this.stamps, required this.content});
 
   final List<PassportStamp> stamps;
-  final Set<String> earnedKeys;
   final AppContent content;
 
   @override
@@ -163,19 +120,13 @@ class _StampWrap extends StatelessWidget {
             GestureDetector(
               onTap: () => showAppNotice(
                 context,
-                earnedKeys.contains(stamp.key)
-                    ? content.format('stamps.firstPlace', {
-                        'name': stamp.label,
-                        'place': stamp.firstPlace ?? '',
-                      })
-                    : content.format('stamps.notYet', {'name': stamp.label}),
+                content.format('stamps.firstPlace', {
+                  'name': stamp.label,
+                  'place': stamp.firstPlace ?? '',
+                }),
                 duration: const Duration(seconds: 2),
               ),
-              child: PassportStampView(
-                stamp: stamp,
-                earned: earnedKeys.contains(stamp.key),
-                size: 74,
-              ),
+              child: PassportStampView(stamp: stamp, earned: true, size: 74),
             ),
         ],
       );
@@ -241,7 +192,7 @@ class _StampCelebrationState extends State<_StampCelebration> {
                   Text(
                     content.text('stamps.passportName'),
                     style: AppTypography.label.copyWith(
-                      color: _paperInk,
+                      color: paperInk,
                       letterSpacing: 2,
                     ),
                   ),
@@ -274,14 +225,14 @@ class _StampCelebrationState extends State<_StampCelebration> {
                       'name': widget.stamp.label,
                     }),
                     textAlign: TextAlign.center,
-                    style: AppTypography.body.copyWith(color: _paperInk),
+                    style: AppTypography.body.copyWith(color: paperInk),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     content.format('stamps.count', {
                       'count': widget.stampNumber,
                     }),
-                    style: AppTypography.supporting.copyWith(color: _paperInk),
+                    style: AppTypography.supporting.copyWith(color: paperInk),
                   ),
                 ],
               ),

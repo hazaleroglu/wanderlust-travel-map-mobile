@@ -722,8 +722,6 @@ class _StampsPreview extends ConsumerWidget {
       locale: content.locale,
       visitedDates: ref.watch(visitedDatesProvider).value ?? const {},
     );
-    final provinces =
-        stamps.where((stamp) => stamp.kind == StampKind.province).length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -741,10 +739,7 @@ class _StampsPreview extends ConsumerWidget {
           ],
         ),
         Text(
-          content.format('stamps.summary', {
-            'provinces': provinces,
-            'countries': stamps.length - provinces,
-          }),
+          content.format('stamps.countrySummary', {'count': stamps.length}),
           style: AppTypography.supporting.copyWith(
             color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),

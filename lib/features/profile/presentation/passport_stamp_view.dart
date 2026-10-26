@@ -60,9 +60,7 @@ class PassportStampView extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                stamp.kind == StampKind.country
-                    ? '✈ ${stamp.badge}'
-                    : stamp.badge,
+                '✈ ${stamp.badge}',
                 style: AppTypography.stampCode.copyWith(color: ink),
               ),
               const SizedBox(height: 2),
