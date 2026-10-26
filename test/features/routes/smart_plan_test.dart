@@ -30,4 +30,19 @@ void main() {
       [3, 4, 6],
     );
   });
+
+  test('finds the first planned date a new range would land on', () {
+    final taken = {DateTime(2026, 10, 21), DateTime(2026, 10, 28)};
+
+    expect(
+      firstDateClash(taken, DateTime(2026, 10, 26), 3),
+      DateTime(2026, 10, 28),
+    );
+    expect(firstDateClash(taken, DateTime(2026, 10, 22), 3), isNull);
+    // Ranges cross month ends correctly.
+    expect(
+      firstDateClash({DateTime(2026, 11, 1)}, DateTime(2026, 10, 30), 3),
+      DateTime(2026, 11, 1),
+    );
+  });
 }

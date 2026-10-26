@@ -22,6 +22,16 @@ enum PlanPace {
   final int stopsPerDay;
 }
 
+/// The first of [taken] that a plan starting on [start] and lasting [days]
+/// would land on, or null when the whole range is free.
+DateTime? firstDateClash(Set<DateTime> taken, DateTime start, int days) {
+  for (var offset = 0; offset < days; offset++) {
+    final date = DateTime(start.year, start.month, start.day + offset);
+    if (taken.contains(date)) return date;
+  }
+  return null;
+}
+
 /// A day of a generated plan, as returned by the API.
 typedef GeneratedDay = ({List<String> placeIds, double totalKm});
 
@@ -103,9 +113,20 @@ class _SmartPlanSheetState extends ConsumerState<_SmartPlanSheet> {
     );
   }
 
+  /// Dates the trip plan already uses; generated days can't land on them.
+  Set<DateTime> get _takenDates => {
+        for (final day in ref.read(tripPlanProvider).value ?? <TripPlanDay>[])
+          if (day.plannedDate case final date?)
+            DateTime(date.year, date.month, date.day),
+      };
+
+  DateTime? _clashFor(DateTime start, int days) =>
+      firstDateClash(_takenDates, start, days);
+
   Widget _buildForm(BuildContext context, AppContent content) {
     final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
     final suggestions = _destinationSuggestions(_destination.text);
+    final clash = _startDate == null ? null : _clashFor(_startDate!, _days);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -199,13 +220,25 @@ class _SmartPlanSheetState extends ConsumerState<_SmartPlanSheet> {
               ),
           ],
         ),
+        if (clash != null) ...[
+          const SizedBox(height: 6),
+          Text(
+            content.format('smartPlan.dateTaken', {
+              'date': MaterialLocalizations.of(context).formatMediumDate(clash),
+            }),
+            style: AppTypography.caption.copyWith(
+              color: Theme.of(context).colorScheme.error,
+            ),
+          ),
+        ],
         const SizedBox(height: 22),
         SizedBox(
           width: double.infinity,
           child: FilledButton.icon(
-            onPressed: _busy || _destination.text.trim().length < 2
-                ? null
-                : () => _generate(content),
+            onPressed:
+                _busy || _destination.text.trim().length < 2 || clash != null
+                    ? null
+                    : () => _generate(content),
             icon: _busy
                 ? const SizedBox.square(
                     dimension: 18,
@@ -344,11 +377,21 @@ class _SmartPlanSheetState extends ConsumerState<_SmartPlanSheet> {
 
   Future<void> _pickDate() async {
     final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    // Only offer start dates whose whole range is still free in the plan.
+    bool free(DateTime date) => _clashFor(date, _days) == null;
+    var initial = _startDate ?? today;
+    for (var step = 0; !free(initial) && step < 730; step++) {
+      initial = DateTime(initial.year, initial.month, initial.day + 1);
+    }
     final picked = await showDatePicker(
       context: context,
-      initialDate: _startDate ?? now,
-      firstDate: DateTime(now.year, now.month, now.day),
-      lastDate: now.add(const Duration(days: 730)),
+      initialDate: initial,
+      firstDate: today,
+      lastDate: today.add(const Duration(days: 730)),
+      // A fully booked two years is unlikely, but the picker must never be
+      // opened on a date its own predicate rejects.
+      selectableDayPredicate: free(initial) ? free : null,
     );
     if (picked != null && mounted) setState(() => _startDate = picked);
   }

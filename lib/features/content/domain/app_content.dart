@@ -193,6 +193,8 @@ class AppContent {
       'smartPlan.pace.packed': 'Yoğun · günde 6 yer',
       'smartPlan.startDate': 'Başlangıç tarihi (isteğe bağlı)',
       'smartPlan.noDate': 'Tarih seçilmedi',
+      'smartPlan.dateTaken':
+          '{date} zaten gezi planında var. Başka bir başlangıç tarihi seç ya da tarihi boş bırak.',
       'smartPlan.generate': 'Planı oluştur',
       'smartPlan.previewTitle': '{destination} için {days} günlük plan',
       'smartPlan.previewSubtitle':
