@@ -12,6 +12,7 @@ import 'package:wanderlust_mobile/core/network/network_providers.dart';
 import 'package:wanderlust_mobile/features/auth/presentation/auth_controller.dart';
 import 'package:wanderlust_mobile/features/content/domain/app_content.dart';
 import 'package:wanderlust_mobile/features/content/presentation/content_controller.dart';
+import 'package:wanderlust_mobile/features/missions/presentation/missions_screen.dart';
 import 'package:wanderlust_mobile/features/places/presentation/places_controller.dart';
 import 'package:wanderlust_mobile/features/profile/presentation/travel_passport_screen.dart';
 import 'package:wanderlust_mobile/features/settings/presentation/app_settings_controller.dart';
@@ -210,6 +211,8 @@ class ProfileScreen extends ConsumerWidget {
                 ],
               ),
             ),
+            const SizedBox(height: 14),
+            const MissionsEntryCard(),
             const SizedBox(height: 20),
             _ProfileTile(
               icon: Icons.person_outline,

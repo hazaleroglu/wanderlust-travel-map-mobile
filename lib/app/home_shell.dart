@@ -5,6 +5,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wanderlust_mobile/app/theme/app_theme.dart';
+import 'package:wanderlust_mobile/app/widgets/app_notice.dart';
 import 'package:wanderlust_mobile/core/network/network_providers.dart';
 import 'package:wanderlust_mobile/features/achievements/application/store_review_prompter.dart';
 import 'package:wanderlust_mobile/features/achievements/domain/achievement.dart';
@@ -13,6 +14,8 @@ import 'package:wanderlust_mobile/features/auth/presentation/auth_controller.dar
 import 'package:wanderlust_mobile/features/collection/presentation/collection_screen.dart';
 import 'package:wanderlust_mobile/features/content/presentation/content_controller.dart';
 import 'package:wanderlust_mobile/features/map/presentation/map_screen.dart';
+import 'package:wanderlust_mobile/features/missions/domain/missions.dart';
+import 'package:wanderlust_mobile/features/missions/presentation/missions_controller.dart';
 import 'package:wanderlust_mobile/features/places/presentation/places_controller.dart';
 import 'package:wanderlust_mobile/features/profile/application/passport_stamps.dart';
 import 'package:wanderlust_mobile/features/profile/presentation/passport_stamps_screen.dart';
@@ -34,6 +37,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   var _checkingAchievements = false;
   String? _achievementSignature;
   var _checkingStamps = false;
+  String? _missionSignature;
   String? _stampSignature;
   ({List<PassportStamp> stamps, String userId})? _pendingStamps;
 
@@ -69,6 +73,16 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         _stampSignature = signature;
         WidgetsBinding.instance.addPostFrameCallback(
           (_) => _checkStamps(stamps, user.id),
+        );
+      }
+    }
+    final missions = ref.watch(missionsProvider).value;
+    if (missions != null && user != null) {
+      final signature = (missions.completedIds.toList()..sort()).join('|');
+      if (signature != _missionSignature) {
+        _missionSignature = signature;
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => _announceMissions(missions, user.id),
         );
       }
     }
@@ -195,6 +209,58 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         _pendingStamps = null;
         unawaited(_checkStamps(stamps, userId));
       }
+    }
+  }
+
+  /// A notice for each mission or collection finished since the last check.
+  /// The first run on a device only records what is already done.
+  Future<void> _announceMissions(
+    MissionsSnapshot missions,
+    String userId,
+  ) async {
+    final storage = ref.read(secureStorageProvider);
+    final key = 'wanderlust_done_missions_$userId';
+    try {
+      final stored = await storage.read(key: key);
+      final done = missions.completedIds;
+      final seen = stored == null
+          ? null
+          : (jsonDecode(stored) as List<dynamic>).cast<String>().toSet();
+      await storage.write(
+        key: key,
+        value: jsonEncode({...?seen, ...done}.toList()),
+      );
+      if (seen == null || !mounted) return;
+      final content = ref.read(appContentProvider).valueOrFallback;
+      for (final collection in missions.collections) {
+        if (collection.completed &&
+            !seen.contains('collection:${collection.id}')) {
+          showAppNotice(
+            context,
+            content.format(
+              'missions.collectionCompletedNotice',
+              {'collection': collection.title},
+            ),
+            tone: AppNoticeTone.success,
+          );
+          return;
+        }
+      }
+      for (final mission in missions.monthly) {
+        if (mission.completed && !seen.contains(mission.id)) {
+          showAppNotice(
+            context,
+            content.format(
+              'missions.completedNotice',
+              {'mission': missionTitle(mission, content)},
+            ),
+            tone: AppNoticeTone.success,
+          );
+          return;
+        }
+      }
+    } on FormatException {
+      await storage.delete(key: key);
     }
   }
 
