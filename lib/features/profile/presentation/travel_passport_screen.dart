@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:countries_world_map/countries_world_map.dart';
 import 'package:countries_world_map/data/maps/world_map.dart';
 import 'package:flutter/material.dart';
@@ -15,10 +13,12 @@ import 'package:wanderlust_mobile/features/auth/presentation/auth_controller.dar
 import 'package:wanderlust_mobile/features/content/domain/app_content.dart';
 import 'package:wanderlust_mobile/features/content/presentation/content_controller.dart';
 import 'package:wanderlust_mobile/features/places/domain/place.dart';
-import 'package:wanderlust_mobile/features/places/presentation/place_cover_image.dart';
-import 'package:wanderlust_mobile/features/places/presentation/place_details_sheet.dart';
 import 'package:wanderlust_mobile/features/places/presentation/places_controller.dart';
+import 'package:wanderlust_mobile/features/profile/application/passport_stamps.dart';
 import 'package:wanderlust_mobile/features/profile/application/turkey_provinces.dart';
+import 'package:wanderlust_mobile/features/profile/presentation/passport_stamp_view.dart';
+import 'package:wanderlust_mobile/features/profile/presentation/passport_stamps_screen.dart';
+import 'package:wanderlust_mobile/features/profile/presentation/visited_dates_provider.dart';
 import 'package:wanderlust_mobile/features/routes/presentation/trip_plan_controller.dart';
 
 class TravelPassportScreen extends ConsumerWidget {
@@ -125,26 +125,7 @@ class TravelPassportScreen extends ConsumerWidget {
               _TurkeyProgressCard(visited: visited, content: content),
             ],
             const SizedBox(height: 24),
-            _SectionTitle(title: content.text('passport.stamps')),
-            const SizedBox(height: 12),
-            if (visited.isEmpty)
-              _PassportEmptyState(content: content)
-            else
-              SizedBox(
-                height: 190,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: math.min(visited.length, 6),
-                  separatorBuilder: (_, __) => const SizedBox(width: 11),
-                  itemBuilder: (context, index) {
-                    final place = visited[index];
-                    return _PassportStampCard(
-                      place: place,
-                      onTap: () => showPlaceDetailsSheet(context, place),
-                    );
-                  },
-                ),
-              ),
+            _StampsPreview(content: content),
             const SizedBox(height: 24),
             _SectionTitle(title: content.text('passport.achievements')),
             const SizedBox(height: 12),
@@ -507,68 +488,6 @@ class _WorldProgressCard extends StatelessWidget {
   }
 }
 
-class _PassportStampCard extends StatelessWidget {
-  const _PassportStampCard({required this.place, required this.onTap});
-
-  final Place place;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-        width: 168,
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(20),
-            child: Ink(
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: Theme.of(context).colorScheme.outlineVariant,
-                ),
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(19),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(child: PlaceCoverImage(place: place)),
-                    Padding(
-                      padding: const EdgeInsets.all(10),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            place.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTypography.cardTitle,
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            place.city,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTypography.caption.copyWith(
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-}
-
 class _AchievementCard extends StatelessWidget {
   const _AchievementCard({
     required this.icon,
@@ -683,33 +602,6 @@ class _SectionTitle extends StatelessWidget {
       );
 }
 
-class _PassportEmptyState extends StatelessWidget {
-  const _PassportEmptyState({required this.content});
-
-  final AppContent content;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(22),
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Row(
-          children: [
-            const Icon(Icons.explore_outlined, color: AppColors.cyan),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                content.text('passport.emptyStamps'),
-                style: AppTypography.body,
-              ),
-            ),
-          ],
-        ),
-      );
-}
-
 /// Turkey's 81 provinces, painted as the user visits places in them.
 class _TurkeyProgressCard extends StatelessWidget {
   const _TurkeyProgressCard({required this.visited, required this.content});
@@ -813,6 +705,82 @@ class _TurkeyProgressCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The latest stamps on a strip of passport paper, with a link to all.
+class _StampsPreview extends ConsumerWidget {
+  const _StampsPreview({required this.content});
+
+  final AppContent content;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final stamps = earnedStamps(
+      ref.watch(allPlacesProvider).value ?? const [],
+      locale: content.locale,
+      visitedDates: ref.watch(visitedDatesProvider).value ?? const {},
+    );
+    final provinces =
+        stamps.where((stamp) => stamp.kind == StampKind.province).length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: _SectionTitle(title: content.text('stamps.title')),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute(builder: (_) => const PassportStampsScreen()),
+              ),
+              child: Text(content.text('stamps.seeAll')),
+            ),
+          ],
+        ),
+        Text(
+          content.format('stamps.summary', {
+            'provinces': provinces,
+            'countries': stamps.length - provinces,
+          }),
+          style: AppTypography.supporting.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Container(
+          height: 128,
+          decoration: BoxDecoration(
+            color: passportPaper,
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: stamps.isEmpty
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Text(
+                      content.text('stamps.empty'),
+                      textAlign: TextAlign.center,
+                      style: AppTypography.supporting.copyWith(
+                        color: const Color(0xFF5B4A2E),
+                      ),
+                    ),
+                  ),
+                )
+              : ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  itemCount: stamps.length.clamp(0, 10),
+                  separatorBuilder: (_, __) => const SizedBox(width: 14),
+                  itemBuilder: (context, index) => Center(
+                    child:
+                        PassportStampView(stamp: stamps[index], earned: true),
+                  ),
+                ),
+        ),
+      ],
     );
   }
 }

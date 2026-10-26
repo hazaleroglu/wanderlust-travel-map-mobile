@@ -91,6 +91,25 @@ abstract final class AppTypography {
     fontWeight: FontWeight.w800,
   );
   static const emojiSmall = TextStyle(fontSize: 20);
+
+  /// Passport stamps are drawn at a 92 pt design size and scaled as a whole.
+  static const stampCode = TextStyle(
+    fontSize: 15,
+    height: 1.05,
+    fontWeight: FontWeight.w800,
+    letterSpacing: .4,
+  );
+  static const stampName = TextStyle(
+    fontSize: 10,
+    height: 1.05,
+    fontWeight: FontWeight.w800,
+    letterSpacing: .4,
+  );
+  static const stampDate = TextStyle(
+    fontSize: 9,
+    height: 1.05,
+    fontWeight: FontWeight.w600,
+  );
   static const emojiMedium = TextStyle(fontSize: 24);
   static const emojiLarge = TextStyle(fontSize: 40);
   static const emojiHero = TextStyle(fontSize: 80);

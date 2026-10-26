@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:ui';
 
@@ -13,6 +14,8 @@ import 'package:wanderlust_mobile/features/collection/presentation/collection_sc
 import 'package:wanderlust_mobile/features/content/presentation/content_controller.dart';
 import 'package:wanderlust_mobile/features/map/presentation/map_screen.dart';
 import 'package:wanderlust_mobile/features/places/presentation/places_controller.dart';
+import 'package:wanderlust_mobile/features/profile/application/passport_stamps.dart';
+import 'package:wanderlust_mobile/features/profile/presentation/passport_stamps_screen.dart';
 import 'package:wanderlust_mobile/features/profile/presentation/profile_screen.dart';
 import 'package:wanderlust_mobile/features/routes/presentation/routes_screen.dart';
 import 'package:wanderlust_mobile/features/routes/presentation/trip_plan_controller.dart';
@@ -30,6 +33,9 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   var _achievementReady = false;
   var _checkingAchievements = false;
   String? _achievementSignature;
+  var _checkingStamps = false;
+  String? _stampSignature;
+  ({List<PassportStamp> stamps, String userId})? _pendingStamps;
 
   @override
   Widget build(BuildContext context) {
@@ -52,6 +58,17 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         _achievementSignature = signature;
         WidgetsBinding.instance.addPostFrameCallback(
           (_) => _checkAchievements(achievements, user.id, user.displayName),
+        );
+      }
+    }
+    // The catalog must be loaded, or every existing stamp would look new.
+    if (places != null && places.isNotEmpty && user != null) {
+      final stamps = earnedStamps(places, locale: content.locale);
+      final signature = stamps.map((stamp) => stamp.key).join('|');
+      if (signature != _stampSignature) {
+        _stampSignature = signature;
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => _checkStamps(stamps, user.id),
         );
       }
     }
@@ -173,6 +190,55 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       _achievementReady = false;
     } finally {
       _checkingAchievements = false;
+      // A stamp that arrived during a badge celebration shows after it.
+      if (_pendingStamps case (:final stamps, :final userId)) {
+        _pendingStamps = null;
+        unawaited(_checkStamps(stamps, userId));
+      }
+    }
+  }
+
+  /// Celebrates passport stamps earned since the last check. The first run on
+  /// a device only records what is already there.
+  Future<void> _checkStamps(List<PassportStamp> stamps, String userId) async {
+    if (!mounted) return;
+    if (_checkingAchievements || _checkingStamps) {
+      _pendingStamps = (stamps: stamps, userId: userId);
+      return;
+    }
+    _checkingStamps = true;
+    try {
+      final storage = ref.read(secureStorageProvider);
+      final key = 'wanderlust_seen_stamps_$userId';
+      final stored = await storage.read(key: key);
+      final keys = stamps.map((stamp) => stamp.key).toSet();
+      final seen = stored == null
+          ? null
+          : (jsonDecode(stored) as List<dynamic>).cast<String>().toSet();
+      await storage.write(
+        key: key,
+        value: jsonEncode({...?seen, ...keys}.toList()),
+      );
+      if (seen == null) return;
+      final fresh = stamps
+          .where((stamp) => !seen.contains(stamp.key))
+          .toList(growable: false);
+      // A big catch-up (e.g. after a long time offline) shows the latest few.
+      for (final (index, stamp) in fresh.take(3).indexed) {
+        if (!mounted) return;
+        await showStampCelebration(
+          context,
+          stamp: stamp,
+          stampNumber: keys.length - fresh.length + index + 1,
+          content: ref.read(appContentProvider).valueOrFallback,
+        );
+      }
+    } on FormatException {
+      await ref
+          .read(secureStorageProvider)
+          .delete(key: 'wanderlust_seen_stamps_$userId');
+    } finally {
+      _checkingStamps = false;
     }
   }
 }
