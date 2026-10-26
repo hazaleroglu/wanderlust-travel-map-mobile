@@ -5,6 +5,8 @@ import 'package:image_picker/image_picker.dart';
 import 'package:wanderlust_mobile/app/theme/app_theme.dart';
 import 'package:wanderlust_mobile/app/widgets/app_notice.dart';
 import 'package:wanderlust_mobile/app/widgets/app_widgets.dart';
+import 'package:wanderlust_mobile/core/countries/countries.dart';
+import 'package:wanderlust_mobile/core/countries/country_picker.dart';
 import 'package:wanderlust_mobile/core/network/api_client.dart';
 import 'package:wanderlust_mobile/core/network/api_error_localizer.dart';
 import 'package:wanderlust_mobile/features/auth/presentation/auth_controller.dart';
@@ -39,6 +41,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   var _submitting = false;
   Uint8List? _avatarBytes;
   String? _avatarFilename;
+
+  /// Starts from the device's region; the user confirms or changes it.
+  Country? _homeCountry = countryByCode(
+    WidgetsBinding.instance.platformDispatcher.locale.countryCode,
+  );
 
   @override
   void initState() {
@@ -285,6 +292,54 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                           : null,
                                 ),
                                 const SizedBox(height: 13),
+                                FormField<Country>(
+                                  initialValue: _homeCountry,
+                                  validator: (_) => _homeCountry == null
+                                      ? content.text('auth.validation.country')
+                                      : null,
+                                  builder: (field) => InkWell(
+                                    borderRadius: BorderRadius.circular(16),
+                                    onTap: () async {
+                                      final picked = await showCountryPicker(
+                                        context,
+                                        content: content,
+                                        selectedCode: _homeCountry?.code,
+                                      );
+                                      if (picked == null || !mounted) return;
+                                      setState(() => _homeCountry = picked);
+                                      field.didChange(picked);
+                                    },
+                                    child: InputDecorator(
+                                      isEmpty: _homeCountry == null,
+                                      decoration: InputDecoration(
+                                        labelText:
+                                            content.text('auth.country.label'),
+                                        errorText: field.errorText,
+                                        prefixIcon: _homeCountry == null
+                                            ? const Icon(Icons.public_rounded)
+                                            : Padding(
+                                                padding: const EdgeInsets.all(
+                                                  12,
+                                                ),
+                                                child: Text(
+                                                  _homeCountry!.flag,
+                                                  style:
+                                                      AppTypography.emojiSmall,
+                                                ),
+                                              ),
+                                        suffixIcon: const Icon(
+                                          Icons.expand_more_rounded,
+                                        ),
+                                      ),
+                                      child: Text(
+                                        _homeCountry?.name(content.locale) ??
+                                            '',
+                                        style: AppTypography.body,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 13),
                               ],
                               TextFormField(
                                 controller: _email,
@@ -521,6 +576,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           email: _email.text,
           password: _password.text,
           displayName: _name.text,
+          homeCountry: _homeCountry!.code,
         );
         if (!mounted) return;
         await showEmailVerificationSheet(

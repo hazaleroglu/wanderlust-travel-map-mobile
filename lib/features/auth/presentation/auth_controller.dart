@@ -150,6 +150,7 @@ class AuthController extends AsyncNotifier<AuthUser?> {
     required String email,
     required String password,
     required String displayName,
+    required String homeCountry,
   }) async {
     final response = await _api.post(
       '/auth/register',
@@ -158,6 +159,7 @@ class AuthController extends AsyncNotifier<AuthUser?> {
         'password': password,
         'displayName': displayName.trim(),
         'avatar': '🧭',
+        'homeCountry': homeCountry,
       },
       authenticated: false,
     );
@@ -245,6 +247,26 @@ class AuthController extends AsyncNotifier<AuthUser?> {
       state = AsyncData(currentUser);
       Error.throwWithStackTrace(error, stackTrace);
     }
+  }
+
+  Future<void> updateHomeCountry(String code) async {
+    final currentUser = state.value;
+    if (currentUser == null) {
+      throw const ApiException(
+        'Active session required.',
+        code: 'AUTH_SESSION_REQUIRED',
+      );
+    }
+    if (code == currentUser.homeCountry) return;
+    final response = await _api.patch(
+      '/users/me',
+      data: {'homeCountry': code},
+    );
+    state = AsyncData(
+      await _remember(
+        AuthUser.fromJson(Map<String, dynamic>.from(response.data as Map)),
+      ),
+    );
   }
 
   Future<void> updateDisplayName(String displayName) async {

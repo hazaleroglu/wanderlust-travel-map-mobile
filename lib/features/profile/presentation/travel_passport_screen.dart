@@ -118,8 +118,12 @@ class TravelPassportScreen extends ConsumerWidget {
               visitedCountryCodes: visitedCountryCodes,
               content: content,
             ),
-            const SizedBox(height: 14),
-            _TurkeyProgressCard(visited: visited, content: content),
+            // The province map is for people living in Türkiye; accounts from
+            // before sign-up asked for a country keep seeing it.
+            if (user?.homeCountry == null || user?.homeCountry == 'TR') ...[
+              const SizedBox(height: 14),
+              _TurkeyProgressCard(visited: visited, content: content),
+            ],
             const SizedBox(height: 24),
             _SectionTitle(title: content.text('passport.stamps')),
             const SizedBox(height: 12),

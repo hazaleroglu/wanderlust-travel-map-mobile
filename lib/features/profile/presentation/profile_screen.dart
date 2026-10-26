@@ -6,6 +6,8 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:wanderlust_mobile/app/theme/app_theme.dart';
 import 'package:wanderlust_mobile/app/widgets/app_notice.dart';
 import 'package:wanderlust_mobile/app/widgets/app_widgets.dart';
+import 'package:wanderlust_mobile/core/countries/countries.dart';
+import 'package:wanderlust_mobile/core/countries/country_picker.dart';
 import 'package:wanderlust_mobile/core/network/network_providers.dart';
 import 'package:wanderlust_mobile/features/auth/presentation/auth_controller.dart';
 import 'package:wanderlust_mobile/features/content/domain/app_content.dart';
@@ -682,6 +684,63 @@ class ProfileScreen extends ConsumerWidget {
                         prefixIcon: const Icon(Icons.mail_outline_rounded),
                         hintText: email,
                       ),
+                    ),
+                    const SizedBox(height: 10),
+                    Consumer(
+                      builder: (context, ref, _) {
+                        final country = countryByCode(
+                          ref.watch(authControllerProvider).value?.homeCountry,
+                        );
+                        return InkWell(
+                          borderRadius: BorderRadius.circular(16),
+                          onTap: () async {
+                            final picked = await showCountryPicker(
+                              context,
+                              content: content,
+                              selectedCode: country?.code,
+                            );
+                            if (picked == null) return;
+                            try {
+                              await ref
+                                  .read(authControllerProvider.notifier)
+                                  .updateHomeCountry(picked.code);
+                              if (!rootContext.mounted) return;
+                              showAppNotice(
+                                rootContext,
+                                content.text('profile.countryUpdated'),
+                                tone: AppNoticeTone.success,
+                              );
+                            } catch (_) {
+                              if (!rootContext.mounted) return;
+                              showAppNotice(
+                                rootContext,
+                                content.text('profile.countryUpdateError'),
+                                tone: AppNoticeTone.error,
+                              );
+                            }
+                          },
+                          child: InputDecorator(
+                            isEmpty: country == null,
+                            decoration: InputDecoration(
+                              labelText: content.text('auth.country.label'),
+                              prefixIcon: country == null
+                                  ? const Icon(Icons.public_rounded)
+                                  : Padding(
+                                      padding: const EdgeInsets.all(12),
+                                      child: Text(
+                                        country.flag,
+                                        style: AppTypography.emojiSmall,
+                                      ),
+                                    ),
+                              suffixIcon: const Icon(Icons.expand_more_rounded),
+                            ),
+                            child: Text(
+                              country?.name(content.locale) ?? '',
+                              style: AppTypography.body,
+                            ),
+                          ),
+                        );
+                      },
                     ),
                     const SizedBox(height: 20),
                     FilledButton.icon(

@@ -180,6 +180,11 @@ class AppContent {
       'map.nearbySubtitle':
           '{count} yer, sana en yakından uzağa doğru sıralandı.',
       'map.nearbyEmpty': 'Seçili filtrelere uyan yer bulunamadı.',
+      'auth.country.label': 'Yaşadığın ülke',
+      'auth.validation.country': 'Yaşadığın ülkeyi seç.',
+      'country.searchHint': 'Ülke ara',
+      'profile.countryUpdated': 'Ülken güncellendi.',
+      'profile.countryUpdateError': 'Ülke güncellenemedi. Tekrar dene.',
       'smartPlan.button': 'Akıllı plan oluştur',
       'smartPlan.title': 'Akıllı gezi planı',
       'smartPlan.subtitle':
