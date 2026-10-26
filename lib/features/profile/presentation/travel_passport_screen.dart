@@ -5,6 +5,7 @@ import 'package:countries_world_map/data/maps/world_map.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wanderlust_mobile/app/theme/app_theme.dart';
+import 'package:wanderlust_mobile/app/widgets/app_notice.dart';
 import 'package:wanderlust_mobile/app/widgets/app_widgets.dart';
 import 'package:wanderlust_mobile/core/network/network_providers.dart';
 import 'package:wanderlust_mobile/features/achievements/domain/achievement.dart';
@@ -17,6 +18,7 @@ import 'package:wanderlust_mobile/features/places/domain/place.dart';
 import 'package:wanderlust_mobile/features/places/presentation/place_cover_image.dart';
 import 'package:wanderlust_mobile/features/places/presentation/place_details_sheet.dart';
 import 'package:wanderlust_mobile/features/places/presentation/places_controller.dart';
+import 'package:wanderlust_mobile/features/profile/application/turkey_provinces.dart';
 import 'package:wanderlust_mobile/features/routes/presentation/trip_plan_controller.dart';
 
 class TravelPassportScreen extends ConsumerWidget {
@@ -116,6 +118,8 @@ class TravelPassportScreen extends ConsumerWidget {
               visitedCountryCodes: visitedCountryCodes,
               content: content,
             ),
+            const SizedBox(height: 14),
+            _TurkeyProgressCard(visited: visited, content: content),
             const SizedBox(height: 24),
             _SectionTitle(title: content.text('passport.stamps')),
             const SizedBox(height: 12),
@@ -700,4 +704,111 @@ class _PassportEmptyState extends StatelessWidget {
           ],
         ),
       );
+}
+
+/// Turkey's 81 provinces, painted as the user visits places in them.
+class _TurkeyProgressCard extends StatelessWidget {
+  const _TurkeyProgressCard({required this.visited, required this.content});
+
+  final List<Place> visited;
+  final AppContent content;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final provinces = TurkeyProvinces.instance;
+    final counts = provinces.visitedCounts(visited);
+    final progress = counts.length / 81;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  content.text('passport.turkeyTitle'),
+                  style: AppTypography.cardTitle,
+                ),
+              ),
+              Text(
+                '${(progress * 100).round()}%',
+                style: AppTypography.cardTitle.copyWith(color: AppColors.cyan),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          AspectRatio(
+            aspectRatio: 792.6 / 334.6,
+            child: RepaintBoundary(
+              child: Semantics(
+                image: true,
+                label: content.format(
+                  'passport.turkeyProgress',
+                  {'count': counts.length},
+                ),
+                child: SimpleMap(
+                  instructions: SMapTurkey.instructions,
+                  defaultColor: scheme.onSurfaceVariant.withValues(alpha: .2),
+                  colors: {
+                    for (final code in counts.keys) code: AppColors.green,
+                  },
+                  countryBorder: CountryBorder(
+                    color: scheme.surfaceContainerHighest,
+                    width: .6,
+                  ),
+                  fit: BoxFit.contain,
+                  callback: (code, _, __) {
+                    final name = provinces.byCode(code)?.name ?? code;
+                    final count = counts[code] ?? 0;
+                    showAppNotice(
+                      context,
+                      count == 0
+                          ? content.format(
+                              'passport.provinceNotVisited',
+                              {'province': name},
+                            )
+                          : content.format('passport.provinceVisited', {
+                              'province': name,
+                              'count': count,
+                            }),
+                      duration: const Duration(seconds: 2),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(999),
+            child: LinearProgressIndicator(
+              value: progress,
+              minHeight: 7,
+              color: AppColors.green,
+              backgroundColor: scheme.outlineVariant,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            counts.isEmpty
+                ? content.text('passport.turkeyEmpty')
+                : content.format(
+                    'passport.turkeyProgress',
+                    {'count': counts.length},
+                  ),
+            style: AppTypography.caption.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

@@ -24,6 +24,7 @@ import 'package:wanderlust_mobile/features/routes/presentation/road_route_provid
 import 'package:wanderlust_mobile/features/routes/presentation/route_start_map_picker.dart';
 import 'package:wanderlust_mobile/features/routes/presentation/routes_controller.dart';
 import 'package:wanderlust_mobile/features/routes/presentation/shared_trip_plan.dart';
+import 'package:wanderlust_mobile/features/routes/presentation/smart_plan_sheet.dart';
 import 'package:wanderlust_mobile/features/routes/presentation/trip_plan_controller.dart';
 
 class RoutesScreen extends ConsumerStatefulWidget {
@@ -387,7 +388,16 @@ class _TripPlanTab extends ConsumerWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 14),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.tonalIcon(
+                  onPressed: () => showSmartPlanSheet(context),
+                  icon: const Icon(Icons.auto_awesome_rounded),
+                  label: Text(content.text('smartPlan.button')),
+                ),
+              ),
+              const SizedBox(height: 14),
               SizedBox(
                 height: 44,
                 child: ListView.separated(

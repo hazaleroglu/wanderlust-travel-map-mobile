@@ -206,6 +206,33 @@ class TripPlanController extends AsyncNotifier<List<TripPlanDay>> {
     }
   }
 
+  /// Saves a generated plan's days after the existing ones and selects the
+  /// first of them.
+  Future<void> applyGenerated(
+    List<({String name, List<String> placeIds})> days, {
+    DateTime? startDate,
+  }) async {
+    final response = await ref.read(apiClientProvider).post(
+      '/me/trip-plan/generated',
+      data: <String, dynamic>{
+        if (startDate != null) 'startDate': _dateParameter(startDate),
+        'days': [
+          for (final day in days)
+            <String, dynamic>{'name': day.name, 'placeIds': day.placeIds},
+        ],
+      },
+    );
+    final all = _sortDays(
+      (response.data as List<dynamic>)
+          .map((item) => TripPlanDay.fromJson(item as Map<String, dynamic>)),
+    );
+    state = AsyncData(all);
+    final first = all.where((day) => day.name == days.first.name);
+    if (first.isNotEmpty) {
+      ref.read(selectedTripDayProvider.notifier).select(first.first.id);
+    }
+  }
+
   static List<TripPlanDay> _sortDays(Iterable<TripPlanDay> values) {
     final days = values.toList();
     days.sort((left, right) {
