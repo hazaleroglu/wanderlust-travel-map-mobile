@@ -309,7 +309,13 @@ extension on AchievementId {
             'assets/achievements/aurora-history-2.jpg',
             'assets/achievements/aurora-history-3.jpg',
           ],
-        AchievementId.natureExplorer || AchievementId.adventurer => const [
+        AchievementId.natureExplorer ||
+        AchievementId.adventurer ||
+        AchievementId.lycianWay ||
+        AchievementId.carianTrail ||
+        AchievementId.stPaulTrail ||
+        AchievementId.phrygianWay =>
+          const [
             'assets/achievements/aurora-nature.jpg',
             'assets/achievements/aurora-nature-2.jpg',
             'assets/achievements/aurora-nature-3.jpg',

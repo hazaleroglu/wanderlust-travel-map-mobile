@@ -117,12 +117,17 @@ class MissionsSnapshot {
   final MissionStreak streak;
   final List<MissionCollection> collections;
 
-  /// Ids of everything finished, for spotting newly completed missions.
+  /// Ids of finished monthly missions, for spotting newly completed ones.
+  /// Route collections are celebrated as badges instead.
   Set<String> get completedIds => {
         for (final mission in monthly)
           if (mission.completed) mission.id,
+      };
+
+  /// Stage place ids per route collection, for the trail badges.
+  Map<String, List<String>> get routeStages => {
         for (final collection in collections)
-          if (collection.completed) 'collection:${collection.id}',
+          collection.id: collection.placeIds,
       };
 }
 

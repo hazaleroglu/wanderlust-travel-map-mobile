@@ -62,8 +62,9 @@ void main() {
     expect(snapshot.streak.recent.last, isTrue);
     expect(
       snapshot.completedIds,
-      {'2026-10:visitCategory:ancient', 'collection:phrygian-way'},
+      {'2026-10:visitCategory:ancient'},
     );
+    expect(snapshot.routeStages.keys, contains('phrygian-way'));
   });
 
   test('words missions in Turkish and English', () {

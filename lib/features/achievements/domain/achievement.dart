@@ -12,7 +12,19 @@ enum AchievementId {
   adventurer,
   cityHopper,
   fiveCountries,
+  lycianWay,
+  carianTrail,
+  stPaulTrail,
+  phrygianWay,
 }
+
+/// Trail badges and the route collection (from /me/missions) each one needs.
+const routeAchievements = {
+  AchievementId.lycianWay: 'lycian-way',
+  AchievementId.carianTrail: 'carian-trail',
+  AchievementId.stPaulTrail: 'st-paul-trail',
+  AchievementId.phrygianWay: 'phrygian-way',
+};
 
 class Achievement {
   const Achievement({
@@ -28,11 +40,22 @@ class Achievement {
   final bool unlocked;
 }
 
+/// [routeStages] maps a route collection id to its stage place ids; a trail
+/// badge unlocks once every stage is marked visited.
 List<Achievement> evaluateAchievements(
   List<Place> places,
-  int plannedCount,
-) {
+  int plannedCount, {
+  Map<String, List<String>> routeStages = const {},
+}) {
   final visited = places.where((place) => place.isVisited).toList();
+  final visitedIds = {for (final place in visited) place.id};
+  bool walked(AchievementId id) {
+    final stages = routeStages[routeAchievements[id]];
+    return stages != null &&
+        stages.isNotEmpty &&
+        stages.every(visitedIds.contains);
+  }
+
   final categories = visited.map((place) => place.category).toSet();
   final cities = visited.map((place) => place.city).toSet().length;
   final countries = visited.map((place) => place.countryCode).toSet().length;
@@ -120,5 +143,12 @@ List<Achievement> evaluateAchievements(
       detailKey: 'passport.achievement.countriesDetail',
       unlocked: countries >= 5,
     ),
+    for (final MapEntry(key: id) in routeAchievements.entries)
+      Achievement(
+        id: id,
+        titleKey: 'passport.achievement.${id.name}',
+        detailKey: 'passport.achievement.${id.name}Detail',
+        unlocked: walked(id),
+      ),
   ];
 }

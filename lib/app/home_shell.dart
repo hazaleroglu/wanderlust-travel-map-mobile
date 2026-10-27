@@ -53,12 +53,23 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     // look new, so nothing is compared until then.
     final sync = ref.watch(placesSyncProvider);
     final synced = sync.hasValue && !sync.isLoading;
-    if (synced && places != null && plan != null && user != null) {
+    // Trail badges need the route stages, so badges wait for missions too.
+    final missionsState = ref.watch(missionsProvider);
+    final missions = missionsState.value;
+    if (synced &&
+        !missionsState.isLoading &&
+        places != null &&
+        plan != null &&
+        user != null) {
       final plannedCount = plan.fold<int>(
         0,
         (total, day) => total + day.placeIds.length,
       );
-      final achievements = evaluateAchievements(places, plannedCount);
+      final achievements = evaluateAchievements(
+        places,
+        plannedCount,
+        routeStages: missions?.routeStages ?? const {},
+      );
       final signature = achievements
           .where((achievement) => achievement.unlocked)
           .map((achievement) => achievement.id.name)
@@ -81,7 +92,6 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         );
       }
     }
-    final missions = ref.watch(missionsProvider).value;
     if (missions != null && user != null) {
       final signature = (missions.completedIds.toList()..sort()).join('|');
       if (signature != _missionSignature) {
@@ -239,20 +249,6 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       );
       if (seen == null || !mounted) return;
       final content = ref.read(appContentProvider).valueOrFallback;
-      for (final collection in missions.collections) {
-        if (collection.completed &&
-            !seen.contains('collection:${collection.id}')) {
-          showAppNotice(
-            context,
-            content.format(
-              'missions.collectionCompletedNotice',
-              {'collection': collection.title},
-            ),
-            tone: AppNoticeTone.success,
-          );
-          return;
-        }
-      }
       for (final mission in missions.monthly) {
         if (mission.completed && !seen.contains(mission.id)) {
           showAppNotice(

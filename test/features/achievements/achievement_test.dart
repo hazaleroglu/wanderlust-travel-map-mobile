@@ -45,4 +45,45 @@ void main() {
     );
     expect(unlocked, isNot(contains(AchievementId.fiveCountries)));
   });
+
+  test('trail badges unlock once every stage is visited', () {
+    Place stage(String id, {bool visited = true}) => Place(
+          id: id,
+          name: id,
+          category: PlaceCategory.trekking,
+          latitude: 36,
+          longitude: 29,
+          city: '',
+          countryCode: 'TR',
+          description: '',
+          searchText: id,
+          isVisited: visited,
+        );
+    Set<AchievementId> unlocked(List<Place> places) => evaluateAchievements(
+          places,
+          0,
+          routeStages: const {
+            'phrygian-way': ['a', 'b', 'c'],
+            'lycian-way': ['d', 'e'],
+          },
+        )
+            .where((achievement) => achievement.unlocked)
+            .map((achievement) => achievement.id)
+            .toSet();
+
+    final walked = unlocked([stage('a'), stage('b'), stage('c'), stage('d')]);
+    expect(walked, contains(AchievementId.phrygianWay));
+    expect(walked, isNot(contains(AchievementId.lycianWay)));
+    expect(
+      unlocked([stage('a'), stage('b'), stage('c', visited: false)]),
+      isNot(contains(AchievementId.phrygianWay)),
+    );
+    // Without route data (missions not loaded) no trail badge unlocks.
+    expect(
+      evaluateAchievements([stage('a')], 0)
+          .where((achievement) => routeAchievements.containsKey(achievement.id))
+          .every((achievement) => !achievement.unlocked),
+      isTrue,
+    );
+  });
 }

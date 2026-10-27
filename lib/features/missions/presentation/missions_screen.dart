@@ -12,7 +12,6 @@ import 'package:wanderlust_mobile/features/places/presentation/place_details_she
 import 'package:wanderlust_mobile/features/places/presentation/places_controller.dart';
 
 const _streakColor = Color(0xFFF59E0B);
-const _gold = Color(0xFFB45309);
 
 /// Profile entry: this month's progress and the streak, opening [MissionsScreen].
 class MissionsEntryCard extends ConsumerWidget {
@@ -119,20 +118,6 @@ class MissionsScreen extends ConsumerWidget {
                     for (final mission in snapshot.monthly) ...[
                       _MissionCard(
                         mission: mission,
-                        places: places,
-                        content: content,
-                      ),
-                      const SizedBox(height: 10),
-                    ],
-                    const SizedBox(height: 10),
-                    Text(
-                      content.text('missions.collections'),
-                      style: AppTypography.sectionTitle,
-                    ),
-                    const SizedBox(height: 10),
-                    for (final collection in snapshot.collections) ...[
-                      _CollectionCard(
-                        collection: collection,
                         places: places,
                         content: content,
                       ),
@@ -289,106 +274,6 @@ class _MissionCard extends StatelessWidget {
             ),
           ],
         ],
-      ),
-    );
-  }
-}
-
-class _CollectionCard extends StatelessWidget {
-  const _CollectionCard({
-    required this.collection,
-    required this.places,
-    required this.content,
-  });
-
-  final MissionCollection collection;
-  final Map<String, Place> places;
-  final AppContent content;
-
-  @override
-  Widget build(BuildContext context) {
-    final done = collection.visitedIds.toSet();
-    final total = collection.placeIds.length;
-    return AppCard(
-      child: Theme(
-        // The tile's own dividers would double the card border.
-        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-        child: ExpansionTile(
-          tilePadding: EdgeInsets.zero,
-          childrenPadding: EdgeInsets.zero,
-          leading: Container(
-            width: 44,
-            height: 44,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: collection.completed
-                    ? _gold
-                    : Theme.of(context).colorScheme.outlineVariant,
-                width: collection.completed ? 3 : 1,
-              ),
-            ),
-            child: Text(collection.icon, style: AppTypography.emojiSmall),
-          ),
-          title: Text(collection.title, style: AppTypography.cardTitle),
-          subtitle: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 4),
-              Text(
-                collection.completed
-                    ? content.text('missions.collectionDone')
-                    : content.format('missions.collectionProgress', {
-                        'done': done.length,
-                        'total': total,
-                      }),
-                style: AppTypography.supporting.copyWith(
-                  color: collection.completed
-                      ? _gold
-                      : Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 6),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(6),
-                child: LinearProgressIndicator(
-                  value: done.length / total,
-                  minHeight: 5,
-                  color: collection.completed ? _gold : AppColors.cyan,
-                  backgroundColor: Theme.of(context).colorScheme.outlineVariant,
-                ),
-              ),
-            ],
-          ),
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(top: 4, bottom: 6),
-              child: Text(
-                collection.description,
-                style: AppTypography.supporting.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-            for (final id in collection.placeIds)
-              if (places[id] case final place?)
-                ListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(
-                    done.contains(id)
-                        ? Icons.check_circle_rounded
-                        : Icons.radio_button_unchecked_rounded,
-                    color: done.contains(id)
-                        ? AppColors.green
-                        : Theme.of(context).colorScheme.outlineVariant,
-                  ),
-                  title: Text(place.name, style: AppTypography.body),
-                  onTap: () => showPlaceDetailsSheet(context, place),
-                ),
-          ],
-        ),
       ),
     );
   }

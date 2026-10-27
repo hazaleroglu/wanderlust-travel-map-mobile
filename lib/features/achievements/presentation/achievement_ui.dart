@@ -15,6 +15,10 @@ extension AchievementUi on AchievementId {
         AchievementId.adventurer => Icons.bolt_rounded,
         AchievementId.cityHopper => Icons.location_city_rounded,
         AchievementId.fiveCountries => Icons.public_rounded,
+        AchievementId.lycianWay => Icons.hiking_rounded,
+        AchievementId.carianTrail => Icons.forest_rounded,
+        AchievementId.stPaulTrail => Icons.directions_walk_rounded,
+        AchievementId.phrygianWay => Icons.landscape_rounded,
       };
 
   Color get color => switch (this) {
@@ -29,5 +33,10 @@ extension AchievementUi on AchievementId {
         AchievementId.adventurer => AppColors.coral,
         AchievementId.cityHopper => AppColors.violet,
         AchievementId.fiveCountries => AppColors.violet,
+        AchievementId.lycianWay ||
+        AchievementId.carianTrail ||
+        AchievementId.stPaulTrail ||
+        AchievementId.phrygianWay =>
+          AppColors.gold,
       };
 }

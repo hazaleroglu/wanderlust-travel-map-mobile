@@ -12,6 +12,7 @@ import 'package:wanderlust_mobile/features/achievements/presentation/achievement
 import 'package:wanderlust_mobile/features/auth/presentation/auth_controller.dart';
 import 'package:wanderlust_mobile/features/content/domain/app_content.dart';
 import 'package:wanderlust_mobile/features/content/presentation/content_controller.dart';
+import 'package:wanderlust_mobile/features/missions/presentation/missions_controller.dart';
 import 'package:wanderlust_mobile/features/places/domain/place.dart';
 import 'package:wanderlust_mobile/features/places/presentation/places_controller.dart';
 import 'package:wanderlust_mobile/features/profile/application/passport_stamps.dart';
@@ -47,6 +48,7 @@ class TravelPassportScreen extends ConsumerWidget {
     final achievements = evaluateAchievements(
       places,
       tripPlan.fold<int>(0, (total, day) => total + day.placeIds.length),
+      routeStages: ref.watch(missionsProvider).value?.routeStages ?? const {},
     );
     final textScale = MediaQuery.textScalerOf(context).scale(1);
     final achievementAspectRatio =
