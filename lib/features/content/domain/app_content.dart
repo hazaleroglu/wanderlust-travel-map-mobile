@@ -158,6 +158,8 @@ class AppContent {
       'error.networkUnavailable':
           'Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edin.',
       'error.sessionExpired': 'Oturumun sona erdi. Lütfen tekrar giriş yap.',
+      'error.invalidCredentials': 'E-posta veya şifre hatalı.',
+      'error.emailNotVerified': 'Giriş yapmadan önce e-posta adresini doğrula.',
       'error.notFound': 'Aradığın içerik bulunamadı.',
       'error.server':
           'Sunucuda bir sorun oluştu. Lütfen daha sonra tekrar dene.',

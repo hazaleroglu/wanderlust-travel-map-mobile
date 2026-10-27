@@ -82,7 +82,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       next.whenOrNull(
         error: (error, _) => showAppNotice(
           context,
-          localizedError(error, content),
+          localizedAuthError(error, content),
           tone: AppNoticeTone.error,
         ),
       );
