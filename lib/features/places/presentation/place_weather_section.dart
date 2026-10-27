@@ -106,7 +106,8 @@ class PlaceWeatherSection extends ConsumerWidget {
               ? month(range.$1)
               : '${month(range.$1)} – ${month(range.$2)}',
         )
-        .join(content.text('weather.periodJoin'));
+        // Content values arrive trimmed, so the spaces are added here.
+        .join(' ${content.text('weather.periodJoin').trim()} ');
   }
 }
 

@@ -61,6 +61,37 @@ void main() {
     expect(weather.showsWind, isFalse);
   });
 
+  testWidgets('joins two best periods with spaced "ve"', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appContentProvider.overrideWith(_FallbackContent.new),
+          placeWeatherProvider('plc_goreme').overrideWith(
+            (ref) async => PlaceWeather.fromJson({
+              'forecast': null,
+              'bestPeriod': {
+                'allYear': false,
+                'months': [
+                  [4, 6],
+                  [9, 10],
+                ],
+              },
+            }),
+          ),
+        ],
+        child: const MaterialApp(
+          home: Scaffold(body: PlaceWeatherSection(placeId: 'plc_goreme')),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('En iyi dönem: Nisan – Haziran ve Eylül – Ekim'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('shows days, wind labels and the best period', (tester) async {
     await tester.pumpWidget(
       ProviderScope(

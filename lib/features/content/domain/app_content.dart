@@ -183,7 +183,7 @@ class AppContent {
           'Rüzgâra göre kaba bir değerlendirme; yerel koşulları kontrol et.',
       'weather.bestPeriod': 'En iyi dönem: {period}',
       'weather.allYear': 'Tüm yıl',
-      'weather.periodJoin': ' ve ',
+      'weather.periodJoin': 've',
       'weather.source': 'Hava verisi: MET Norway',
       'weather.weekday.1': 'Pzt',
       'weather.weekday.2': 'Sal',
