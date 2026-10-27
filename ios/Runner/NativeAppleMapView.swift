@@ -380,24 +380,41 @@ final class NativeAppleMapView: NSObject, FlutterPlatformView, MKMapViewDelegate
   }
 }
 
-/// A cluster bubble tinted with its most common category and sized by how
-/// many places it holds. The label underneath keeps MapKit's own cluster title
-/// and subtitle ("Yuvarlakçay Doğa Parkı", "+13 tane daha").
+/// A cluster bubble in the app's navy with a thin ring in its most common
+/// category's colour, sized by how many places it holds. Underneath, a navy
+/// pill carries MapKit's own cluster title and subtitle
+/// ("Yuvarlakçay Doğa Parkı", "+13 tane daha").
 private final class WanderlustClusterView: MKAnnotationView {
+  private static let navy = UIColor(red: 0x10 / 255, green: 0x2B / 255, blue: 0x45 / 255, alpha: 1)
+  private static let cyan = UIColor(red: 0x08 / 255, green: 0xCF / 255, blue: 0xE8 / 255, alpha: 1)
+  private static let ink = UIColor(red: 0xF1 / 255, green: 0xF5 / 255, blue: 0xF9 / 255, alpha: 1)
+
+  private let pill = UIView()
   private let titleLabel = UILabel()
   private let subtitleLabel = UILabel()
 
   override init(annotation: MKAnnotation?, reuseIdentifier: String?) {
     super.init(annotation: annotation, reuseIdentifier: reuseIdentifier)
     clipsToBounds = false
+    pill.backgroundColor = Self.navy
+    pill.layer.cornerRadius = 9
+    pill.layer.shadowColor = UIColor.black.cgColor
+    pill.layer.shadowOpacity = 0.25
+    pill.layer.shadowRadius = 3
+    pill.layer.shadowOffset = CGSize(width: 0, height: 1)
+    addSubview(pill)
     // One line each, so a long title is shortened instead of pushing the
     // "+N tane daha" line out.
     for label in [titleLabel, subtitleLabel] {
       label.numberOfLines = 1
       label.lineBreakMode = .byTruncatingTail
       label.textAlignment = .center
-      addSubview(label)
+      pill.addSubview(label)
     }
+    titleLabel.font = .systemFont(ofSize: 11, weight: .semibold)
+    titleLabel.textColor = Self.ink
+    subtitleLabel.font = .systemFont(ofSize: 11, weight: .medium)
+    subtitleLabel.textColor = Self.cyan
   }
 
   required init?(coder: NSCoder) {
@@ -410,60 +427,53 @@ private final class WanderlustClusterView: MKAnnotationView {
     // log2 keeps big clusters from swallowing the map: 2 → 34pt, 10 → 45pt,
     // 100 → 60pt, capped at 64pt.
     let diameter = min(64, 28 + 6.5 * log2(CGFloat(max(count, 2))))
-    image = Self.bubble(count: count, diameter: diameter, color: Self.dominantColor(of: members))
+    image = Self.bubble(count: count, diameter: diameter, ring: Self.dominantColor(of: members))
     centerOffset = .zero
 
-    titleLabel.attributedText = NSAttributedString(
-      string: cluster.title ?? "",
-      attributes: Self.labelAttributes(weight: .semibold)
-    )
-    subtitleLabel.attributedText = NSAttributedString(
-      string: cluster.subtitle ?? "",
-      attributes: Self.labelAttributes(weight: .medium)
-    )
-    let width: CGFloat = 150
+    titleLabel.text = cluster.title
+    subtitleLabel.text = cluster.subtitle
+    let padding: CGFloat = 8
     let lineHeight: CGFloat = 14
-    titleLabel.frame = CGRect(x: (diameter - width) / 2, y: diameter + 2, width: width, height: lineHeight)
+    let textWidth = min(
+      150 - padding * 2,
+      max(titleLabel.intrinsicContentSize.width, subtitleLabel.intrinsicContentSize.width)
+    )
+    let pillWidth = textWidth + padding * 2
+    pill.frame = CGRect(x: (diameter - pillWidth) / 2, y: diameter + 3, width: pillWidth, height: lineHeight * 2 + 6)
+    titleLabel.frame = CGRect(x: padding, y: 3, width: textWidth, height: lineHeight)
     subtitleLabel.frame = titleLabel.frame.offsetBy(dx: 0, dy: lineHeight)
+    pill.isHidden = (cluster.title ?? "").isEmpty
   }
 
-  private static func labelAttributes(weight: UIFont.Weight) -> [NSAttributedString.Key: Any] {
-    [
-      .font: UIFont.systemFont(ofSize: 11, weight: weight),
-      .foregroundColor: UIColor.label,
-      // A halo in the background colour keeps the text readable on any tile.
-      .strokeColor: UIColor.systemBackground,
-      .strokeWidth: -3.0,
-    ]
-  }
-
+  /// The most common category's hue, softened so the ring reads as an accent.
   private static func dominantColor(of members: [WanderlustAnnotation]) -> UIColor {
     var counts: [Int: Int] = [:]
     for member in members {
       counts[Int((member.hue * 360).rounded()), default: 0] += 1
     }
     guard let hue = counts.max(by: { $0.value < $1.value })?.key else {
-      return UIColor(red: 0.31, green: 0.27, blue: 0.90, alpha: 1)
+      return cyan
     }
-    return UIColor(hue: CGFloat(hue) / 360, saturation: 0.82, brightness: 0.92, alpha: 1)
+    return UIColor(hue: CGFloat(hue) / 360, saturation: 0.6, brightness: 0.97, alpha: 1)
   }
 
-  private static func bubble(count: Int, diameter: CGFloat, color: UIColor) -> UIImage {
+  private static func bubble(count: Int, diameter: CGFloat, ring: UIColor) -> UIImage {
     let size = CGSize(width: diameter, height: diameter)
     return UIGraphicsImageRenderer(size: size).image { context in
       let graphics = context.cgContext
       let rect = CGRect(origin: .zero, size: size)
       graphics.setShadow(offset: CGSize(width: 0, height: 2), blur: 4, color: UIColor.black.withAlphaComponent(0.3).cgColor)
-      UIColor.white.setFill()
+      ring.setFill()
       UIBezierPath(ovalIn: rect.insetBy(dx: 2, dy: 2)).fill()
       graphics.setShadow(offset: .zero, blur: 0, color: nil)
-      color.setFill()
-      UIBezierPath(ovalIn: rect.insetBy(dx: 5, dy: 5)).fill()
+      navy.setFill()
+      let ringWidth = max(3, diameter * 0.07)
+      UIBezierPath(ovalIn: rect.insetBy(dx: 2 + ringWidth, dy: 2 + ringWidth)).fill()
 
       let text = "\(count)" as NSString
       let attributes: [NSAttributedString.Key: Any] = [
         .font: UIFont.systemFont(ofSize: max(12, diameter * 0.32), weight: .bold),
-        .foregroundColor: UIColor.white,
+        .foregroundColor: ink,
       ]
       let textSize = text.size(withAttributes: attributes)
       text.draw(
