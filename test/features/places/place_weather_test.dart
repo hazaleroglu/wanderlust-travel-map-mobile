@@ -93,6 +93,11 @@ void main() {
   });
 
   testWidgets('shows days, wind labels and the best period', (tester) async {
+    // A narrow phone: three wind columns must still fit.
+    tester.view
+      ..physicalSize = const Size(1125, 2436)
+      ..devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -110,6 +115,8 @@ void main() {
     expect(find.text('Bugün'), findsOneWidget);
     expect(find.text('Çar'), findsOneWidget);
     expect(find.text('18 kn'), findsOneWidget);
+    expect(find.text('33 km/sa'), findsOneWidget);
+    expect(find.text("Kuzeybatı'dan"), findsNWidgets(3));
     expect(find.text('Uygun'), findsOneWidget);
     expect(find.text('Rüzgâr zayıf'), findsOneWidget);
     expect(find.text('Rüzgâr sert'), findsOneWidget);

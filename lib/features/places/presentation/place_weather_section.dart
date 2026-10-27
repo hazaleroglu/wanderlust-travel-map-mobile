@@ -265,8 +265,16 @@ class _WindCard extends StatelessWidget {
             ),
           ],
         ),
+        // Knots for the sailors, km/h for everyone else.
         Text(
-          content.text('weather.dir.${day.windCompass}'),
+          content.format('weather.kmh', {
+            'kmh': (day.windKnots * 1.852).round(),
+          }),
+          style: AppTypography.caption,
+        ),
+        Text(
+          // Where the wind comes from; the arrow shows where it blows to.
+          content.text('weather.from.${day.windCompass}'),
           style: AppTypography.caption.copyWith(color: muted),
         ),
         const SizedBox(height: 5),
