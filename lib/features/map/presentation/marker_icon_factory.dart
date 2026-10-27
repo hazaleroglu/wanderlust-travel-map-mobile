@@ -98,12 +98,14 @@ typedef ClusterMarkerImage = ({
 
 const _clusterNavy = Color(0xFF102B45);
 const _clusterInk = Color(0xFFF1F5F9);
-const _clusterCyan = Color(0xFF08CFE8);
+// Google's map tiles are light, so labels are dark text on a white halo.
+const _clusterLabel = Color(0xFF102B45);
+const _clusterLabelMuted = Color(0xFF475569);
 const _clusterScale = 3.0;
 
 /// The iOS cluster look: a navy bubble with a thin ring in the main
-/// category's colour and the count, and a navy pill underneath with the
-/// cluster's name and "+N tane daha". Sizes are logical points.
+/// category's colour and the count, and underneath, on a halo rather than a
+/// background, the cluster's name and "+N tane daha". Sizes are logical points.
 Future<ClusterMarkerImage> createClusterMarker({
   required int count,
   required Color ring,
@@ -114,28 +116,43 @@ Future<ClusterMarkerImage> createClusterMarker({
   // 100 → 60pt, capped at 64pt (same as iOS).
   final diameter =
       math.min(64.0, 28 + 6.5 * math.log(math.max(count, 2)) / math.ln2);
-  const padding = 8.0;
-  const maxTextWidth = 134.0;
+  const maxTextWidth = 150.0;
   const lineHeight = 14.0;
   const shadowRoom = 4.0;
 
-  TextPainter label(String text, Color color, FontWeight weight) => TextPainter(
-        text: TextSpan(
-          text: text,
-          style: TextStyle(fontSize: 11, fontWeight: weight, color: color),
+  // Each line is drawn twice: a white outline (the halo), then the text.
+  (TextPainter, TextPainter) label(
+    String text,
+    Color color,
+    FontWeight weight,
+  ) {
+    TextPainter painter(TextStyle style) => TextPainter(
+          text: TextSpan(text: text, style: style),
+          maxLines: 1,
+          ellipsis: '…',
+          textDirection: TextDirection.ltr,
+        )..layout(maxWidth: maxTextWidth);
+    final style = TextStyle(fontSize: 11, fontWeight: weight);
+    return (
+      painter(
+        style.copyWith(
+          foreground: Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 3
+            ..strokeJoin = StrokeJoin.round
+            ..color = Colors.white.withValues(alpha: .92),
         ),
-        maxLines: 1,
-        ellipsis: '…',
-        textDirection: TextDirection.ltr,
-      )..layout(maxWidth: maxTextWidth);
+      ),
+      painter(style.copyWith(color: color)),
+    );
+  }
 
-  final titlePainter = label(title, _clusterInk, FontWeight.w600);
-  final subtitlePainter = label(subtitle, _clusterCyan, FontWeight.w500);
-  final textWidth = math.max(titlePainter.width, subtitlePainter.width);
-  final pillSize = Size(textWidth + padding * 2, lineHeight * 2 + 6);
-  final width = math.max(diameter, pillSize.width) + shadowRoom * 2;
-  final pillTop = shadowRoom + diameter + 3;
-  final height = pillTop + pillSize.height + shadowRoom;
+  final titlePainters = label(title, _clusterLabel, FontWeight.w600);
+  final subtitlePainters = label(subtitle, _clusterLabelMuted, FontWeight.w500);
+  final textWidth = math.max(titlePainters.$1.width, subtitlePainters.$1.width);
+  final width = math.max(diameter, textWidth + 4) + shadowRoom * 2;
+  final textTop = shadowRoom + diameter + 2;
+  final height = textTop + lineHeight * 2 + shadowRoom;
   final bubbleCenter = Offset(width / 2, shadowRoom + diameter / 2);
 
   final recorder = ui.PictureRecorder();
@@ -168,21 +185,14 @@ Future<ClusterMarkerImage> createClusterMarker({
     bubbleCenter - Offset(countPainter.width / 2, countPainter.height / 2),
   );
 
-  final pill = RRect.fromRectAndRadius(
-    Offset((width - pillSize.width) / 2, pillTop) & pillSize,
-    const Radius.circular(9),
-  );
-  canvas
-    ..drawRRect(pill.shift(const Offset(0, 1)), shadow)
-    ..drawRRect(pill, Paint()..color = _clusterNavy);
-  titlePainter.paint(
-    canvas,
-    Offset((width - titlePainter.width) / 2, pillTop + 3),
-  );
-  subtitlePainter.paint(
-    canvas,
-    Offset((width - subtitlePainter.width) / 2, pillTop + 3 + lineHeight),
-  );
+  for (final (painters, top) in [
+    (titlePainters, textTop),
+    (subtitlePainters, textTop + lineHeight),
+  ]) {
+    final left = (width - painters.$1.width) / 2;
+    painters.$1.paint(canvas, Offset(left, top));
+    painters.$2.paint(canvas, Offset(left, top));
+  }
 
   final image = await recorder.endRecording().toImage(
         (width * _clusterScale).ceil(),

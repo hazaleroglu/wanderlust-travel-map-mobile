@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wanderlust_mobile/core/database/database_provider.dart';
 import 'package:wanderlust_mobile/core/network/network_providers.dart';
@@ -78,9 +76,17 @@ final placeFiltersProvider =
   PlaceFiltersNotifier.new,
 );
 
+/// Completes once the catalog and the user's favourites and visits have been
+/// fetched (or the fetch gave up offline). Until then the local list may
+/// still lack the user's visits.
+final placesSyncProvider = FutureProvider<void>(
+  (ref) => ref.watch(placeRepositoryProvider).synchronize(),
+);
+
 final allPlacesProvider = StreamProvider<List<Place>>((ref) {
   final repository = ref.watch(placeRepositoryProvider);
-  unawaited(repository.synchronize());
+  // Starts the sync alongside the local stream without waiting for it.
+  ref.listen(placesSyncProvider, (_, __) {});
   return repository.watchPlaces();
 });
 

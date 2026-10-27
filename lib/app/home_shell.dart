@@ -34,6 +34,7 @@ class HomeShell extends ConsumerStatefulWidget {
 class _HomeShellState extends ConsumerState<HomeShell> {
   var _index = 0;
   var _achievementReady = false;
+  var _stampsReady = false;
   var _checkingAchievements = false;
   String? _achievementSignature;
   var _checkingStamps = false;
@@ -48,7 +49,11 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     final places = ref.watch(allPlacesProvider).value;
     final plan = ref.watch(tripPlanProvider).value;
     final user = ref.watch(authControllerProvider).value;
-    if (places != null && plan != null && user != null) {
+    // Before the user's visits are synced every earned badge and stamp would
+    // look new, so nothing is compared until then.
+    final sync = ref.watch(placesSyncProvider);
+    final synced = sync.hasValue && !sync.isLoading;
+    if (synced && places != null && plan != null && user != null) {
       final plannedCount = plan.fold<int>(
         0,
         (total, day) => total + day.placeIds.length,
@@ -66,7 +71,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       }
     }
     // The catalog must be loaded, or every existing stamp would look new.
-    if (places != null && places.isNotEmpty && user != null) {
+    if (synced && places != null && places.isNotEmpty && user != null) {
       final stamps = earnedStamps(places, locale: content.locale);
       final signature = stamps.map((stamp) => stamp.key).join('|');
       if (signature != _stampSignature) {
@@ -156,20 +161,22 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       final unlocked = achievements
           .where((achievement) => achievement.unlocked)
           .toList(growable: false);
-      if (!_achievementReady && stored == null) {
+      final seen = stored == null
+          ? <String>{}
+          : (jsonDecode(stored) as List<dynamic>).cast<String>().toSet();
+      // Badges already earned when the app opens (on this or another device)
+      // are only recorded; celebrations are for ones earned in this session.
+      if (!_achievementReady) {
         await storage.write(
           key: key,
           value: jsonEncode(
-            unlocked.map((achievement) => achievement.id.name).toList(),
+            {...seen, ...unlocked.map((achievement) => achievement.id.name)}
+                .toList(),
           ),
         );
         _achievementReady = true;
         return;
       }
-      _achievementReady = true;
-      final seen = stored == null
-          ? <String>{}
-          : (jsonDecode(stored) as List<dynamic>).cast<String>().toSet();
       final newlyUnlocked = unlocked
           .where((achievement) => !seen.contains(achievement.id.name))
           .toList(growable: false);
@@ -264,8 +271,8 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     }
   }
 
-  /// Celebrates passport stamps earned since the last check. The first run on
-  /// a device only records what is already there.
+  /// Celebrates passport stamps earned during this session; the first check
+  /// after opening the app only records what is already there.
   Future<void> _checkStamps(List<PassportStamp> stamps, String userId) async {
     if (!mounted) return;
     if (_checkingAchievements || _checkingStamps) {
@@ -285,7 +292,10 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         key: key,
         value: jsonEncode({...?seen, ...keys}.toList()),
       );
-      if (seen == null) return;
+      if (seen == null || !_stampsReady) {
+        _stampsReady = true;
+        return;
+      }
       final fresh = stamps
           .where((stamp) => !seen.contains(stamp.key))
           .toList(growable: false);

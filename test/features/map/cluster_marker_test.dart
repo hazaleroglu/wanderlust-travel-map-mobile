@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:wanderlust_mobile/features/map/presentation/marker_icon_factory.dart';
 
 void main() {
-  testWidgets('cluster marker has the bubble on top and the label pill below',
+  testWidgets('cluster marker has the bubble on top and the label below',
       (tester) async {
     await tester.runAsync(() async {
       final small = await createClusterMarker(
@@ -23,8 +23,8 @@ void main() {
 
       // Bigger clusters get a bigger bubble; long names are cut short.
       expect(big.height, greaterThan(small.height));
-      // 134pt text + pill padding + shadow room: long names are cut there.
-      expect(big.width, lessThanOrEqualTo(134 + 16 + 8));
+      // 150pt of text plus shadow room: long names are cut there.
+      expect(big.width, lessThanOrEqualTo(150 + 4 + 8));
       expect(small.width, lessThan(big.width));
       for (final image in [small, big]) {
         expect(image.anchor.dx, .5);
