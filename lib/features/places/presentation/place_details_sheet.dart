@@ -13,6 +13,7 @@ import 'package:wanderlust_mobile/features/lists/presentation/place_lists_contro
 import 'package:wanderlust_mobile/features/places/domain/place.dart';
 import 'package:wanderlust_mobile/features/places/presentation/place_category_ui.dart';
 import 'package:wanderlust_mobile/features/places/presentation/place_rating_badge.dart';
+import 'package:wanderlust_mobile/features/places/presentation/place_weather_section.dart';
 import 'package:wanderlust_mobile/features/places/presentation/places_controller.dart';
 import 'package:wanderlust_mobile/features/routes/presentation/plan_day_picker_sheet.dart';
 import 'package:wanderlust_mobile/features/routes/presentation/trip_plan_controller.dart';
@@ -209,6 +210,7 @@ class _PlaceDetailsSheet extends ConsumerWidget {
                         ),
                     ],
                   ),
+                  PlaceWeatherSection(placeId: place.id),
                   if (place.experience?.isNotEmpty ?? false) ...[
                     const SizedBox(height: 18),
                     _InfoCard(
