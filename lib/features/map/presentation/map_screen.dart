@@ -13,6 +13,7 @@ import 'package:wanderlust_mobile/core/network/network_providers.dart';
 import 'package:wanderlust_mobile/features/auth/presentation/auth_controller.dart';
 import 'package:wanderlust_mobile/features/content/domain/app_content.dart';
 import 'package:wanderlust_mobile/features/content/presentation/content_controller.dart';
+import 'package:wanderlust_mobile/features/map/application/place_clusters.dart';
 import 'package:wanderlust_mobile/features/map/presentation/marker_icon_factory.dart';
 import 'package:wanderlust_mobile/features/map/presentation/native_apple_map.dart';
 import 'package:wanderlust_mobile/features/places/application/place_recommendations.dart';
@@ -35,13 +36,25 @@ class MapScreen extends ConsumerStatefulWidget {
 }
 
 class _MapScreenState extends ConsumerState<MapScreen> {
-  static const _clusterManagerId = google.ClusterManagerId('wanderlust');
+  static const _initialZoom = 5.0;
   google.GoogleMapController? _googleMapController;
   NativeAppleMapController? _appleMapController;
   final Map<String, google.BitmapDescriptor> _markerIcons = {};
   final Set<String> _loadingMarkerIcons = {};
   final _searchController = TextEditingController();
-  List<Place>? _cachedGooglePlaces;
+  // Android draws its own clusters (Google's renderer can't be styled):
+  // recomputed for the places and zoom whenever the camera settles.
+  final Map<String, ({google.BitmapDescriptor icon, Offset anchor})>
+      _clusterIcons = {};
+  List<Place> _googlePlaces = const [];
+  AppContent _googleContent = AppContent.fallback;
+  var _googleZoom = _initialZoom;
+  List<PlaceCluster> _clusters = const [];
+  List<Place>? _clusteredPlaces;
+  double? _clusteredZoom;
+  AppContent? _clusteredContent;
+  var _clusterGeneration = 0;
+  List<PlaceCluster>? _cachedGoogleClusters;
   Set<google.Marker> _cachedGoogleMarkers = const {};
   List<Place>? _cachedApplePlaces;
   AppContent? _cachedAppleContent;
@@ -252,7 +265,10 @@ class _MapScreenState extends ConsumerState<MapScreen> {
         if (defaultTargetPlatform == TargetPlatform.android) {
           // Bitmap markers are only used by Google Maps; iOS draws natively.
           _prepareMarkerIcons(items);
-          return _buildGoogleMap(items);
+          _googlePlaces = items;
+          _googleContent = content;
+          _scheduleClusters();
+          return _buildGoogleMap();
         }
         if (defaultTargetPlatform == TargetPlatform.iOS) {
           return _buildAppleMap(items, content);
@@ -270,10 +286,10 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     );
   }
 
-  Widget _buildGoogleMap(List<Place> places) => google.GoogleMap(
+  Widget _buildGoogleMap() => google.GoogleMap(
         initialCameraPosition: const google.CameraPosition(
           target: google.LatLng(36.6217, 29.1164),
-          zoom: 5,
+          zoom: _initialZoom,
         ),
         minMaxZoomPreference: const google.MinMaxZoomPreference(2, 20),
         compassEnabled: true,
@@ -283,54 +299,137 @@ class _MapScreenState extends ConsumerState<MapScreen> {
         zoomControlsEnabled: false,
         onTap: (_) => _clearSelection(),
         onMapCreated: (controller) => _googleMapController = controller,
-        clusterManagers: {
-          google.ClusterManager(
-            clusterManagerId: _clusterManagerId,
-            onClusterTap: _expandGoogleCluster,
-          ),
-        },
-        markers: _googleMarkersFor(places),
+        onCameraMove: (position) => _googleZoom = position.zoom,
+        onCameraIdle: _scheduleClusters,
+        markers: _googleMarkers(),
       );
 
-  Set<google.Marker> _googleMarkersFor(List<Place> places) {
-    if (identical(_cachedGooglePlaces, places) &&
+  /// Re-clusters when the places, the language or the zoom (to a quarter
+  /// step) changed. The new markers replace the old ones only once all their
+  /// images are drawn, so the map never flashes empty or default pins.
+  void _scheduleClusters() {
+    final zoom = (_googleZoom * 4).round() / 4;
+    if (identical(_clusteredPlaces, _googlePlaces) &&
+        identical(_clusteredContent, _googleContent) &&
+        _clusteredZoom == zoom) {
+      return;
+    }
+    _clusteredPlaces = _googlePlaces;
+    _clusteredContent = _googleContent;
+    _clusteredZoom = zoom;
+    final generation = ++_clusterGeneration;
+    final places = _googlePlaces;
+    final content = _googleContent;
+    final clusters = clusterPlaces(places, zoom: zoom);
+    final needed = {
+      for (final cluster in clusters)
+        if (!cluster.isSingle) _clusterIconKey(cluster, content): cluster,
+    };
+    if (_clusterIcons.length > 400) {
+      _clusterIcons.removeWhere((key, _) => !needed.containsKey(key));
+    }
+    final missing = needed.entries
+        .where((entry) => !_clusterIcons.containsKey(entry.key))
+        .toList(growable: false);
+
+    Future.wait(
+      missing.map((entry) async {
+        final cluster = entry.value;
+        final image = await createClusterMarker(
+          count: cluster.places.length,
+          ring: _clusterRing(cluster.dominantCategory),
+          title: cluster.representative.name,
+          subtitle: _clusterSubtitle(cluster, content),
+        );
+        return (
+          key: entry.key,
+          icon: google.BitmapDescriptor.bytes(
+            image.bytes,
+            width: image.width,
+            height: image.height,
+          ),
+          anchor: image.anchor,
+        );
+      }),
+    ).then((results) {
+      if (!mounted || generation != _clusterGeneration) return;
+      setState(() {
+        for (final result in results) {
+          _clusterIcons[result.key] =
+              (icon: result.icon, anchor: result.anchor);
+        }
+        _clusters = clusters;
+      });
+    }).catchError((Object _) {
+      // Drawing failed: try again on the next camera stop.
+      if (generation == _clusterGeneration) _clusteredZoom = null;
+    });
+  }
+
+  String _clusterSubtitle(PlaceCluster cluster, AppContent content) =>
+      content.format('map.clusterMore', {'count': cluster.places.length - 1});
+
+  String _clusterIconKey(PlaceCluster cluster, AppContent content) =>
+      '${cluster.places.length}|${cluster.dominantCategory.name}|'
+      '${cluster.representative.name}|${_clusterSubtitle(cluster, content)}';
+
+  /// The category colour softened into an accent ring, as on iOS.
+  Color _clusterRing(PlaceCategory category) =>
+      HSVColor.fromColor(Color(category.colorValue))
+          .withSaturation(.6)
+          .withValue(.97)
+          .toColor();
+
+  Set<google.Marker> _googleMarkers() {
+    if (identical(_cachedGoogleClusters, _clusters) &&
         _cachedGoogleMarkerRevision == _markerRevision) {
       return _cachedGoogleMarkers;
     }
-    _cachedGooglePlaces = places;
+    _cachedGoogleClusters = _clusters;
     _cachedGoogleMarkerRevision = _markerRevision;
-    return _cachedGoogleMarkers = places
-        .map(
-          (place) => google.Marker(
-            markerId: google.MarkerId(place.id),
-            position: google.LatLng(place.latitude, place.longitude),
-            icon: _markerIcons[_markerKey(place)] ??
+    final content = _clusteredContent ?? _googleContent;
+    return _cachedGoogleMarkers = {
+      for (final cluster in _clusters)
+        if (cluster.isSingle)
+          google.Marker(
+            markerId: google.MarkerId(cluster.representative.id),
+            position: google.LatLng(
+              cluster.representative.latitude,
+              cluster.representative.longitude,
+            ),
+            icon: _markerIcons[_markerKey(cluster.representative)] ??
                 google.BitmapDescriptor.defaultMarkerWithHue(
-                  _markerHue(place.category.colorValue),
+                  _markerHue(cluster.representative.category.colorValue),
                 ),
-            clusterManagerId: _clusterManagerId,
             infoWindow: google.InfoWindow.noText,
-            onTap: () => _selectPlace(place),
+            onTap: () => _selectPlace(cluster.representative),
+          )
+        else if (_clusterIcons[_clusterIconKey(cluster, content)]
+            case final image?)
+          google.Marker(
+            markerId: google.MarkerId(cluster.id),
+            position: google.LatLng(cluster.latitude, cluster.longitude),
+            icon: image.icon,
+            anchor: image.anchor,
+            // Bigger clusters stay on top where markers overlap.
+            zIndexInt: cluster.places.length,
+            infoWindow: google.InfoWindow.noText,
+            onTap: () => _expandGoogleCluster(cluster),
           ),
-        )
-        .toSet();
+    };
   }
 
-  Future<void> _expandGoogleCluster(google.Cluster cluster) async {
+  Future<void> _expandGoogleCluster(PlaceCluster cluster) async {
     final controller = _googleMapController;
     if (controller == null) return;
 
     final bounds = cluster.bounds;
-    final latitudeSpan =
-        (bounds.northeast.latitude - bounds.southwest.latitude).abs();
-    final longitudeSpan =
-        (bounds.northeast.longitude - bounds.southwest.longitude).abs();
-
-    if (latitudeSpan < .00001 && longitudeSpan < .00001) {
+    if ((bounds.north - bounds.south).abs() < .00001 &&
+        (bounds.east - bounds.west).abs() < .00001) {
       final currentZoom = await controller.getZoomLevel();
       await controller.animateCamera(
         google.CameraUpdate.newLatLngZoom(
-          cluster.position,
+          google.LatLng(cluster.latitude, cluster.longitude),
           (currentZoom + 3).clamp(2, 20).toDouble(),
         ),
       );
@@ -338,7 +437,13 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     }
 
     await controller.animateCamera(
-      google.CameraUpdate.newLatLngBounds(bounds, 72),
+      google.CameraUpdate.newLatLngBounds(
+        google.LatLngBounds(
+          southwest: google.LatLng(bounds.south, bounds.west),
+          northeast: google.LatLng(bounds.north, bounds.east),
+        ),
+        72,
+      ),
     );
   }
 

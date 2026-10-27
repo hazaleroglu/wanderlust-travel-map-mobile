@@ -171,6 +171,7 @@ class AppContent {
           'Farklı bir isim, şehir veya kategoriyle tekrar deneyebilirsin.',
       'map.welcome': 'Hoşgeldin, {name}',
       'map.clearSearch': 'Aramayı temizle',
+      'map.clusterMore': '+{count} tane daha',
       'map.filters': 'Filtreler',
       'map.all': 'Tümü',
       'map.favorites': 'Favoriler',

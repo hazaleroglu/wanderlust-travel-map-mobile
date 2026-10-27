@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -84,4 +85,114 @@ Future<Uint8List> createWanderlustMarker({
       await recorder.endRecording().toImage(width.toInt(), height.toInt());
   final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
   return bytes!.buffer.asUint8List();
+}
+
+/// A cluster marker image and how to place it: [anchor] is the bubble's
+/// centre as a fraction of the image, so the bubble sits on the cluster.
+typedef ClusterMarkerImage = ({
+  Uint8List bytes,
+  double width,
+  double height,
+  Offset anchor,
+});
+
+const _clusterNavy = Color(0xFF102B45);
+const _clusterInk = Color(0xFFF1F5F9);
+const _clusterCyan = Color(0xFF08CFE8);
+const _clusterScale = 3.0;
+
+/// The iOS cluster look: a navy bubble with a thin ring in the main
+/// category's colour and the count, and a navy pill underneath with the
+/// cluster's name and "+N tane daha". Sizes are logical points.
+Future<ClusterMarkerImage> createClusterMarker({
+  required int count,
+  required Color ring,
+  required String title,
+  required String subtitle,
+}) async {
+  // log2 keeps big clusters from swallowing the map: 2 → 34pt, 10 → 45pt,
+  // 100 → 60pt, capped at 64pt (same as iOS).
+  final diameter =
+      math.min(64.0, 28 + 6.5 * math.log(math.max(count, 2)) / math.ln2);
+  const padding = 8.0;
+  const maxTextWidth = 134.0;
+  const lineHeight = 14.0;
+  const shadowRoom = 4.0;
+
+  TextPainter label(String text, Color color, FontWeight weight) => TextPainter(
+        text: TextSpan(
+          text: text,
+          style: TextStyle(fontSize: 11, fontWeight: weight, color: color),
+        ),
+        maxLines: 1,
+        ellipsis: '…',
+        textDirection: TextDirection.ltr,
+      )..layout(maxWidth: maxTextWidth);
+
+  final titlePainter = label(title, _clusterInk, FontWeight.w600);
+  final subtitlePainter = label(subtitle, _clusterCyan, FontWeight.w500);
+  final textWidth = math.max(titlePainter.width, subtitlePainter.width);
+  final pillSize = Size(textWidth + padding * 2, lineHeight * 2 + 6);
+  final width = math.max(diameter, pillSize.width) + shadowRoom * 2;
+  final pillTop = shadowRoom + diameter + 3;
+  final height = pillTop + pillSize.height + shadowRoom;
+  final bubbleCenter = Offset(width / 2, shadowRoom + diameter / 2);
+
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder)..scale(_clusterScale);
+  final shadow = Paint()
+    ..color = Colors.black.withValues(alpha: .3)
+    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2);
+
+  canvas
+    ..drawCircle(bubbleCenter.translate(0, 2), diameter / 2 - 2, shadow)
+    ..drawCircle(bubbleCenter, diameter / 2 - 2, Paint()..color = ring)
+    ..drawCircle(
+      bubbleCenter,
+      diameter / 2 - 2 - math.max(3, diameter * .07),
+      Paint()..color = _clusterNavy,
+    );
+  final countPainter = TextPainter(
+    text: TextSpan(
+      text: '$count',
+      style: TextStyle(
+        fontSize: math.max(12, diameter * .32),
+        fontWeight: FontWeight.w700,
+        color: _clusterInk,
+      ),
+    ),
+    textDirection: TextDirection.ltr,
+  )..layout();
+  countPainter.paint(
+    canvas,
+    bubbleCenter - Offset(countPainter.width / 2, countPainter.height / 2),
+  );
+
+  final pill = RRect.fromRectAndRadius(
+    Offset((width - pillSize.width) / 2, pillTop) & pillSize,
+    const Radius.circular(9),
+  );
+  canvas
+    ..drawRRect(pill.shift(const Offset(0, 1)), shadow)
+    ..drawRRect(pill, Paint()..color = _clusterNavy);
+  titlePainter.paint(
+    canvas,
+    Offset((width - titlePainter.width) / 2, pillTop + 3),
+  );
+  subtitlePainter.paint(
+    canvas,
+    Offset((width - subtitlePainter.width) / 2, pillTop + 3 + lineHeight),
+  );
+
+  final image = await recorder.endRecording().toImage(
+        (width * _clusterScale).ceil(),
+        (height * _clusterScale).ceil(),
+      );
+  final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+  return (
+    bytes: bytes!.buffer.asUint8List(),
+    width: width,
+    height: height,
+    anchor: Offset(.5, bubbleCenter.dy / height),
+  );
 }
